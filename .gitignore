@@ -10,5 +10,6 @@ data/transformation_search.db
 data/fingerprints.npz
 data/modelseed_reactions.tsv
 data/transformation_assignments.tsv
+benchmarks/external/
 data/raw_snapshots/
 benchmarks/outputs/

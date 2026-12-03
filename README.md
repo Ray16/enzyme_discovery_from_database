@@ -94,43 +94,71 @@ enzdisc serve --host 127.0.0.1 --port 8765
 
 ---
 
-## Benchmarks (Strict Zero-SMILES-Leakage Evaluation)
+## Benchmarks vs. SOTA Methods (Strict Zero-Leakage Evaluation)
 
-All benchmarks in `benchmarks/bench_ablation.py` exclude not only the query `rxn_id` but also **any distinct ModelSEED reaction sharing an identical canonical or cofactor-stripped reaction SMILES** with the query, preventing duplicate-ID leakage.
+### 1. Official CARE Task 2 Benchmark (Reaction → EC Retrieval vs. Multimodal & Fingerprint SOTA)
 
-### ModelSEED Multi-EC Leave-One-Reaction-Out (720 queries stratified across EC 1–6)
+Evaluated strictly on the official CARE Task 2 splits (Yang et al., NeurIPS 2024; `jsunn-y/CARE`) using **only** each split's `*_reaction_train.csv` (zero external data, zero test leakage, SMILES-only with no neural training or text descriptions):
 
-| Method | EC4 P@1 | EC4 P@5 | EC4 MRR | EC3 P@1 | Coupling Acc@1 |
-|---|---:|---:|---:|---:|---:|
-| Raw DRFP | 0.4333 | 0.2939 | 0.5478 | 0.6125 | 0.8542 |
-| Raw Chiral ECFP4-diff | 0.5083 | 0.3250 | 0.6140 | **0.7458** | 0.9472 |
-| RXNFP (Transformer) | 0.5275 | 0.2982 | 0.6027 | 0.6756 | 0.9210 |
-| + Stage-1 FG Gate + DRFP | 0.4861 | 0.3381 | 0.5843 | 0.6819 | 0.9556 |
-| + FG + Energy Coupling + Stripped DRFP | 0.4972 | 0.3452 | 0.5915 | 0.6861 | **0.9639** |
-| **Full Pipeline (`combined`)** | **0.5764** | **0.3780** | **0.6540** | 0.7083 | 0.9625 |
+![CARE Task 2 Benchmark](benchmarks/outputs/fig1_care_sota_benchmark.png)
 
-### External TECRDB Thermodynamic Benchmark (202 curated reactions, zero duplicate SMILES)
+| Split | Method | EC4 Top-1 | EC4 Top-5 | EC3 Top-1 | EC2 Top-1 | EC1 Top-1 |
+|---|---|---:|---:|---:|---:|---:|
+| **Easy** *(n=393, seen EC4)* | Random | 0.0000 | 0.0025 | 0.0102 | 0.0458 | 0.2290 |
+| | ChatGPT | 0.0483 | 0.0483 | 0.2265 | 0.4351 | 0.7099 |
+| | CLIPZyme (3D protein + 2D rxn) | 0.1221 | 0.3588 | 0.3995 | 0.6183 | 0.7990 |
+| | CREEP (ProtT5 + RXNFP) | 0.3944 | 0.7786 | 0.6641 | 0.7990 | 0.9288 |
+| | DRFP Similarity (CARE baseline) | 0.5929 | 0.8193 | 0.7710 | 0.8524 | 0.9059 |
+| | CREEP + Text *(uses text descriptions)* | 0.6031 | **0.9211** | **0.8931** | **0.9389** | **0.9669** |
+| | **`enzyme_discovery` (Ours, SMILES-only)** | **0.6972** | 0.8575 | 0.8244 | 0.9084 | 0.9618 |
+| **Medium** *(n=393, unseen EC4)* | CLIPZyme | 0.0204 | 0.0916 | 0.2595 | 0.4656 | 0.6896 |
+| | DRFP Similarity | 0.0000 | 0.0000 | 0.4020 | 0.5573 | 0.7328 |
+| | CREEP (no text) | 0.0407 | 0.2137 | 0.4427 | 0.6310 | 0.8651 |
+| | CREEP + Text | **0.0738** | **0.2901** | **0.5954** | **0.7557** | **0.9211** |
+| | **`enzyme_discovery` (Ours, SMILES-only)** | 0.0000 | 0.0000 | 0.4860 | 0.7074 | 0.8499 |
+| **Hard** *(n=460, unseen EC3)* | DRFP Similarity | 0.0000 | 0.0000 | 0.0000 | 0.1348 | 0.4196 |
+| | CLIPZyme | 0.0109 | 0.0261 | 0.0413 | 0.1348 | 0.4674 |
+| | CREEP (no text) | 0.0130 | 0.0565 | 0.0478 | 0.1870 | 0.5761 |
+| | CREEP + Text | 0.0130 | 0.0696 | 0.0978 | 0.2217 | 0.5717 |
+| | **`enzyme_discovery` (Ours, SMILES-only)** | 0.0000 | 0.0000 | 0.0000 | **0.2435** | **0.5804** |
 
-| Method | EC4 P@1 | EC4 P@5 | EC4 MRR | EC3 P@1 | Coupling Acc@1 |
-|---|---:|---:|---:|---:|---:|
-| Raw DRFP | 0.2426 | 0.1446 | 0.3649 | 0.5545 | 0.8119 |
-| Raw Chiral ECFP4-diff | 0.2772 | 0.1723 | 0.4155 | **0.7178** | 0.9356 |
-| RXNFP (Transformer) | 0.2822 | 0.1871 | 0.4069 | 0.6337 | **0.9406** |
-| **Full Pipeline (`combined`)** | **0.4158** | **0.2218** | **0.5188** | 0.6634 | 0.9356 |
+> *Note*: In CARE Medium (unseen EC4) and Hard (unseen EC3), exact database-retrieval methods (`DRFP Similarity`, `enzyme_discovery`) cannot predict a held-out EC4/EC3 label directly (0.0000 by construction) and are evaluated on their ability to generalize to the closest catalytic sub-subclass/subclass (`EC3`, `EC2`, `EC1`).
 
-### Multi-Family Non-Native Case Studies (EC 1–6)
+### 2. ModelSEED Multi-EC Ablation & External TECRDB (Zero Duplicate-SMILES Leakage)
 
-Tested on 7 novel, non-native reactions absent from ModelSEED (`benchmarks/case_study_multi_family.py`):
+All benchmarks in `benchmarks/bench_ablation.py` exclude not only the query `rxn_id` but also **any distinct ModelSEED reaction sharing an identical canonical or cofactor-stripped reaction SMILES** with the query.
 
-| Target Reaction | Expected EC | Stage-1 Coupling | EC Matches in Top-10 | Best Matching Rank |
-|---|---|---|---:|---:|
-| 4-Phenylbutan-2-one reduction (NADH) | `1.1.1.*` | `redox` | 6 | #3 |
-| 4-Phenylbutan-2-one ω-transamination | `2.6.1.*` | `uncoupled` | 4 | #2 |
-| 4-Propylcatechol O-methylation (SAM) | `2.1.1.*` | `group_donor` | 9 | **#1** |
-| Butyl 4-phenylbutanoate hydrolysis | `3.1.1.*` | `hydrolysis_uncoupled` | 1 | **#1** |
-| 2-Oxohexanoate decarboxylation | `4.1.1.*` | `uncoupled` | 6 | #3 |
-| L-Norleucine racemization | `5.1.1.*` | `uncoupled` | 5 | #2 |
-| Heptanoate + CoA + ATP ligation | `6.2.1.*` | `atp_amp_ppi` | 4 | #2 |
+![ModelSEED Ablation and TECRDB](benchmarks/outputs/fig2_multi_ec_ablation.png)
+
+| Benchmark | Method | EC4 P@1 | EC4 P@5 | EC4 MRR | EC3 P@1 | Coupling Acc@1 |
+|---|---|---:|---:|---:|---:|---:|
+| **ModelSEED LORO** *(n=720, EC 1–6)* | Raw DRFP | 0.4333 | 0.2939 | 0.5478 | 0.6125 | 0.8542 |
+| | Raw Chiral ECFP4-diff | 0.5083 | 0.3250 | 0.6140 | **0.7458** | 0.9472 |
+| | RXNFP (Transformer) | 0.5275 | 0.2982 | 0.6027 | 0.6756 | 0.9210 |
+| | + Stage-1 FG Gate + DRFP | 0.4861 | 0.3381 | 0.5843 | 0.6819 | 0.9556 |
+| | + FG + Energy Coupling + Stripped DRFP | 0.4972 | 0.3452 | 0.5915 | 0.6861 | **0.9639** |
+| | **Full Pipeline (`combined`)** | **0.5764** | **0.3780** | **0.6540** | 0.7083 | 0.9625 |
+| **External TECRDB** *(n=202)* | Raw DRFP | 0.2426 | 0.1446 | 0.3649 | 0.5545 | 0.8119 |
+| | Raw Chiral ECFP4-diff | 0.2772 | 0.1723 | 0.4155 | **0.7178** | 0.9356 |
+| | RXNFP (Transformer) | 0.2822 | 0.1871 | 0.4069 | 0.6337 | **0.9406** |
+| | **Full Pipeline (`combined`)** | **0.4158** | **0.2218** | **0.5188** | 0.6634 | 0.9356 |
+
+### 3. Live Head-to-Head vs. Selenzyme on 8 Non-Native Multi-Family Targets (EC 1–6)
+
+Tested on 8 novel, non-native reactions absent from ModelSEED (`benchmarks/bench_selenzyme.py`):
+
+![Selenzyme Head-to-Head](benchmarks/outputs/fig3_selenzyme_multifamily.png)
+
+| Target Reaction | Expected EC | `enzyme_discovery` Rank (Latency) | Selenzyme Rank (Latency) |
+|---|---|---:|---:|
+| 4-Phenylbutan-2-one reduction (NADH) | `1.1.1.*` | #3 (1.4s) | **#1** (24.8s) |
+| 4-Phenylbutan-2-one ω-transamination | `2.6.1.*` | **#2** (0.9s) | #4 (13.7s) |
+| 4-Propylcatechol O-methylation (SAM) | `2.1.1.*` | **#1** (1.1s) | **#1** (17.0s) |
+| Butyl 4-phenylbutanoate hydrolysis | `3.1.1.*` | **#1** (1.1s) | #5 (13.2s) |
+| 2-Oxohexanoate decarboxylation | `4.1.1.*` | #3 (0.8s) | **#1** (10.3s) |
+| L-Norleucine racemization | `5.1.1.*` | **#2** (1.0s) | **Miss 0/10** (1.7s) |
+| Heptanoate + CoA + ATP ligation | `6.2.1.*` | #2 (1.2s) | **#1** (20.4s) |
+| Glutarate + cadaverine amide synthesis | `6.3.*` | **#1** (0.9s) | #9 (14.6s) |
 
 ---
 
