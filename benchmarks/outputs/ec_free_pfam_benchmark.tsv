@@ -4,4 +4,4 @@ method	n_queries	pfam_p1	pfam_p5	pfam_mrr	sprot_hit5	coupling_acc1
 3_raw_rxnfp	787	0.6455	0.5128	0.7234	0.5362	0.9365
 4_stage1_fg_drfp	800	0.7087	0.6083	0.7658	0.57	0.9775
 5_stage1_fg_ec_stripped_drfp	800	0.7163	0.6191	0.7739	0.5775	0.9563
-6_full_pipeline_combined	800	0.755	0.6528	0.8063	0.6238	0.9613
+6_full_pipeline_combined	800	0.7525	0.6511	0.8065	0.625	0.955

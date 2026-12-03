@@ -306,18 +306,36 @@ def _bipartite_match_side(
 def compute_whole_substrate_similarity(
     query_stripped_smiles: str, cand_stripped_smiles: str
 ) -> dict[str, float | bool]:
-    """Compute Stage-2b whole-substrate bipartite Tanimoto (mean & min),
-    product Tanimoto, worst-pair heavy-atom size ratio, asymmetric size expansion
-    (max cand_heavy / query_heavy), self-condensation flag, and composite substrate_score."""
+    """Compute direction-symmetric Stage-2b whole-substrate + whole-product
+    bipartite Tanimoto, RMS reaction-side similarity (`sp_rms_tanimoto`),
+    worst-pair heavy-atom size ratio, asymmetric size expansion
+    (max cand_heavy / query_heavy), self-condensation flag, and composite
+    `substrate_score`."""
     ql, qr = _extract_organic_sides(query_stripped_smiles)
     cl, cr = _extract_organic_sides(cand_stripped_smiles)
-    # Direction-align when a bridged/broadened query has reversed side cardinalities
-    # (e.g. a 2->1 dehydration query matched against a 1->2 flipped ligase class).
-    if len(ql) != len(cl) and len(ql) == len(cr) and len(qr) == len(cl):
-        ql, qr = qr, ql
-    sub_mean, sub_min, size_rat, size_exp = _bipartite_match_side(ql, cl)
-    prod_tan, _, _, _ = _bipartite_match_side(qr, cr)
-    sub_score = 0.30 * sub_mean + 0.25 * sub_min + 0.25 * prod_tan + 0.20 * size_rat
+
+    f_sub, f_min, f_srat, f_sexp = _bipartite_match_side(ql, cl)
+    f_prod, _, _, _ = _bipartite_match_side(qr, cr)
+    f_rms = float(np.sqrt(0.5 * (f_sub * f_sub + f_prod * f_prod)))
+
+    r_sub, r_min, r_srat, r_sexp = _bipartite_match_side(qr, cl)
+    r_prod, _, _, _ = _bipartite_match_side(ql, cr)
+    r_rms = float(np.sqrt(0.5 * (r_sub * r_sub + r_prod * r_prod)))
+
+    # Pick the better-aligned direction (handling undirected Rhea/ModelSEED & bridged queries)
+    use_rev = (r_rms > f_rms + 1e-6) or (
+        len(ql) != len(cl) and len(ql) == len(cr) and len(qr) == len(cl) and r_rms >= f_rms - 1e-6
+    )
+    if use_rev:
+        sub_mean, sub_min, size_rat, size_exp, prod_tan, sp_rms = (
+            r_sub, r_min, r_srat, r_sexp, r_prod, r_rms
+        )
+    else:
+        sub_mean, sub_min, size_rat, size_exp, prod_tan, sp_rms = (
+            f_sub, f_min, f_srat, f_sexp, f_prod, f_rms
+        )
+
+    sub_score = 0.45 * sp_rms + 0.20 * sub_min + 0.15 * prod_tan + 0.20 * size_rat
     cand_self = (len(cl) >= 2 and len({item[2] for item in cl}) == 1) or (
         len(cr) >= 2 and len({item[2] for item in cr}) == 1
     )
@@ -325,6 +343,7 @@ def compute_whole_substrate_similarity(
         "substrate_tanimoto": round(sub_mean, 4),
         "substrate_min_tanimoto": round(sub_min, 4),
         "product_tanimoto": round(prod_tan, 4),
+        "sp_rms_tanimoto": round(sp_rms, 4),
         "size_ratio": round(size_rat, 4),
         "size_expansion": round(size_exp, 4),
         "substrate_score": round(sub_score, 4),

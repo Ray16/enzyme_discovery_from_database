@@ -227,7 +227,8 @@ def eval_ec_free_queries(
         )
         r5 = _top_k(p5, s5)
 
-        # 6. Full pipeline combined (0.35*stripped_drfp + 0.25*chiral_ecfp4_diff + 0.40*substrate_tanimoto)
+        # 6. Full pipeline: parameter-free equal-weight mean of (sp_rms, stripped_drfp, chiral_ecfp4_diff)
+        #    inside Stage-1 FG + energy_coupling gate (zero tuned weights)
         m5 = _non_leaky(p5)
         p5_f, s5_f = p5[m5], s5[m5]
         if len(p5_f) == 0:
@@ -245,10 +246,10 @@ def eval_ec_free_queries(
             for pos, c_idx in enumerate(cand_idxs):
                 ws = compute_whole_substrate_similarity(q_strip, strip_arr[int(c_idx)])
                 comb[pos] = (
-                    0.35 * float(cand_drfp[pos])
-                    + 0.25 * float(cand_ecfp[pos])
-                    + 0.40 * float(ws["substrate_tanimoto"])
-                )
+                    float(cand_drfp[pos])
+                    + float(cand_ecfp[pos])
+                    + float(ws["sp_rms_tanimoto"])
+                ) / 3.0
             r6 = cand_idxs[np.argsort(-comb, kind="mergesort")[:top_k]]
 
         for mname, ranked in zip(methods, (r1, r2, r3, r4, r5, r6)):

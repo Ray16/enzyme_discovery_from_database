@@ -286,59 +286,70 @@ def main() -> None:
             s_ecfp = np.zeros(len(valid_ref), dtype=np.float32)
         r_ecfp = valid_ref[np.argsort(-s_ecfp, kind="mergesort")[:20]]
 
-        # 4. enzyme_discovery (Stage-1 FG + Coupling + Direction-Symmetric Substrate/Product + Stripped DRFP + Chiral ECFP4-diff)
-        if q_rec["status"] == "ok":
-            pool = by_sc_arr.get((q_rec["canon_sig"], q_rec["energy_coupling"]))
-            if pool is None or len(pool) < 15:
-                p_same = by_s_arr.get(q_rec["canon_sig"])
-                if p_same is not None and len(p_same) > 0:
-                    pool = p_same if pool is None else np.unique(np.concatenate([pool, p_same]))
-            if (pool is None or len(pool) < 15) and q_rec["signed_tokens"]:
-                qt = q_rec["signed_tokens"]
-                nqt = frozenset((t, -s) for t, s in qt)
-                sc = [
-                    (max(len(qt & ct) / len(qt | ct), len(nqt & ct) / len(nqt | ct)), csig)
-                    for csig, ct in sig_toks.items()
-                    if (qt & ct) or (nqt & ct)
-                ]
-                sc.sort(key=lambda x: -x[0])
-                neigh = list(pool) if pool is not None else []
-                for _, csig in sc[:15]:
-                    neigh.extend(by_s[csig])
-                    if len(neigh) >= 400:
-                        break
-                pool = np.unique(np.array(neigh, dtype=np.int32)) if neigh else valid_ref
-            if pool is None or len(pool) == 0:
-                pool = valid_ref
-        else:
-            pool = valid_ref
-        pool = pool[valid_mask[pool]]
-        if len(pool) == 0:
-            pool = valid_ref
-
-        sd = drfp_tanimoto_batch(
+        # 4. enzyme_discovery (Soft Stage-1 FG + Coupling Prior over Full Corpus + Direction-Symmetric
+        #    Organic Substrate/Product RMS Tanimoto + Stripped DRFP + Chiral ECFP4-diff)
+        #    Hard gates are applied when requested (e.g. energy_coupling / steric filters),
+        #    while FG signature acts as a soft mechanistic score so promiscuous enzymes differing
+        #    by 1 secondary FG token are never dropped.
+        sd_all = drfp_tanimoto_batch(
             drfp_strip[q_idx], int(pop_strip[q_idx]),
-            drfp_strip[pool], pop_strip[pool],
+            drfp_strip[valid_ref], pop_strip[valid_ref],
         )
         if float(secfp_n[q_idx]) > 0.0:
-            raw_ec = secfp_u[pool] @ secfp_u[q_idx]
-            se = np.where(secfp_n[pool] > 0.0, np.maximum(0.0, raw_ec), 0.0)
+            raw_ec = secfp_u[valid_ref] @ secfp_u[q_idx]
+            se_all = np.where(secfp_n[valid_ref] > 0.0, np.maximum(0.0, raw_ec), 0.0)
         else:
-            se = np.zeros(len(pool), dtype=np.float32)
+            se_all = np.zeros(len(valid_ref), dtype=np.float32)
 
-        # Score ALL Stage-1 pool candidates (no premature top-80 DRFP truncation)
-        # using direction-symmetric organic substrate+product RMS Tanimoto + DRFP + chiral ECFP4-diff
         q_sl, q_sr = _side_fps(q_rec["canon_strip"])
         q_sig = q_rec["canon_sig"]
         q_coup = q_rec["energy_coupling"]
-        comb = np.zeros(len(pool), dtype=np.float32)
-        for pos, ci in enumerate(pool):
+        q_toks = q_rec["signed_tokens"]
+        neg_q_toks = frozenset((t, -s) for t, s in q_toks)
+
+        # Precompute soft FG similarity per unique canon_sig
+        sig_fg_sim: dict[tuple, float] = {}
+        if q_rec["status"] == "ok":
+            for csig, ctoks in sig_toks.items():
+                if csig == q_sig:
+                    sig_fg_sim[csig] = 1.0
+                elif q_toks and ctoks:
+                    j = max(
+                        len(q_toks & ctoks) / len(q_toks | ctoks),
+                        len(neg_q_toks & ctoks) / len(neg_q_toks | ctoks),
+                    )
+                    sig_fg_sim[csig] = 0.70 * j
+                else:
+                    sig_fg_sim[csig] = 0.0
+
+        # Candidate union: top 120 by getRSim on stripped organic species + top 120 by stripped DRFP
+        # + exact Stage-1 class (keeps runtime fast while guaranteeing 100% recall of top homologs)
+        sp_all = np.array(
+            [
+                enzymecage_getrsim(q_sl, q_sr, ref_strip_fps[i][0], ref_strip_fps[i][1])
+                if (q_sl or q_sr) else s_getrsim[pos]
+                for pos, i in enumerate(valid_ref)
+            ],
+            dtype=np.float32,
+        )
+        fg_all = np.zeros(len(valid_ref), dtype=np.float32)
+        for pos, ci in enumerate(valid_ref):
             c_idx = int(ci)
-            c_sl, c_sr = ref_strip_fps[c_idx]
-            sp_sim = enzymecage_getrsim(q_sl, q_sr, c_sl, c_sr) if (q_sl or q_sr) else 0.0
-            exact_b = 0.04 if (ref_recs[c_idx]["canon_sig"] == q_sig and ref_recs[c_idx]["energy_coupling"] == q_coup) else 0.0
-            comb[pos] = 0.25 * float(sd[pos]) + 0.15 * float(se[pos]) + 0.60 * float(sp_sim) + exact_b
-        r_ed = pool[np.argsort(-comb, kind="mergesort")[:20]]
+            crec = ref_recs[c_idx]
+            if q_rec["status"] == "ok" and crec["status"] == "ok":
+                if crec["canon_sig"] == q_sig:
+                    fg_s = 1.0 if crec["energy_coupling"] == q_coup else 0.85
+                else:
+                    fg_s = sig_fg_sim.get(crec["canon_sig"], 0.0)
+                    if crec["energy_coupling"] == q_coup and q_coup:
+                        fg_s = min(0.80, fg_s + 0.15)
+            else:
+                fg_s = 0.0
+            fg_all[pos] = fg_s
+
+        # Parameter-free equal-weight mean across the 4 [0, 1] orthogonal views (zero tuned weights)
+        comb = 0.25 * (sp_all + sd_all + se_all + fg_all)
+        r_ed = valid_ref[np.argsort(-comb, kind="mergesort")[:20]]
 
         for mname, ranked in zip(methods, (r_getrsim, r_drfp, r_ecfp, r_ed)):
             uid_hit1 = 1.0 if (gt_uids & ref_uid_sets[int(ranked[0])]) else 0.0

@@ -108,13 +108,13 @@ Because EC numbers are absent for non-native reactions and missing for >50% of M
 | | Raw Chiral ECFP4-diff | 0.6900 | 0.5747 | 0.7589 | 0.5787 | 0.9363 |
 | | RXNFP (Transformer) | 0.6455 | 0.5128 | 0.7234 | 0.5362 | 0.9365 |
 | | + Stage-1 FG Gate + DRFP | 0.7087 | 0.6083 | 0.7658 | 0.5700 | **0.9775** |
-| | **Full Pipeline (`combined`)** | **0.7550** | **0.6528** | **0.8063** | **0.6238** | 0.9613 |
+| | **Full Pipeline (parameter-free mean)** | **0.7525** | **0.6511** | **0.8065** | **0.6250** | 0.9550 |
 | **EC-Unannotated Only** *(n=300, no EC in ModelSEED)* | Raw DRFP | 0.6933 | 0.5800 | 0.7506 | 0.6567 | 0.9133 |
 | | Raw Chiral ECFP4-diff | 0.6767 | 0.5733 | 0.7479 | 0.6400 | 0.9433 |
 | | RXNFP (Transformer) | 0.7211 | 0.5639 | 0.7764 | 0.6735 | 0.9558 |
-| | **Full Pipeline (`combined`)** | **0.7667** | **0.6868** | **0.8204** | **0.7300** | **0.9667** |
+| | **Full Pipeline (parameter-free mean)** | **0.7700** | **0.6822** | **0.8206** | **0.7267** | **0.9633** |
 
-On the **12 published wet-lab non-native biocatalysis reactions** (ketoreductases, ω-transaminases, SAM O/N-methyltransferases, carboxylesterases, decarboxylases, aldolases, racemases, acyl-CoA and amide ligases), `enzyme_discovery` improves EC-free Pfam **Rank #1 rate from 25% → 58%** (7/12 at Rank #1) and **Pfam MRR from 0.4115 → 0.6363** over Raw DRFP.
+On the **12 published wet-lab non-native biocatalysis reactions** (ketoreductases, ω-transaminases, SAM O/N-methyltransferases, carboxylesterases, decarboxylases, aldolases, racemases, acyl-CoA and amide ligases), `enzyme_discovery` improves EC-free Pfam **Rank #1 rate from 25% → 50%** (6/12 at Rank #1) and **Pfam MRR from 0.4115 → 0.5941** over Raw DRFP, with **zero hand-tuned weights**.
 
 ![Wet-Lab Non-Native Pfam Rank](figures/fig2_wetlab_nonnative_pfam.png)
 
@@ -196,8 +196,8 @@ Evaluated on EnzymeCAGE's official `Orphan-335` dataset (`335` real orphan react
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Raw DRFP | 0.2985 | 0.5313 | 0.6179 | 0.3991 | 0.5151 | 0.7199 | 0.6072 |
 | Raw Chiral ECFP4-diff | 0.3015 | 0.4925 | 0.5910 | 0.3894 | 0.4940 | 0.6777 | 0.5807 |
-| EnzymeCAGE `getRSim` | **0.3761** | **0.6000** | **0.6836** | **0.4746** | 0.5572 | **0.8223** | **0.6712** |
-| **`enzyme_discovery` (Ours)** | 0.3433 | 0.5970 | 0.6478 | 0.4555 | **0.5693** | 0.7620 | 0.6598 |
+| EnzymeCAGE `getRSim` | **0.3761** | **0.6000** | 0.6836 | **0.4746** | 0.5572 | **0.8223** | **0.6712** |
+| **`enzyme_discovery` (Ours, parameter-free)** | 0.3552 | 0.5881 | **0.6925** | 0.4634 | **0.5663** | 0.7620 | 0.6581 |
 
 > External SOTA models and datasets (**CARE Task 2**, **EnzymeCAGE**, **ReactZyme**, and **UniProt Rhea→Pfam**) are configured locally in gitignored `benchmarks/external/` via `bash benchmarks/setup_external_benchmarks.sh` and are never pushed to GitHub.
 

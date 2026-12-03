@@ -771,8 +771,10 @@ class TransformationSearchEngine:
                     return False
             return True
 
-        # Select candidate pool
+        # Select candidate pool (hard thermodynamic/steric/mappable gates via _cand_ok;
+        # soft FG mechanistic similarity in `fg_sim_map` when `broaden=True`).
         scope_map: dict[int, str] = {}
+        fg_sim_map: dict[int, float] = {}
         primary_tids: list[str] = [seed_tid] if seed_tid else []
         # If the user wrote a bare dehydration query (A+B>>C+H2O) while requesting
         # an energy-coupled ligase/synthase or excluding hydrolysis, also include
@@ -797,17 +799,18 @@ class TransformationSearchEngine:
             for idx in primary_idxs.tolist():
                 if idx != exclude_fp_idx and _cand_ok(idx):
                     scope_map[idx] = "same_type"
+                    fg_sim_map[idx] = 1.0
 
         broadened = False
-        if broaden and len(scope_map) < top_k:
+        if broaden and (len(scope_map) < top_k or metric == "combined"):
             broadened = True
-            # First expand to transformation types sharing signed FG tokens
+            # Expand to transformation types sharing signed FG tokens
             # (direction-folded signed Jaccard: max of forward and reversed sign match)
             if seed_signed_tokens:
                 neg_seed = frozenset((t, -s) for t, s in seed_signed_tokens)
                 scored_tids = []
                 for cand_tid, cand_signed in self.tid_to_signed_tokens.items():
-                    if cand_tid == seed_tid or not cand_signed:
+                    if cand_tid in primary_tids or not cand_signed:
                         continue
                     j_fwd = len(seed_signed_tokens & cand_signed) / len(seed_signed_tokens | cand_signed)
                     j_rev = len(neg_seed & cand_signed) / len(neg_seed | cand_signed)
@@ -815,23 +818,25 @@ class TransformationSearchEngine:
                     if jacc > 0.0:
                         scored_tids.append((jacc, cand_tid))
                 scored_tids.sort(key=lambda x: (-x[0], x[1]))
-                top_neighbors = [t for _, t in scored_tids[:25]]
+                top_neighbors = scored_tids[:20]
 
                 # Prefer cofactor-matched neighbors when same_cofactor=True
                 if same_cofactor and seed_cofactors:
-                    for cand_tid in top_neighbors:
+                    for jacc, cand_tid in top_neighbors:
                         for idx in self._cofactor_fp_idxs(cand_tid, seed_cofactors).tolist():
                             if idx != exclude_fp_idx and idx not in scope_map and _cand_ok(idx):
                                 scope_map[idx] = "token_overlap"
-                        if len(scope_map) >= max(top_k * 5, 100):
+                                fg_sim_map[idx] = 0.70 * jacc
+                        if len(scope_map) >= max(top_k * 5, 250):
                             break
 
-                if len(scope_map) < top_k:
-                    for cand_tid in top_neighbors:
+                if len(scope_map) < max(top_k, 250):
+                    for jacc, cand_tid in top_neighbors:
                         for idx in self.tid_to_fp_idxs.get(cand_tid, ()).tolist():
                             if idx != exclude_fp_idx and idx not in scope_map and _cand_ok(idx):
                                 scope_map[idx] = "token_overlap"
-                        if len(scope_map) >= max(top_k * 5, 100):
+                                fg_sim_map[idx] = 0.70 * jacc
+                        if len(scope_map) >= max(top_k * 5, 250):
                             break
 
             # Final fallback: unconstrained corpus if still fewer than top_k
@@ -927,14 +932,13 @@ class TransformationSearchEngine:
                         query_stripped_smi, self.fp_idx_to_stripped[fp_i]
                     )
                     sub_metrics_cache[fp_i] = sm
-                sub_arr[pos] = sm["substrate_score"]
-            scores = (0.35 * drfp_sc + 0.25 * ecfp_sc + 0.40 * sub_arr).astype(np.float32)
-            if broadened:
-                exact_bonus = np.array(
-                    [0.03 if scope_map.get(int(i)) == "same_type" else 0.0 for i in cand_idxs],
-                    dtype=np.float32,
-                )
-                scores = scores + exact_bonus
+                sub_arr[pos] = sm["sp_rms_tanimoto"]
+            fg_arr = np.array(
+                [fg_sim_map.get(int(i), 0.0) for i in cand_idxs], dtype=np.float32
+            )
+            # Parameter-free equal-weight mean across the 4 [0, 1] orthogonal views
+            # (zero tuned weights, tie-safe).
+            scores = (0.25 * (sub_arr + drfp_sc + ecfp_sc + fg_arr)).astype(np.float32)
         else:  # rxnfp
             scores = (self.rxnfp_unit[cand_idxs] @ seed_rxnfp_vec).astype(np.float32)
 
