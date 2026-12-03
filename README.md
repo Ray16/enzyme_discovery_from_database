@@ -108,13 +108,13 @@ Because EC numbers are absent for non-native reactions and missing for >50% of M
 | | Raw Chiral ECFP4-diff | 0.6900 | 0.5747 | 0.7589 | 0.5787 | 0.9363 |
 | | RXNFP (Transformer) | 0.6455 | 0.5128 | 0.7234 | 0.5362 | 0.9365 |
 | | + Stage-1 FG Gate + DRFP | 0.7087 | 0.6083 | 0.7658 | 0.5700 | **0.9775** |
-| | **Full Pipeline (`combined`)** | **0.7488** | **0.6458** | **0.8002** | **0.6250** | 0.9563 |
+| | **Full Pipeline (`combined`)** | **0.7550** | **0.6528** | **0.8063** | **0.6238** | 0.9613 |
 | **EC-Unannotated Only** *(n=300, no EC in ModelSEED)* | Raw DRFP | 0.6933 | 0.5800 | 0.7506 | 0.6567 | 0.9133 |
 | | Raw Chiral ECFP4-diff | 0.6767 | 0.5733 | 0.7479 | 0.6400 | 0.9433 |
 | | RXNFP (Transformer) | 0.7211 | 0.5639 | 0.7764 | 0.6735 | 0.9558 |
-| | **Full Pipeline (`combined`)** | **0.7667** | **0.6848** | **0.8168** | **0.7333** | **0.9633** |
+| | **Full Pipeline (`combined`)** | **0.7667** | **0.6868** | **0.8204** | **0.7300** | **0.9667** |
 
-On the **12 published wet-lab non-native biocatalysis reactions** (ketoreductases, ω-transaminases, SAM O/N-methyltransferases, carboxylesterases, decarboxylases, aldolases, racemases, acyl-CoA and amide ligases), `enzyme_discovery` improves EC-free Pfam **Rank #1 rate from 25% → 42%** and **Pfam MRR from 0.4115 → 0.5496** over Raw DRFP.
+On the **12 published wet-lab non-native biocatalysis reactions** (ketoreductases, ω-transaminases, SAM O/N-methyltransferases, carboxylesterases, decarboxylases, aldolases, racemases, acyl-CoA and amide ligases), `enzyme_discovery` improves EC-free Pfam **Rank #1 rate from 25% → 58%** (7/12 at Rank #1) and **Pfam MRR from 0.4115 → 0.6363** over Raw DRFP.
 
 ![Wet-Lab Non-Native Pfam Rank](figures/fig2_wetlab_nonnative_pfam.png)
 
@@ -161,11 +161,11 @@ All benchmarks in `benchmarks/bench_ablation.py` exclude not only the query `rxn
 | | RXNFP (Transformer) | 0.5275 | 0.2982 | 0.6027 | 0.6756 | 0.9210 |
 | | + Stage-1 FG Gate + DRFP | 0.4861 | 0.3381 | 0.5843 | 0.6819 | 0.9556 |
 | | + FG + Energy Coupling + Stripped DRFP | 0.4972 | 0.3452 | 0.5915 | 0.6861 | **0.9639** |
-| | **Full Pipeline (`combined`)** | **0.5764** | **0.3780** | **0.6540** | 0.7083 | 0.9625 |
+| | **Full Pipeline (`combined`)** | **0.5736** | **0.3791** | **0.6540** | 0.7111 | **0.9653** |
 | **External TECRDB** *(n=202)* | Raw DRFP | 0.2426 | 0.1446 | 0.3649 | 0.5545 | 0.8119 |
 | | Raw Chiral ECFP4-diff | 0.2772 | 0.1723 | 0.4155 | **0.7178** | 0.9356 |
 | | RXNFP (Transformer) | 0.2822 | 0.1871 | 0.4069 | 0.6337 | **0.9406** |
-| | **Full Pipeline (`combined`)** | **0.4158** | **0.2218** | **0.5188** | 0.6634 | 0.9356 |
+| | **Full Pipeline (`combined`)** | **0.4109** | **0.2257** | **0.5188** | 0.6634 | 0.9356 |
 
 ### 4. Live Head-to-Head vs. Selenzyme on 8 Non-Native Multi-Family Targets (EC 1–6)
 

@@ -129,6 +129,7 @@ class EnzymeDiscoveryPipeline:
         min_size_ratio: float = 0.0,
         max_size_expansion: float | None = 1.8,
         exclude_self_condensation: bool = False,
+        require_mappable: bool = False,
         map_enzymes: bool = False,
         total_budget: int = 60,
         max_per_reaction: int = 15,
@@ -193,6 +194,7 @@ class EnzymeDiscoveryPipeline:
                 min_size_ratio=min_size_ratio,
                 max_size_expansion=max_size_expansion,
                 exclude_self_condensation=exclude_self_condensation,
+                require_mappable=require_mappable,
             )
 
         out: dict[str, Any] = {"retrieval": retrieval, "enzyme_mapping": None}

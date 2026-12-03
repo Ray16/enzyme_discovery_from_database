@@ -82,6 +82,7 @@ def main(argv: list[str] | None = None) -> None:
     p_disc.add_argument("--min-size-ratio", type=float, default=0.0)
     p_disc.add_argument("--max-size-expansion", type=float, default=1.8)
     p_disc.add_argument("--include-wildcards", action="store_true")
+    p_disc.add_argument("--require-mappable", action="store_true", help="Restrict hits to reactions with Rhea/MetaCyc/KEGG/EC xrefs")
     p_disc.add_argument("--no-broaden", action="store_true")
     p_disc.add_argument("--map-enzymes", action="store_true", help="Also run Stage-3 UniProt mapping & cohort sampling")
     p_disc.add_argument("--budget", type=int, default=60)
@@ -194,6 +195,7 @@ def main(argv: list[str] | None = None) -> None:
             min_size_ratio=args.min_size_ratio,
             max_size_expansion=args.max_size_expansion if args.max_size_expansion > 0 else None,
             exclude_self_condensation=args.exclude_self_condensation,
+            require_mappable=args.require_mappable,
             map_enzymes=args.map_enzymes,
             total_budget=args.budget,
             max_per_reaction=args.max_per_reaction,

@@ -178,6 +178,7 @@ def build_index(
                     "ec": row.get("ec", "") or "",
                     "name": row.get("name", "") or "",
                     "definition": row.get("definition", "") or "",
+                    "aliases": row.get("aliases", "") or "",
                 }
 
     # 2. Load transformation types
@@ -229,6 +230,11 @@ def build_index(
             name = (row.get("name") or "").strip() or meta.get("name", "")
             definition = meta.get("definition", "")
             rxn_smiles = meta.get("rxn_smiles", "")
+            aliases = meta.get("aliases", "")
+            has_xref = int(
+                bool(ec.strip())
+                or any(tok in aliases for tok in ("Rhea:", "MetaCyc:", "KEGG:"))
+            )
 
             if status == "ok" and rxn_smiles:
                 canon_smi = canonicalize_direction(rxn_smiles, opp)
@@ -262,6 +268,7 @@ def build_index(
                     canon_smi,
                     canon_stripped,
                     has_wc,
+                    has_xref,
                     fp_idx,
                 )
             )
@@ -398,6 +405,7 @@ def build_index(
                 canonical_rxn_smiles TEXT,
                 stripped_rxn_smiles TEXT NOT NULL DEFAULT '',
                 has_wildcard INTEGER NOT NULL DEFAULT 0,
+                has_enzyme_xref INTEGER NOT NULL DEFAULT 0,
                 fp_idx INTEGER,
                 FOREIGN KEY (transformation_id) REFERENCES transformation_types(transformation_id)
             );
@@ -433,8 +441,8 @@ def build_index(
                 rxn_id, status, transformation_id, written_opposite_to_label, residual,
                 cofactor_tags, exact_cofactor_tags, energy_coupling, net_delta_db_direction,
                 ec, name, definition, rxn_smiles, canonical_rxn_smiles,
-                stripped_rxn_smiles, has_wildcard, fp_idx
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                stripped_rxn_smiles, has_wildcard, has_enzyme_xref, fp_idx
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             rxn_rows,
         )

@@ -1,13 +1,13 @@
 case_id	class	ref_enzyme	ed_pfam_hits_top20	ed_best_rank	ed_top_rxn	raw_drfp_hits_top20	raw_drfp_best_rank
-KRED_phenylbutanone	Ketoreductase (SDR/ADH)	L. kefiri ADH (Q6WVP7)	1	7.0	rxn42907	4	1.0
+KRED_phenylbutanone	Ketoreductase (SDR/ADH)	L. kefiri ADH (Q6WVP7)	3	10.0	rxn42907	4	1.0
 KRED_chloroketoester	Ketoreductase (beta-keto ester)	S. cerevisiae Gre2 (Q12068)	0			3	14.0
 TA_acetophenone	omega-Transaminase	V. fluvialis omega-TA (F2XBU9)	9	1.0	rxn55647	8	1.0
-TA_phenylbutanone	omega-Transaminase	C. violaceum omega-TA (Q7NWG4)	9	2.0	rxn00491	4	3.0
+TA_phenylbutanone	omega-Transaminase	C. violaceum omega-TA (Q7NWG4)	9	1.0	rxn00849	4	3.0
 OMT_propylcatechol	SAM O-Methyltransferase	R. norvegicus COMT (P22734)	5	7.0	rxn02414	4	8.0
-NMT_phenethylamine	SAM N-Methyltransferase	H. sapiens PNMT (P11086)	6	2.0	rxn02833	5	2.0
-EST_butyl_phenylbutanoate	Carboxylesterase / Lipase	alpha/beta-Hydrolase (P22862/P41365)	8	7.0	rxn51898	4	12.0
+NMT_phenethylamine	SAM N-Methyltransferase	H. sapiens PNMT (P11086)	6	1.0	rxn02833	5	2.0
+EST_butyl_phenylbutanoate	Carboxylesterase / Lipase	alpha/beta-Hydrolase (P22862/P41365)	9	7.0	rxn51898	4	12.0
 DC_2oxohexanoate	2-Oxo-acid Decarboxylase	S. cerevisiae Aro10 (Q06408)	14	1.0	rxn44504	14	2.0
-ALD_dera_propanal	Deoxyribose-P Aldolase	E. coli DERA (P0A6L0)	2	6.0	rxn00540	4	5.0
+ALD_dera_propanal	Deoxyribose-P Aldolase	E. coli DERA (P0A6L0)	5	4.0	rxn00540	4	5.0
 RAC_norleucine	Amino-Acid Racemase	G. stearothermophilus AlaR (P10724)	12	1.0	rxn54660	6	1.0
 ACS_heptanoate	Acyl-CoA Synthetase	P. putida FadD (Q88G35)	15	1.0	rxn51853	11	8.0
-AMIDE_glutarate_cadaverine	ATP-Dependent Amide Ligase	PuuA (P78061) / GlnA3 (Q9X8N1) / PylC	1	1.0	rxn05123	0	
+AMIDE_glutarate_cadaverine	ATP-Dependent Amide Ligase	PuuA (P78061) / GlnA3 (Q9X8N1) / PylC	4	1.0	rxn05123	0	

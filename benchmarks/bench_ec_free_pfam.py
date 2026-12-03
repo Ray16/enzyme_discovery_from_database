@@ -227,7 +227,7 @@ def eval_ec_free_queries(
         )
         r5 = _top_k(p5, s5)
 
-        # 6. Full pipeline combined
+        # 6. Full pipeline combined (0.35*stripped_drfp + 0.25*chiral_ecfp4_diff + 0.40*substrate_tanimoto)
         m5 = _non_leaky(p5)
         p5_f, s5_f = p5[m5], s5[m5]
         if len(p5_f) == 0:
@@ -236,10 +236,19 @@ def eval_ec_free_queries(
             pre_ord = np.argsort(-s5_f, kind="mergesort")[:rerank_pool]
             cand_idxs = p5_f[pre_ord]
             cand_drfp = s5_f[pre_ord]
+            if float(eng.stripped_ecfp4_diff_norm[q_idx]) > 0.0:
+                raw_ec = eng.stripped_ecfp4_diff_unit[cand_idxs] @ eng.stripped_ecfp4_diff_unit[q_idx]
+                cand_ecfp = np.where(eng.stripped_ecfp4_diff_norm[cand_idxs] > 0.0, np.maximum(0.0, raw_ec), 0.0)
+            else:
+                cand_ecfp = np.zeros(len(cand_idxs), dtype=np.float32)
             comb = np.zeros(len(cand_idxs), dtype=np.float32)
             for pos, c_idx in enumerate(cand_idxs):
                 ws = compute_whole_substrate_similarity(q_strip, strip_arr[int(c_idx)])
-                comb[pos] = 0.5 * float(cand_drfp[pos]) + 0.5 * float(ws["substrate_tanimoto"])
+                comb[pos] = (
+                    0.35 * float(cand_drfp[pos])
+                    + 0.25 * float(cand_ecfp[pos])
+                    + 0.40 * float(ws["substrate_tanimoto"])
+                )
             r6 = cand_idxs[np.argsort(-comb, kind="mergesort")[:top_k]]
 
         for mname, ranked in zip(methods, (r1, r2, r3, r4, r5, r6)):

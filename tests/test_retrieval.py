@@ -69,6 +69,23 @@ def test_energy_coupling_and_size_expansion_filters(engine):
     assert "rxn01403" not in hit_ids
 
 
+def test_require_mappable_filters_unannotated_reactions(engine):
+    res = engine.search_similar_reactions(
+        rxn_smiles=GLUT_CAD_RXN,
+        metric="combined",
+        top_k=10,
+        strip_cofactors=True,
+        energy_coupling="atp_adp_pi",
+        max_size_expansion=1.8,
+        require_mappable=True,
+    )
+    assert len(res["hits"]) >= 5
+    # Every returned hit must be marked mappable in the engine
+    for h in res["hits"]:
+        fp_i = engine.rxn_id_to_fp_idx[h["rxn_id"]]
+        assert bool(engine.fp_idx_to_mappable[fp_i]) is True
+
+
 def test_validation_rejects_bad_inputs(engine):
     with pytest.raises(ValidationError):
         engine.search_similar_reactions(rxn_smiles="not_a_reaction")

@@ -115,6 +115,7 @@ class TransformationSearchEngine:
         self.tid_to_signed_tokens: dict[str, frozenset[tuple[str, int]]] = {}
         self.fp_idx_to_coupling: list[str] = [""] * len(self.rxn_ids)
         self.fp_idx_to_stripped: list[str] = [""] * len(self.rxn_ids)
+        self.fp_idx_to_mappable: np.ndarray = np.ones((len(self.rxn_ids),), dtype=bool)
         self.sig_to_tid: dict[str, str] = {}
         self._build_memory_indexes()
 
@@ -150,16 +151,26 @@ class TransformationSearchEngine:
         ):
             self.sig_to_tid[row["signature"]] = row["transformation_id"]
 
+        cols = {
+            r["name"] for r in conn.execute("PRAGMA table_info(reactions)").fetchall()
+        }
+        has_xref_col = "has_enzyme_xref" in cols
+        sel_sql = (
+            "SELECT transformation_id, fp_idx, energy_coupling, stripped_rxn_smiles, "
+            + ("has_enzyme_xref" if has_xref_col else "ec")
+            + " FROM reactions WHERE status = 'ok' AND fp_idx IS NOT NULL"
+        )
         by_tid: dict[str, list[int]] = collections.defaultdict(list)
-        for row in conn.execute(
-            "SELECT transformation_id, fp_idx, energy_coupling, stripped_rxn_smiles "
-            "FROM reactions WHERE status = 'ok' AND fp_idx IS NOT NULL"
-        ):
+        for row in conn.execute(sel_sql):
             idx = int(row["fp_idx"])
             by_tid[row["transformation_id"]].append(idx)
             if 0 <= idx < len(self.fp_idx_to_coupling):
                 self.fp_idx_to_coupling[idx] = row["energy_coupling"] or ""
                 self.fp_idx_to_stripped[idx] = row["stripped_rxn_smiles"] or ""
+                if has_xref_col:
+                    self.fp_idx_to_mappable[idx] = bool(row["has_enzyme_xref"])
+                else:
+                    self.fp_idx_to_mappable[idx] = bool((row["ec"] or "").strip())
         self.tid_to_fp_idxs = {
             tid: np.array(idxs, dtype=np.int32) for tid, idxs in by_tid.items()
         }
@@ -608,6 +619,7 @@ class TransformationSearchEngine:
         min_size_ratio: float = 0.0,
         max_size_expansion: float | None = None,
         exclude_self_condensation: bool = False,
+        require_mappable: bool = False,
     ) -> dict[str, Any]:
         rxn_id = (rxn_id or "").strip()
         rxn_smiles = (rxn_smiles or "").strip()
@@ -745,6 +757,8 @@ class TransformationSearchEngine:
 
         def _cand_ok(idx: int) -> bool:
             if not allow_wc and bool(self.has_wildcard[idx]):
+                return False
+            if require_mappable and not bool(self.fp_idx_to_mappable[idx]):
                 return False
             ec_c = self.fp_idx_to_coupling[idx]
             if exclude_uncoupled_hydrolysis and ec_c == "hydrolysis_uncoupled":
@@ -899,6 +913,12 @@ class TransformationSearchEngine:
                 drfp_mat[cand_idxs],
                 drfp_pop_arr[cand_idxs],
             )
+            ecfp_sc = np.zeros((len(cand_idxs),), dtype=np.float32)
+            if q_ecfp_norm > 0.0:
+                raw_cos = (ecfp_unit_mat[cand_idxs] @ q_ecfp_unit).astype(np.float32)
+                ecfp_sc = np.where(
+                    ecfp_norm_arr[cand_idxs] > 0.0, np.maximum(0.0, raw_cos), 0.0
+                )
             sub_arr = np.zeros((len(cand_idxs),), dtype=np.float32)
             for pos, fp_i in enumerate(cand_idxs.tolist()):
                 sm = sub_metrics_cache.get(fp_i)
@@ -908,7 +928,13 @@ class TransformationSearchEngine:
                     )
                     sub_metrics_cache[fp_i] = sm
                 sub_arr[pos] = sm["substrate_score"]
-            scores = (0.50 * drfp_sc + 0.50 * sub_arr).astype(np.float32)
+            scores = (0.35 * drfp_sc + 0.25 * ecfp_sc + 0.40 * sub_arr).astype(np.float32)
+            if broadened:
+                exact_bonus = np.array(
+                    [0.03 if scope_map.get(int(i)) == "same_type" else 0.0 for i in cand_idxs],
+                    dtype=np.float32,
+                )
+                scores = scores + exact_bonus
         else:  # rxnfp
             scores = (self.rxnfp_unit[cand_idxs] @ seed_rxnfp_vec).astype(np.float32)
 

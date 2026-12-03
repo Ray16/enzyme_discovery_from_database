@@ -187,7 +187,7 @@ def main() -> None:
     for c in WETLAB_CASES:
         target = c["target_pfams"]
 
-        # 1. enzyme_discovery (full gated pipeline)
+        # 1. enzyme_discovery (full gated pipeline + require_mappable=True)
         ed = discover_enzymes(
             rxn_smiles=c["rxn_smiles"],
             db_path=DB_PATH,
@@ -197,6 +197,7 @@ def main() -> None:
             energy_coupling=c["energy_coupling"],
             exclude_uncoupled_hydrolysis=c["exclude_uncoupled_hydrolysis"],
             max_size_expansion=c["max_size_expansion"],
+            require_mappable=True,
             top_k=20,
         )["retrieval"]["hits"]
         ed_ranks = [

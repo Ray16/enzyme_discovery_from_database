@@ -170,9 +170,11 @@ def make_fig2_wetlab_nonnative(wetlab_tsv: Path, out_png: Path) -> None:
             f"#{int(r_ed)}" if pd.notna(r_ed) else "Miss",
         ])
 
+    mrr_raw = float(mat[:, 0].mean())
+    mrr_ed = float(mat[:, 1].mean())
     fig, ax = plt.subplots(figsize=(9.2, 9.2))
     im = _draw_heatmap(
-        ax, mat, short_names[:n], ["Raw DRFP\n(MRR 0.41)", "Ours\n(MRR 0.55)"],
+        ax, mat, short_names[:n], [f"Raw DRFP\n(MRR {mrr_raw:.2f})", f"Ours\n(MRR {mrr_ed:.2f})"],
         "Wet-Lab Non-Native Biocatalysis: Pfam Rank",
         vmin=0.0, vmax=1.0, cell_texts=txts, bold_col_max=False, highlight_last_row=False,
     )

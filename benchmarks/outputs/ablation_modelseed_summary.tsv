@@ -4,4 +4,4 @@ method	n_queries	ec4_p1	ec4_p5	ec4_mrr	ec3_p1	coupling_acc1
 3_raw_rxnfp	709	0.5275	0.2982	0.6027	0.6756	0.921
 4_stage1_fg_drfp	720	0.4861	0.3381	0.5843	0.6819	0.9556
 5_stage1_fg_ec_stripped_drfp	720	0.4972	0.3452	0.5915	0.6861	0.9639
-6_full_pipeline_combined	720	0.5764	0.378	0.654	0.7083	0.9625
+6_full_pipeline_combined	720	0.5736	0.3791	0.654	0.7111	0.9653
