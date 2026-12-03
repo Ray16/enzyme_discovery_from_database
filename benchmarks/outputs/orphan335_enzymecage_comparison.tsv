@@ -1,0 +1,5 @@
+method	n_orphan	uid_hit1	uid_hit5	uid_hit10	uid_hit20	uid_mrr	pfam_hit1	pfam_hit5	pfam_mrr
+1_enzymecage_getrsim	335	0.3761	0.6	0.6836	0.7701	0.4746	0.5572	0.8223	0.6712
+2_raw_drfp	335	0.2985	0.5313	0.6179	0.6985	0.3991	0.5151	0.7199	0.6072
+3_raw_ecfp4_diff	335	0.3015	0.4925	0.591	0.6806	0.3894	0.494	0.6777	0.5807
+4_enzyme_discovery	335	0.3433	0.597	0.6478	0.7045	0.4555	0.5693	0.762	0.6598

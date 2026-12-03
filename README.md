@@ -186,6 +186,21 @@ Tested on 8 novel, non-native reactions absent from ModelSEED (`benchmarks/bench
 | Heptanoate + CoA + ATP ligation | `6.2.1.*` | #2 (1.2s) | **#1** (20.4s) |
 | Glutarate + cadaverine amide synthesis | `6.3.*` | **#1** (0.9s) | #9 (14.6s) |
 
+### 5. Temporal Orphan-Reaction De-Orphaning: EnzymeCAGE `Orphan-335` (2023 → 2025, Zero EC)
+
+Evaluated on EnzymeCAGE's official `Orphan-335` dataset (`335` real orphan reactions newly annotated in Rhea between `2023-07-12` and `2025-02-05`) using **strictly** the historical `RHEA 2023-07-12` database (`10,783` unique reference reactions; zero future leakage, zero EC numbers used; `benchmarks/bench_orphan335_enzymecage.py`):
+
+![EnzymeCAGE Orphan-335 Benchmark](figures/fig8_orphan335_enzymecage.png)
+
+| Method | UniProt Hit@1 | UniProt Hit@5 | UniProt Hit@10 | UniProt MRR | Pfam Hit@1 | Pfam Hit@5 | Pfam MRR |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Raw DRFP | 0.2985 | 0.5313 | 0.6179 | 0.3991 | 0.5151 | 0.7199 | 0.6072 |
+| Raw Chiral ECFP4-diff | 0.3015 | 0.4925 | 0.5910 | 0.3894 | 0.4940 | 0.6777 | 0.5807 |
+| EnzymeCAGE `getRSim` | **0.3761** | **0.6000** | **0.6836** | **0.4746** | 0.5572 | **0.8223** | **0.6712** |
+| **`enzyme_discovery` (Ours)** | 0.3433 | 0.5970 | 0.6478 | 0.4555 | **0.5693** | 0.7620 | 0.6598 |
+
+> External SOTA models and datasets (**CARE Task 2**, **EnzymeCAGE**, **ReactZyme**, and **UniProt Rhea→Pfam**) are configured locally in gitignored `benchmarks/external/` via `bash benchmarks/setup_external_benchmarks.sh` and are never pushed to GitHub.
+
 ---
 
 ## Testing & Leakage Enforcement

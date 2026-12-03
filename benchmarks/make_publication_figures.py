@@ -359,6 +359,36 @@ def make_fig6_and_fig7_selenzyme(sel_tsv: Path, rank_png: Path, time_png: Path) 
     plt.close(fig)
 
 
+def make_fig8_orphan335(orphan_tsv: Path, out_png: Path) -> None:
+    if not orphan_tsv.is_file():
+        return
+    df = pd.read_csv(orphan_tsv, sep="\t").set_index("method")
+    methods = [
+        ("2_raw_drfp", "Raw DRFP"),
+        ("3_raw_ecfp4_diff", "Chiral ECFP4-diff"),
+        ("1_enzymecage_getrsim", "EnzymeCAGE getRSim"),
+        ("4_enzyme_discovery", "enzyme_discovery (Ours)"),
+    ]
+    cols = ["UniProt\nHit@1", "UniProt\nHit@5", "UniProt\nHit@10", "UniProt\nMRR", "Pfam\nHit@1", "Pfam\nHit@5", "Pfam\nMRR"]
+    src_cols = ["uid_hit1", "uid_hit5", "uid_hit10", "uid_mrr", "pfam_hit1", "pfam_hit5", "pfam_mrr"]
+    mat = np.zeros((len(methods), len(cols)), dtype=float)
+    for i, (m, _) in enumerate(methods):
+        mat[i, :] = [df.loc[m, c] for c in src_cols]
+
+    fig, ax = plt.subplots(figsize=(14.5, 5.4))
+    im = _draw_heatmap(
+        ax, mat, [lbl for _, lbl in methods], cols,
+        "EnzymeCAGE Orphan-335 De-Orphaning (Temporal 2023 -> 2025, Zero EC) (%)",
+        vmin=0.25, vmax=0.85, fmt=".1%", group_splits=[4],
+    )
+    cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.025)
+    cb.set_label("Score", fontsize=FONT_PT)
+    cb.ax.tick_params(labelsize=FONT_PT)
+    fig.tight_layout()
+    fig.savefig(out_png, dpi=DPI, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     make_fig1_ec_free_pfam(
@@ -388,7 +418,11 @@ def main() -> None:
         FIG_DIR / "fig6_selenzyme_rank.png",
         FIG_DIR / "fig7_selenzyme_runtime.png",
     )
-    print("Generated 7 single-panel figures (18 pt, 300 DPI) in", FIG_DIR)
+    make_fig8_orphan335(
+        OUT_DIR / "orphan335_enzymecage_comparison.tsv",
+        FIG_DIR / "fig8_orphan335_enzymecage.png",
+    )
+    print("Generated 8 single-panel figures (18 pt, 300 DPI) in", FIG_DIR)
 
 
 if __name__ == "__main__":
