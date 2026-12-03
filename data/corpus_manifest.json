@@ -1,0 +1,19 @@
+{
+  "created_utc": "2026-12-03T03:56:07.025139+00:00",
+  "modelseed_dir": "/nfs/lambda_stor_01/homes/rzhu/ModelSEED_FAISS/ModelSEEDDatabase/Biochemistry",
+  "n_compound_files": 100,
+  "n_reaction_files": 61,
+  "n_compounds_with_smiles": 36953,
+  "counts": {
+    "total_raw": 56006,
+    "assembled": 33664,
+    "skipped_missing_smiles": 9712,
+    "skipped_nonint_stoich": 225,
+    "skipped_transport": 4734,
+    "skipped_obsolete": 7622,
+    "skipped_no_stoich": 2,
+    "skipped_empty_side": 47
+  },
+  "output_tsv": "/nfs/lambda_stor_01/homes/rzhu/ModelSEED_FAISS/rxnfp_clustering/enzyme_discovery_from_database/data/modelseed_reactions.tsv",
+  "output_sha256": "11cf12c0966c558bf85e17ba34457e9227e5f054427046caaa7561a460e35d79"
+}

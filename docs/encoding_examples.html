@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ModelSEED Reaction Transformation Encoding — Examples &amp; Overview</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --plus-bg: #ecfdf5;
+    --plus-fg: #047857;
+    --plus-bd: #a7f3d0;
+    --minus-bg: #fff1f2;
+    --minus-fg: #be123c;
+    --minus-bd: #fecdd3;
+    --cof-bg: #f5f3ff;
+    --cof-fg: #6d28d9;
+    --cof-bd: #ddd6fe;
+    --sp-bg: #fffbeb;
+    --sp-fg: #b45309;
+    --sp-bd: #fde68a;
+    --neutral-bg: #f1f5f9;
+    --neutral-fg: #334155;
+    --neutral-bd: #cbd5e1;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 32px 20px 64px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #1e3a8a 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 32px 36px;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.35);
+  }
+
+  header .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #93c5fd;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  header h1 {
+    margin: 0 0 10px;
+    font-size: 28px;
+    line-height: 1.25;
+    font-weight: 700;
+  }
+
+  header p {
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 15px;
+    max-width: 780px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+
+  .kpi .val {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .kpi .lbl {
+    font-size: 12.5px;
+    color: var(--subtle);
+    margin-top: 4px;
+  }
+
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 26px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .sec-sub {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* 4-step pipeline */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+
+  .step {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    background: #fcfdff;
+  }
+
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .step h3 {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+
+  .step p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Tokens / badges */
+  .tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .tok {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .tok-plus { background: var(--plus-bg); color: var(--plus-fg); border-color: var(--plus-bd); }
+  .tok-minus { background: var(--minus-bg); color: var(--minus-fg); border-color: var(--minus-bd); }
+  .tok-cof { background: var(--cof-bg); color: var(--cof-fg); border-color: var(--cof-bd); }
+  .tok-sp-plus { background: var(--plus-bg); color: var(--plus-fg); border-color: var(--plus-bd); border-style: dashed; }
+  .tok-sp-minus { background: var(--minus-bg); color: var(--minus-fg); border-color: var(--minus-bd); border-style: dashed; }
+  .tok-neutral { background: var(--neutral-bg); color: var(--neutral-fg); border-color: var(--neutral-bd); }
+
+  .class-id {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    background: #0f172a;
+    color: #ffffff;
+    padding: 2px 7px;
+    border-radius: 5px;
+    margin-bottom: 5px;
+  }
+
+  .flag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+    margin-left: 4px;
+  }
+
+  /* Worked example */
+  .worked-box {
+    border: 1px solid #bfdbfe;
+    background: #f8fbff;
+    border-radius: 10px;
+    padding: 20px 22px;
+  }
+
+  .worked-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #dbeafe;
+  }
+
+  .worked-header .title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .worked-header .meta {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .eq-banner {
+    font-size: 14px;
+    background: #ffffff;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-weight: 500;
+  }
+
+  .eq-banner .strike {
+    text-decoration: line-through;
+    color: #7c3aed;
+    background: #f5f3ff;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .worked-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 760px) {
+    .worked-grid { grid-template-columns: 1fr; }
+  }
+
+  .side-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+
+  .side-card h4 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--subtle);
+  }
+
+  .species-row {
+    font-size: 13px;
+    padding: 6px 0;
+    border-bottom: 1px dashed #e2e8f0;
+  }
+
+  .species-row:last-of-type { border-bottom: none; }
+
+  .species-row .smi {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--subtle);
+    margin: 2px 0 4px;
+    word-break: break-all;
+  }
+
+  .side-total {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .result-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    background: #ffffff;
+    border: 1px solid #93c5fd;
+    border-radius: 8px;
+    padding: 12px 16px;
+  }
+
+  /* Filter bar & Table */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .filter-btn {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .filter-btn:hover { border-color: #94a3b8; color: var(--text); }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--subtle);
+    align-items: center;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  thead th {
+    background: #f8fafc;
+    color: var(--subtle);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-align: left;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody tr.hidden { display: none; }
+
+  .rxn-id {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 13px;
+  }
+
+  .ec-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    background: #f1f5f9;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+
+  .rxn-name {
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 3px;
+    font-size: 13px;
+  }
+
+  .rxn-eq {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .note {
+    font-size: 12px;
+    color: var(--subtle);
+    margin-top: 6px;
+  }
+
+  /* Raw TSV block */
+  pre {
+    margin: 0;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 16px 18px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+  }
+
+  .note-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 17px;
+    background: #fcfdff;
+  }
+
+  .note-card h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .note-card p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #0f172a;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--subtle);
+    margin-top: 10px;
+  }
+
+  @media print {
+    body { background: #ffffff; padding: 0; }
+    header { box-shadow: none; }
+    section { box-shadow: none; break-inside: avoid; }
+    .controls .filters { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="eyebrow">ModelSEED Reaction Transformation Classification (v3)</div>
+    <h1>How Chemical Transformations Are Encoded</h1>
+    <p>
+      Each balanced biochemical reaction is represented as a direction-folded, signed signature of the
+      functional groups and small inorganic species net created (<strong>+</strong>) or destroyed (<strong>&minus;</strong>)
+      across the arrow, after stripping conjugate cofactor pairs and tagging exact energy coupling.
+    </p>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="val">29,221</div>
+      <div class="lbl">Classified ModelSEED reactions (21,459 exact + 7,762 balanced wildcards; of 33,246)</div>
+    </div>
+    <div class="kpi">
+      <div class="val">85 + 2 + 40</div>
+      <div class="lbl">Curated SMARTS groups + 2 ring counts + 40 small inorganic species tokens</div>
+    </div>
+    <div class="kpi">
+      <div class="val">632 <span style="font-size:14px;font-weight:500;color:#64748b;">(3,049 total)</span></div>
+      <div class="lbl">Populated classes (&ge;5 reactions), covering 87% of classified reactions</div>
+    </div>
+    <div class="kpi">
+      <div class="val">0.894 / 0.866</div>
+      <div class="lbl">EC3 homogeneity / purity across 13,937 EC3-annotated reactions</div>
+    </div>
+  </div>
+
+  <!-- 1. Pipeline -->
+  <section>
+    <h2>1. Four-Step Encoding Pipeline</h2>
+    <p class="sec-sub">Implemented in <code>fg_panel.py</code> and run across ModelSEED via <code>transformation_signature_census.py</code>.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Standardise Species</h3>
+        <p>Neutralise pH-7 microspecies via RDKit <code>Uncharger</code> (so <code>R-[NH3+]</code> counts as <code>amine_primary</code>, not quaternary N) and rewrite imidic-acid tautomers (<code>HO-C=N</code> &rarr; <code>O=C-NH</code>).</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Strip Conjugate Cofactor Pairs</h3>
+        <p>Match cofactors by InChIKey connectivity block and remove them <em>only</em> when the conjugate partner sits on the opposite side (e.g. <code>ATP &rarr; ADP + Pi</code>, <code>NAD+ &rarr; NADH</code>), storing them separately in <code>cofactor_tags</code>.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Count Groups &amp; Take Net Delta</h3>
+        <p>Count mutually exclusive functional groups (anchor-atom deduplicated), ring counts, and inorganic tokens (<code>sp:H2O</code>, <code>sp:CO2</code>, &hellip;) on remaining species, then compute <code>count(RHS) &minus; count(LHS)</code>.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <h3>Direction-Fold &amp; Sub-Type</h3>
+        <p>Keep the sign (<code>+</code>/<code>&minus;</code>) of each nonzero token and fold forward/reverse equations into one <code>class_id</code>. Reactions with zero net group change are sub-typed (e.g. <code>group_transfer</code>, <code>isomerisation</code>, <code>stereo_only</code>).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Worked example -->
+  <section>
+    <h2>2. Step-by-Step Worked Example</h2>
+    <p class="sec-sub">Tracing an ATP-dependent amide ligase reaction directly from ModelSEED SMILES to its encoded transformation class.</p>
+
+    <div class="worked-box">
+      <div class="worked-header">
+        <div class="title">rxn05123 &mdash; Glutamate&ndash;putrescine ligase</div>
+        <div class="meta">EC 6.3.1.11 &middot; Primary class: T00023 (193 reactions)</div>
+      </div>
+
+      <div class="eq-banner">
+        <span class="strike">ATP</span> + L-glutamate + putrescine &nbsp;&xrarr;&nbsp;
+        <span class="strike">ADP + P<sub>i</sub></span> + &gamma;-glutamylputrescine
+        <span style="margin-left:8px;"><span class="tok tok-cof">cofactor: NTP&gt;NDP+Pi:+1</span></span>
+      </div>
+
+      <div class="worked-grid">
+        <div class="side-card">
+          <h4>Reactants (LHS, after cofactor removal)</h4>
+          <div class="species-row">
+            <strong>L-glutamate</strong>
+            <span class="smi">[NH3+][C@@H](CCC(=O)[O-])C(=O)[O-]</span>
+            <div class="tokens">
+              <span class="tok tok-neutral">carboxylic_acid: 2</span>
+              <span class="tok tok-neutral">amine_primary: 1</span>
+            </div>
+          </div>
+          <div class="species-row">
+            <strong>Putrescine</strong>
+            <span class="smi">[NH3+]CCCC[NH3+]</span>
+            <div class="tokens">
+              <span class="tok tok-neutral">amine_primary: 2</span>
+            </div>
+          </div>
+          <div class="side-total">LHS Total &rarr; carboxylic_acid: 2, amine_primary: 3</div>
+        </div>
+
+        <div class="side-card">
+          <h4>Products (RHS, after cofactor removal)</h4>
+          <div class="species-row">
+            <strong>&gamma;-Glutamylputrescine</strong>
+            <span class="smi">[NH3+]CCCCNC(=O)CC[C@H]([NH3+])C(=O)[O-]</span>
+            <div class="tokens">
+              <span class="tok tok-neutral">amide: 1</span>
+              <span class="tok tok-neutral">carboxylic_acid: 1</span>
+              <span class="tok tok-neutral">amine_primary: 2</span>
+            </div>
+          </div>
+          <div class="side-total">RHS Total &rarr; amide: 1, carboxylic_acid: 1, amine_primary: 2</div>
+        </div>
+      </div>
+
+      <div class="result-bar">
+        <div>
+          <div style="font-size:12px;color:#475569;margin-bottom:4px;"><strong>Net Delta (RHS &minus; LHS) &rarr; Class Signature</strong></div>
+          <div class="tokens">
+            <span class="class-id" style="margin:0 4px 0 0;">T00023</span>
+            <span class="tok tok-plus">+amide</span>
+            <span class="tok tok-minus">-amine_primary</span>
+            <span class="tok tok-minus">-carboxylic_acid</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:#475569;margin-bottom:4px;"><strong>Recorded Separately</strong></div>
+          <div class="tokens">
+            <span class="tok tok-cof">NTP&gt;NDP+Pi:+1</span>
+            <span class="tok tok-neutral">written_opposite: 0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Examples table -->
+  <section>
+    <h2>3. Diverse Real Examples from ModelSEED</h2>
+    <p class="sec-sub">Selected rows from <code>transformation_assignments.tsv</code> illustrating amide synthesis routes, cofactor stripping, inorganic tokens, direction folding, and empty-delta sub-typing.</p>
+
+    <div class="controls">
+      <div class="filters" role="group" aria-label="Filter examples">
+        <button class="filter-btn active" data-filter="all">All (8)</button>
+        <button class="filter-btn" data-filter="amide">Amide Chemistry (4)</button>
+        <button class="filter-btn" data-filter="cofactor">Redox &amp; Phosphorylation (2)</button>
+        <button class="filter-btn" data-filter="other">Lyase &amp; Group Transfer (2)</button>
+      </div>
+      <div class="legend">
+        <span class="tok tok-plus">+created</span>
+        <span class="tok tok-minus">-destroyed</span>
+        <span class="tok tok-sp-plus">sp:inorganic</span>
+        <span class="tok tok-cof">cofactor tag</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:27%;">Reaction (ModelSEED &amp; EC)</th>
+            <th style="width:28%;">Chemical Equation</th>
+            <th style="width:16%;">Cofactor Tag</th>
+            <th style="width:29%;">Encoded Class &amp; Signature</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-cat="amide">
+            <td>
+              <span class="rxn-id">rxn05123</span><span class="ec-tag">EC 6.3.1.11</span>
+              <div class="rxn-name">Glutamate&ndash;putrescine ligase</div>
+            </td>
+            <td>
+              <div class="rxn-eq">ATP + L-glutamate + putrescine &rarr; ADP + P<sub>i</sub> + &gamma;-glutamylputrescine</div>
+            </td>
+            <td><span class="tok tok-cof">NTP&gt;NDP+Pi:+1</span></td>
+            <td>
+              <span class="class-id">T00023</span>
+              <div class="tokens">
+                <span class="tok tok-plus">+amide</span>
+                <span class="tok tok-minus">-amine_primary</span>
+                <span class="tok tok-minus">-carboxylic_acid</span>
+              </div>
+              <div class="note">ATP-dependent amide ligation (ADP+P<sub>i</sub> cleavage).</div>
+            </td>
+          </tr>
+
+          <tr data-cat="amide">
+            <td>
+              <span class="rxn-id">rxn01553</span><span class="ec-tag">EC 6.3.2.18</span>
+              <div class="rxn-name">L-Glutamate:histamine ligase</div>
+            </td>
+            <td>
+              <div class="rxn-eq">ATP + L-glutamate + histamine &rarr; AMP + PP<sub>i</sub> + &gamma;-glutamylhistamine</div>
+            </td>
+            <td><span class="tok tok-cof">NTP&gt;NMP+PPi:+1</span></td>
+            <td>
+              <span class="class-id">T00023</span>
+              <div class="tokens">
+                <span class="tok tok-plus">+amide</span>
+                <span class="tok tok-minus">-amine_primary</span>
+                <span class="tok tok-minus">-carboxylic_acid</span>
+              </div>
+              <div class="note">Same organic class as rxn05123; AMP+PP<sub>i</sub> cleavage preserved in cofactor tag.</div>
+            </td>
+          </tr>
+
+          <tr data-cat="amide">
+            <td>
+              <span class="rxn-id">rxn24306</span><span class="ec-tag">EC 2.3.1.109</span>
+              <div class="rxn-name">Ornithine N-succinyltransferase</div>
+            </td>
+            <td>
+              <div class="rxn-eq">succinyl-CoA + L-ornithine &rarr; CoA-SH + N-succinylornithine</div>
+            </td>
+            <td><span class="tok tok-neutral">none</span></td>
+            <td>
+              <span class="class-id">T00020</span>
+              <div class="tokens">
+                <span class="tok tok-plus">+amide</span>
+                <span class="tok tok-minus">-amine_primary</span>
+                <span class="tok tok-minus">-thioester</span>
+                <span class="tok tok-plus">+thiol</span>
+              </div>
+              <div class="note">Distinguishes acyl-CoA N-acyltransferases cleanly from ATP ligases.</div>
+            </td>
+          </tr>
+
+          <tr data-cat="amide">
+            <td>
+              <span class="rxn-id">rxn00044</span><span class="ec-tag">EC 3.5.1.46</span>
+              <div class="rxn-name">N-(6-aminohexanoyl)-6-aminohexanoate amidohydrolase</div>
+            </td>
+            <td>
+              <div class="rxn-eq">H<sub>2</sub>O + nylon-6 dimer &rarr; 2 &times; 6-aminohexanoate</div>
+            </td>
+            <td><span class="tok tok-neutral">none</span></td>
+            <td>
+              <span class="class-id">T00008</span>
+              <div class="tokens">
+                <span class="tok tok-minus">-amide</span>
+                <span class="tok tok-plus">+amine_primary</span>
+                <span class="tok tok-plus">+carboxylic_acid</span>
+                <span class="tok tok-sp-minus">-sp:H2O</span>
+              </div>
+              <div class="note">Explicit <code>sp:H2O</code> token separates hydrolysis / direct condensation from ATP ligation.</div>
+            </td>
+          </tr>
+
+          <tr data-cat="cofactor">
+            <td>
+              <span class="rxn-id">rxn14124</span><span class="ec-tag">EC 1.1.1.213</span>
+              <div class="rxn-name">3&alpha;-Hydroxy-5&alpha;-pregnan-20-one:NADP<sup>+</sup> oxidoreductase</div>
+            </td>
+            <td>
+              <div class="rxn-eq">NADPH + ketone &rarr; NADP<sup>+</sup> + alcohol <em>(written as reduction)</em></div>
+            </td>
+            <td><span class="tok tok-cof">NAD(P)H:-1</span></td>
+            <td>
+              <span class="class-id">T00001</span><span class="flag">written_opposite = 1</span>
+              <div class="tokens">
+                <span class="tok tok-minus">-alcohol</span>
+                <span class="tok tok-plus">+ketone</span>
+              </div>
+              <div class="note">DB delta is <code>alcohol:+1; ketone:-1</code>; direction-folded into T00001.</div>
+            </td>
+          </tr>
+
+          <tr data-cat="cofactor">
+            <td>
+              <span class="rxn-id">rxn00518</span><span class="ec-tag">EC 2.7.1.1</span>
+              <div class="rxn-name">ITP:D-glucose 6-phosphotransferase</div>
+            </td>
+            <td>
+              <div class="rxn-eq">ITP + D-glucose &rarr; IDP + D-glucose-6-phosphate</div>
+            </td>
+            <td><span class="tok tok-cof">NTP&gt;NDP:+1</span></td>
+            <td>
+              <span class="class-id">T00009</span>
+              <div class="tokens">
+                <span class="tok tok-plus">+C-O-P_ester</span>
+                <span class="tok tok-minus">-alcohol</span>
+              </div>
+              <div class="note">Bond-level phosphorus keeps substrate phosphorylation visible after NTP&gt;NDP removal.</div>
+            </td>
+          </tr>
+
+          <tr data-cat="other">
+            <td>
+              <span class="rxn-id">rxn00405</span><span class="ec-tag">EC 4.1.1.19</span>
+              <div class="rxn-name">L-Arginine carboxy-lyase (agmatine-forming)</div>
+            </td>
+            <td>
+              <div class="rxn-eq">L-arginine &rarr; CO<sub>2</sub> + agmatine</div>
+            </td>
+            <td><span class="tok tok-neutral">none</span></td>
+            <td>
+              <span class="class-id">T00019</span>
+              <div class="tokens">
+                <span class="tok tok-minus">-carboxylic_acid</span>
+                <span class="tok tok-sp-plus">+sp:CO2</span>
+              </div>
+              <div class="note">Small inorganic species are emitted as explicit <code>sp:*</code> tokens.</div>
+            </td>
+          </tr>
+
+          <tr data-cat="other">
+            <td>
+              <span class="rxn-id">rxn02607</span><span class="ec-tag">EC 2.3.1.11</span>
+              <div class="rxn-name">Acetyl-CoA:thioethanolamine S-acetyltransferase</div>
+            </td>
+            <td>
+              <div class="rxn-eq">acetyl-CoA + thioethanolamine &rarr; CoA-SH + S-acetylthioethanolamine</div>
+            </td>
+            <td><span class="tok tok-neutral">none</span></td>
+            <td>
+              <span class="class-id">T00004</span>
+              <div class="tokens">
+                <span class="tok tok-neutral">(no FG change: group_transfer)</span>
+              </div>
+              <div class="note">Thioester &amp; thiol appear on both sides (zero net delta); sub-typed as <code>group_transfer</code>.</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. Raw TSV -->
+  <section>
+    <h2>4. Machine-Readable TSV Format</h2>
+    <p class="sec-sub">Excerpt from <code>transformation_assignments.tsv</code> (tab-delimited, one row per ModelSEED reaction).</p>
+<pre>rxn_id    ec         status  class_id  class_support  class_signature                                      written_opposite_to_label  residual        cofactor_tags    net_delta_db_direction
+rxn05123  6.3.1.11   ok      T00023    193            +amide, -amine_primary, -carboxylic_acid             0                                          NTP&gt;NDP+Pi:+1    amide:+1;amine_primary:-1;carboxylic_acid:-1
+rxn01553  6.3.2.18   ok      T00023    193            +amide, -amine_primary, -carboxylic_acid             0                                          NTP&gt;NMP+PPi:+1   amide:+1;amine_primary:-1;carboxylic_acid:-1
+rxn24306  2.3.1.109  ok      T00020    222            +amide, -amine_primary, -thioester, +thiol           0                                                           amide:+1;amine_primary:-1;thioester:-1;thiol:+1
+rxn00044  3.5.1.46   ok      T00008    407            -amide, +amine_primary, +carboxylic_acid, -sp:H2O    0                                                           amide:-1;amine_primary:+1;carboxylic_acid:+1;sp:H2O:-1
+rxn14124  1.1.1.213  ok      T00001    1083           -alcohol, +ketone                                    1                                          NAD(P)H:-1       alcohol:+1;ketone:-1
+rxn02607  2.3.1.11   ok      T00004    584            (no FG change: group_transfer)                       0                          group_transfer</pre>
+  </section>
+
+  <!-- 5. Design Notes -->
+  <section>
+    <h2>5. Key Design Notes</h2>
+    <div class="notes-grid">
+      <div class="note-card">
+        <h3>Why a Curated Panel Instead of RDKit <code>fr_*</code>?</h3>
+        <p>RDKit's built-in <code>Chem.Fragments</code> are drug-likeness descriptors with overlapping aliases (e.g. counting amide N as amine N, or protonated <code>[NH3+]</code> as quaternary N). The v2 panel defines 64 mutually exclusive biochemical SMARTS.</p>
+      </div>
+      <div class="note-card">
+        <h3>Why Strip Cofactors Only in Conjugate Pairs?</h3>
+        <p>Removing <code>ATP + ADP + P<sub>i</sub></code> only when both sides of the pair are present prevents accidentally erasing substrate-level phosphate chemistry (e.g. a phosphorylase consuming free P<sub>i</sub> still shows <code>-sp:Pi</code>).</p>
+      </div>
+      <div class="note-card">
+        <h3>Organic vs. Cofactor-Split Views</h3>
+        <p>The primary class groups reactions by organic transformation (<code>T00023</code> merges <code>NTP&gt;NDP+Pi</code> and <code>NTP&gt;NMP+PPi</code> amide ligases), while retaining <code>cofactor_tags</code> so downstream analyses can stratify by energy-coupling mechanism whenever needed.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Generated from <code>transformation_classification/</code> (ModelSEED v2 transformation-signature census). Self-contained HTML &mdash; no external assets required.
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    var buttons = document.querySelectorAll('.filter-btn');
+    var rows = document.querySelectorAll('tbody tr');
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var filter = btn.getAttribute('data-filter');
+        buttons.forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        rows.forEach(function (row) {
+          var match = filter === 'all' || row.getAttribute('data-cat') === filter;
+          row.classList.toggle('hidden', !match);
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>

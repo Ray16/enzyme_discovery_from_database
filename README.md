@@ -1,0 +1,147 @@
+# `enzyme_discovery`
+
+[![CI](https://github.com/Ray16/enzyme_discovery_from_database/actions/workflows/ci.yml/badge.svg)](https://github.com/Ray16/enzyme_discovery_from_database/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+**Mechanistically, thermodynamically, and sterically gated biochemical reaction retrieval and enzyme discovery from any target reaction SMILES across all six EC classes.**
+
+`enzyme_discovery` is a self-contained Python package and CLI (`enzdisc`) designed to retrieve mechanistically homologous reactions and reviewed-first candidate enzyme cohorts from biochemical reaction databases (ModelSEED, Rhea, UniProt) for arbitrary target reactions—native or non-native—without target-specific rules or hardcoding.
+
+---
+
+## Architecture
+
+1. **Stage 0 — Authoritative Corpus Builder (`enzyme_discovery.corpus`)**
+   Assembles canonical, proton-stripped reaction SMILES directly from raw ModelSEED Biochemistry TSVs (`33,664` reactions) with SHA-256 provenance manifests.
+2. **Stage 1 — Functional-Group Transformation & Thermodynamic Coupling Gate (`enzyme_discovery.chemistry`)**
+   - 85 mutually exclusive biochemistry SMARTS + 40 inorganic tokens (`InChIKey-14` matching) + bundled self-contained cofactor table (`109` entries in `cofactors_default.json`).
+   - Exact conjugate cofactor-pair stripping (`ATP>AMP+PPi`, `ATP>ADP+Pi`, `NADH`, `NADPH`, `SAM>SAH`, `PAPS>PAP`, `THF`, quinones, etc.).
+   - Explicit thermodynamic `energy_coupling` classification (`atp_adp_pi`, `atp_amp_ppi`, `atp_phospho`, `ntp_other`, `thioester`, `redox`, `group_donor`, `hydrolysis_uncoupled`, `uncoupled`).
+   - Deterministic zero-delta subtyping (`stereo_only`, `isomerisation`, `group_transfer`, `cofactor_group_transfer`) and `balanced_methyl` wildcard support (`29,777` classified ModelSEED reactions across `3,126` transformation types; EC3 homogeneity = `0.8936`, EC3 purity = `0.8654`).
+3. **Stage 2a/2b — Cofactor-Stripped Fingerprints & Whole-Substrate Steric Reranking (`enzyme_discovery.retrieval`)**
+   - Direction-canonicalized full and cofactor-stripped DRFP + chiral ECFP4-diff (`includeChirality=True`) + optional RXNFP alignment.
+   - Bipartite whole-substrate Morgan Tanimoto matching (`substrate_tanimoto`, `product_tanimoto`, `size_ratio`, asymmetric `size_expansion = max(cand_heavy / query_heavy)`, and `is_self_condensation`).
+   - Automatic `H2O`-absorbed dehydration-to-ligase class bridging when querying bare condensations (`A + B >> C + H2O`) with an energy-coupling filter.
+4. **Stage 3 — Audited Enzyme Mapping & Reviewed-First Cohort Sampling (`enzyme_discovery.mapping`)**
+   - SHA-256-verified cached Rhea / MetaCyc / KEGG / EC → UniProtKB mapping.
+   - Swiss-Prot-first (`reviewed:true`) tiering followed by reaction-balanced 3-mer L2 farthest-point diversity sampling (`TrEMBL`).
+5. **Local Loopback Web Demo (`enzyme_discovery.web`)**
+   - Hardened `127.0.0.1`-only HTTP API and interactive UI with strict CSP, read-only SQLite URI mode, method allow-listing, and per-IP rate limiting.
+
+---
+
+## Installation
+
+```bash
+git clone https://github.com/Ray16/enzyme_discovery_from_database.git
+cd enzyme_discovery_from_database
+pip install -e ".[dev]"
+```
+
+## Quickstart
+
+### 1. Zero-setup reaction classification (no external database required)
+
+```python
+from enzyme_discovery import classify_reaction
+
+res = classify_reaction("CCO>>CC=O.[HH]")
+print(res["signature"], res["energy_coupling"])
+# +aldehyde, +sp:H2, -alcohol  uncoupled
+```
+
+```bash
+enzdisc classify-rxn "CCO>>CC=O.[HH]"
+```
+
+### 2. Build the ModelSEED index (one-time)
+
+```bash
+enzdisc build-corpus --modelseed-dir /path/to/ModelSEEDDatabase/Biochemistry
+enzdisc classify --workers 8
+enzdisc build-index --workers 8
+```
+
+### 3. Discover enzymes for any target reaction, substrate/product pair, or EC
+
+```python
+from enzyme_discovery import discover_enzymes
+
+out = discover_enzymes(
+    substrates=["CC(=O)CCc1ccccc1", "C[C@H](N)C(=O)O"],
+    products=["C[C@H](N)CCc1ccccc1", "CC(=O)C(=O)O"],
+    metric="combined",
+    max_size_expansion=1.8,
+    top_k=10,
+)
+for hit in out["retrieval"]["hits"][:5]:
+    print(hit["rxn_id"], hit["ec"], hit["score"], hit["name"])
+```
+
+```bash
+# CLI one-command discovery (with optional --map-enzymes for Stage-3 UniProt cohorts)
+enzdisc discover \
+  --smiles "CCCc1ccc(O)c(O)c1>>..." \
+  --metric combined \
+  --max-size-expansion 1.8 \
+  --top-k 15 \
+  --outdir results/my_target
+
+# Launch local loopback web UI
+enzdisc serve --host 127.0.0.1 --port 8765
+```
+
+---
+
+## Benchmarks (Strict Zero-SMILES-Leakage Evaluation)
+
+All benchmarks in `benchmarks/bench_ablation.py` exclude not only the query `rxn_id` but also **any distinct ModelSEED reaction sharing an identical canonical or cofactor-stripped reaction SMILES** with the query, preventing duplicate-ID leakage.
+
+### ModelSEED Multi-EC Leave-One-Reaction-Out (720 queries stratified across EC 1–6)
+
+| Method | EC4 P@1 | EC4 P@5 | EC4 MRR | EC3 P@1 | Coupling Acc@1 |
+|---|---:|---:|---:|---:|---:|
+| Raw DRFP | 0.4333 | 0.2939 | 0.5478 | 0.6125 | 0.8542 |
+| Raw Chiral ECFP4-diff | 0.5083 | 0.3250 | 0.6140 | **0.7458** | 0.9472 |
+| RXNFP (Transformer) | 0.5275 | 0.2982 | 0.6027 | 0.6756 | 0.9210 |
+| + Stage-1 FG Gate + DRFP | 0.4861 | 0.3381 | 0.5843 | 0.6819 | 0.9556 |
+| + FG + Energy Coupling + Stripped DRFP | 0.4972 | 0.3452 | 0.5915 | 0.6861 | **0.9639** |
+| **Full Pipeline (`combined`)** | **0.5764** | **0.3780** | **0.6540** | 0.7083 | 0.9625 |
+
+### External TECRDB Thermodynamic Benchmark (202 curated reactions, zero duplicate SMILES)
+
+| Method | EC4 P@1 | EC4 P@5 | EC4 MRR | EC3 P@1 | Coupling Acc@1 |
+|---|---:|---:|---:|---:|---:|
+| Raw DRFP | 0.2426 | 0.1446 | 0.3649 | 0.5545 | 0.8119 |
+| Raw Chiral ECFP4-diff | 0.2772 | 0.1723 | 0.4155 | **0.7178** | 0.9356 |
+| RXNFP (Transformer) | 0.2822 | 0.1871 | 0.4069 | 0.6337 | **0.9406** |
+| **Full Pipeline (`combined`)** | **0.4158** | **0.2218** | **0.5188** | 0.6634 | 0.9356 |
+
+### Multi-Family Non-Native Case Studies (EC 1–6)
+
+Tested on 7 novel, non-native reactions absent from ModelSEED (`benchmarks/case_study_multi_family.py`):
+
+| Target Reaction | Expected EC | Stage-1 Coupling | EC Matches in Top-10 | Best Matching Rank |
+|---|---|---|---:|---:|
+| 4-Phenylbutan-2-one reduction (NADH) | `1.1.1.*` | `redox` | 6 | #3 |
+| 4-Phenylbutan-2-one ω-transamination | `2.6.1.*` | `uncoupled` | 4 | #2 |
+| 4-Propylcatechol O-methylation (SAM) | `2.1.1.*` | `group_donor` | 9 | **#1** |
+| Butyl 4-phenylbutanoate hydrolysis | `3.1.1.*` | `hydrolysis_uncoupled` | 1 | **#1** |
+| 2-Oxohexanoate decarboxylation | `4.1.1.*` | `uncoupled` | 6 | #3 |
+| L-Norleucine racemization | `5.1.1.*` | `uncoupled` | 5 | #2 |
+| Heptanoate + CoA + ATP ligation | `6.2.1.*` | `atp_amp_ppi` | 4 | #2 |
+
+---
+
+## Testing & Leakage Enforcement
+
+```bash
+pytest -v tests/
+```
+
+Includes automated data-leakage enforcement (`tests/test_no_leakage.py`) verifying zero target-specific reaction IDs, enzyme accessions, or local paths in `src/enzyme_discovery/`.
+
+## License
+
+MIT License.

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModelSEED Functional-Group Transformation Search</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>ModelSEED FGT Search</h1>
+        <p class="subtitle">Functional-Group Transformation Signatures &amp; Within-Type Reaction Similarity</p>
+      </div>
+      <div id="stats-bar" class="stats-bar" aria-live="polite">Loading index stats…</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist" aria-label="Search modes">
+      <button id="tab-btn-types" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-types" type="button">
+        1. Search by Transformation Type
+      </button>
+      <button id="tab-btn-similar" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-similar" type="button">
+        2. Similar Reactions (Same Transformation Type)
+      </button>
+    </nav>
+
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <!-- TAB 1: SEARCH BY TRANSFORMATION TYPE -->
+    <section id="panel-types" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-types">
+      <div class="grid-two">
+        <div class="card">
+          <h2>Filter Transformation Types</h2>
+          <form id="type-search-form" class="form-stack">
+            <div class="field-row">
+              <label for="type-query">Keyword / ID / EC3</label>
+              <input id="type-query" type="text" placeholder="e.g. amide, kinase, T00023, 6.3.2" maxlength="200">
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field-row">
+                <label for="token-plus-select">Created group (+)</label>
+                <div class="inline-add">
+                  <select id="token-plus-select"></select>
+                  <button id="add-plus-btn" type="button" class="btn-secondary">Add +</button>
+                </div>
+              </div>
+              <div class="field-row">
+                <label for="token-minus-select">Consumed group (−)</label>
+                <div class="inline-add">
+                  <select id="token-minus-select"></select>
+                  <button id="add-minus-btn" type="button" class="btn-secondary">Add −</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="active-token-chips" class="chip-bar"></div>
+
+            <div class="field-grid-2">
+              <div class="field-row">
+                <label for="type-cofactor">Cofactor tag</label>
+                <select id="type-cofactor">
+                  <option value="">Any cofactor</option>
+                </select>
+              </div>
+              <div class="field-row checkbox-row">
+                <label class="checkbox-label">
+                  <input id="type-dir-agnostic" type="checkbox" checked>
+                  Direction-agnostic token match
+                </label>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button type="submit" class="btn-primary">Search Types</button>
+              <button id="type-reset-btn" type="button" class="btn-ghost">Reset</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Classify a Reaction SMILES</h2>
+          <p class="hint">Paste any balanced reaction SMILES (<code>reactants&gt;&gt;products</code>) to infer its FGT class and browse matching ModelSEED reactions.</p>
+          <form id="classify-form" class="form-stack">
+            <div class="field-row">
+              <label for="classify-smiles">Reaction SMILES</label>
+              <textarea id="classify-smiles" rows="3" maxlength="4000" placeholder="O=C(O)CCCC(=O)O.NCCCCCN>>O=C(O)CCCC(=O)NCCCCCN.O"></textarea>
+            </div>
+            <div class="example-bar">
+              <span class="example-label">Examples:</span>
+              <button type="button" class="btn-chip example-classify" data-example="glutarate_amp">Glutarate + Cadaverine (ATP→AMP+PPi)</button>
+              <button type="button" class="btn-chip example-classify" data-example="alcohol_ox">Ethanol → Acetaldehyde (NAD+)</button>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn-primary">Classify &amp; Match</button>
+            </div>
+          </form>
+          <div id="classify-result" class="classify-result hidden"></div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2 id="types-heading">Transformation Types</h2>
+          <div id="types-pagination" class="pagination"></div>
+        </div>
+        <div id="types-list" class="types-list"></div>
+      </div>
+
+      <div id="type-reactions-card" class="card mt-16 hidden">
+        <div class="card-header">
+          <div>
+            <h2 id="rxn-drawer-title">Reactions in Transformation Type</h2>
+            <p id="rxn-drawer-sub" class="hint"></p>
+          </div>
+          <button id="rxn-drawer-close" type="button" class="btn-ghost">Close</button>
+        </div>
+        <form id="rxn-filter-form" class="filter-inline">
+          <input id="rxn-filter-text" type="text" placeholder="Filter name / definition / rxn_id" maxlength="200">
+          <input id="rxn-filter-ec" type="text" placeholder="EC prefix (e.g. 6.3.2)" maxlength="20">
+          <select id="rxn-filter-cofactor">
+            <option value="">Any cofactor</option>
+          </select>
+          <button type="submit" class="btn-secondary">Filter</button>
+        </form>
+        <div id="type-reactions-list" class="table-wrap"></div>
+        <div id="rxn-pagination" class="pagination mt-12"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WITHIN-TYPE SIMILARITY SEARCH -->
+    <section id="panel-similar" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-similar">
+      <div class="card">
+        <h2>Within-Type Seed-Reaction Similarity Search</h2>
+        <p class="hint">Classify a seed reaction (ModelSEED ID or custom SMILES), align it to the canonical class direction, and rank reactions sharing the same functional-group transformation.</p>
+
+        <form id="similar-form" class="form-stack">
+          <div class="mode-toggle" role="radiogroup" aria-label="Seed input type">
+            <label class="radio-pill">
+              <input type="radio" name="seed-mode" value="rxn_id" checked>
+              ModelSEED Reaction ID
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="seed-mode" value="rxn_smiles">
+              Custom Reaction SMILES
+            </label>
+          </div>
+
+          <div id="seed-id-group" class="field-row">
+            <label for="seed-rxn-id">ModelSEED Reaction ID</label>
+            <input id="seed-rxn-id" type="text" value="rxn05123" placeholder="e.g. rxn05123" maxlength="20">
+          </div>
+
+          <div id="seed-smiles-group" class="field-row hidden">
+            <label for="seed-rxn-smiles">Custom Reaction SMILES</label>
+            <textarea id="seed-rxn-smiles" rows="3" maxlength="4000" placeholder="reactants>>products"></textarea>
+          </div>
+
+          <div class="example-bar">
+            <span class="example-label">Quick examples:</span>
+            <button type="button" class="btn-chip example-sim" data-example="rxn05123">rxn05123 (Amide ligase, T00023)</button>
+            <button type="button" class="btn-chip example-sim" data-example="glutarate_amp">Glutarate + Cadaverine (ATP→AMP+PPi)</button>
+            <button type="button" class="btn-chip example-sim" data-example="glutarate_adp">Glutarate + Cadaverine (ATP→ADP+Pi)</button>
+            <button type="button" class="btn-chip example-sim" data-example="alcohol_ox">Ethanol → Acetaldehyde (NAD+)</button>
+          </div>
+
+          <div class="field-grid-4">
+            <div class="field-row">
+              <label for="sim-metric">Similarity Metric</label>
+              <select id="sim-metric">
+                <option value="hybrid" selected>Hybrid Cosine (ECFP4-diff || DRFP)</option>
+                <option value="drfp">DRFP Tanimoto (2048-bit)</option>
+                <option value="rxnfp">RXNFP Cosine (DB seeds only)</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label for="sim-topk">Top-K Hits</label>
+              <select id="sim-topk">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+            <div class="field-row checkbox-row">
+              <label class="checkbox-label">
+                <input id="sim-same-cofactor" type="checkbox">
+                Match cofactor tag
+              </label>
+            </div>
+            <div class="field-row checkbox-row">
+              <label class="checkbox-label">
+                <input id="sim-broaden" type="checkbox">
+                Broaden fallback (rare types)
+              </label>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Search Similar Reactions</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="similar-summary" class="card mt-16 hidden"></div>
+      <div id="similar-results" class="card mt-16 hidden">
+        <div class="card-header">
+          <h2 id="similar-results-heading">Ranked Similar Reactions</h2>
+        </div>
+        <div id="similar-table-wrap" class="table-wrap"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

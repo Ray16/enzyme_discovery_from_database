@@ -1,0 +1,765 @@
+{
+  "ACFIXJIJDZMPPO": [
+    "R",
+    "NADP",
+    0,
+    "cpd00005",
+    "NADPH"
+  ],
+  "AUFGTPPARQZWDO": [
+    "C1",
+    "THF",
+    3,
+    "cpd00201",
+    "10-Formyltetrahydrofolate"
+  ],
+  "AUOGQTMIVLWCLT": [
+    "R",
+    "Q",
+    1,
+    "cpd11606",
+    "Menaquinone 7"
+  ],
+  "BAWFJGJZGIEFAR": [
+    "R",
+    "NAD",
+    1,
+    "cpd00003",
+    "NAD"
+  ],
+  "BOPGDPNILDQYTO": [
+    "R",
+    "NAD",
+    0,
+    "cpd00004",
+    "NADH"
+  ],
+  "BVHUTDDKUVMENQ": [
+    "R",
+    "Q",
+    0,
+    "cpd27796",
+    "PLASTOQUINOL-1"
+  ],
+  "CCEGIVMALZRKJF": [
+    "R",
+    "Q",
+    1,
+    "cpd15500",
+    "Menaquinone 8"
+  ],
+  "CIKGWCTVFSRMJU": [
+    "P",
+    "dG",
+    2,
+    "cpd00295",
+    "dGDP"
+  ],
+  "CIWBSHSKHKDKBQ": [
+    "R",
+    "ASC",
+    0,
+    "cpd00059",
+    "L-Ascorbate"
+  ],
+  "CRADQHJNYKKORV": [
+    "R",
+    "Q",
+    1,
+    "cpd28290",
+    "ubiquinone-2"
+  ],
+  "DAEAPNUQQAICNR": [
+    "P",
+    "dA",
+    2,
+    "cpd00177",
+    "dADP"
+  ],
+  "DJJCXFVJDGTHFX": [
+    "P",
+    "U",
+    1,
+    "cpd00091",
+    "UMP"
+  ],
+  "DYOSCPIQEYRQEO": [
+    "R",
+    "Q",
+    0,
+    "cpd15291",
+    "Ubiquinol-6"
+  ],
+  "FGYPGICSXJEKCG": [
+    "R",
+    "Q",
+    0,
+    "cpd15353",
+    "2-Demethylmenaquinol 8"
+  ],
+  "FKUYMLZIRPABFK": [
+    "R",
+    "Q",
+    1,
+    "cpd27797",
+    "PLASTOQUINONE"
+  ],
+  "FOSIMHLUJWEQBO": [
+    "R",
+    "Q",
+    1,
+    "cpd25916",
+    "rhodoquinone-9"
+  ],
+  "FTDHDKPUHBLBTL": [
+    "P",
+    "dC",
+    2,
+    "cpd00533",
+    "dCDP"
+  ],
+  "FVTCRASFADXXNN": [
+    "R",
+    "FMN",
+    1,
+    "cpd00050",
+    "FMN"
+  ],
+  "GACDQMDRPRGCTN": [
+    "S",
+    "PAPS",
+    1,
+    "cpd00044",
+    "3-phosphoadenylylsulfate"
+  ],
+  "GCQAFBRARRTBAO": [
+    "R",
+    "Q",
+    1,
+    "cpd25916",
+    "rhodoquinone-9"
+  ],
+  "GDUBPWSFXUAETN": [
+    "R",
+    "Q",
+    1,
+    "cpd15352",
+    "2-Demethylmenaquinone 8"
+  ],
+  "GEHSZWRGPHDXJO": [
+    "R",
+    "F420",
+    1,
+    "cpd00649",
+    "Coenzyme F420"
+  ],
+  "GRSZFWQUAKGDAV": [
+    "P",
+    "I",
+    1,
+    "cpd00114",
+    "IMP"
+  ],
+  "GXNFPEOUKFOTKY": [
+    "R",
+    "Q",
+    1,
+    "cpd15290",
+    "Ubiquinone-6"
+  ],
+  "GYOZYWVXFNDGLU": [
+    "P",
+    "dT",
+    1,
+    "cpd00298",
+    "dTMP"
+  ],
+  "HAAZLUGHYHWQIW": [
+    "P",
+    "dG",
+    3,
+    "cpd00241",
+    "dGTP"
+  ],
+  "HAEJPQIATWHALX": [
+    "P",
+    "I",
+    3,
+    "cpd00068",
+    "ITP"
+  ],
+  "HBLALZBRDPILMZ": [
+    "R",
+    "Q",
+    0,
+    "cpd25915",
+    "ubiquinol(10)"
+  ],
+  "HHZBESIFXBCXPQ": [
+    "P",
+    "G",
+    1,
+    "cpd00126",
+    "GMP"
+  ],
+  "HPLHHICRCJYRHY": [
+    "R",
+    "Q",
+    1,
+    "cpd15995",
+    "Menaquinone6"
+  ],
+  "HZQUFHNZPISQOF": [
+    "R",
+    "Q",
+    1,
+    "cpd27797",
+    "PLASTOQUINONE"
+  ],
+  "ICFIZJQGJAJRSU": [
+    "R",
+    "Q",
+    1,
+    "cpd15560",
+    "Ubiquinone-8"
+  ],
+  "IERHLVCPSMICTF": [
+    "P",
+    "C",
+    1,
+    "cpd00046",
+    "CMP"
+  ],
+  "IJBLJLREWPLEPB": [
+    "R",
+    "Q",
+    0,
+    "cpd27796",
+    "PLASTOQUINOL-1"
+  ],
+  "IXPYGZIWHPPILV": [
+    "R",
+    "F420",
+    0,
+    "cpd00792",
+    "Reduced coenzyme F420"
+  ],
+  "JGZBWJFINGHIND": [
+    "R",
+    "Q",
+    1,
+    "cpd01351",
+    "Ubiquinone-9"
+  ],
+  "JPXZQMKKFWMMGK": [
+    "P",
+    "I",
+    2,
+    "cpd00090",
+    "IDP"
+  ],
+  "JYOPAHWQSVSECH": [
+    "R",
+    "Q",
+    0,
+    "cpd15291",
+    "Ubiquinol-6"
+  ],
+  "KHWCHTKSEGGWEX": [
+    "P",
+    "dA",
+    1,
+    "cpd00294",
+    "dAMP"
+  ],
+  "KLSCPTSNGFIJPZ": [
+    "C1",
+    "THF",
+    0,
+    "cpd00087",
+    "Tetrahydrofolate"
+  ],
+  "KTJCIUKLZKCUNR": [
+    "C1",
+    "THF",
+    1,
+    "cpd00345",
+    "5-Methyltetrahydrofolate"
+  ],
+  "LOJUQFSPYHMHEO": [
+    "R",
+    "Q",
+    0,
+    "cpd15561",
+    "Ubiquinol-8"
+  ],
+  "LPYXWGMUVRGUOY": [
+    "R",
+    "ASC",
+    0,
+    "cpd00059",
+    "L-Ascorbate"
+  ],
+  "LTFMZDNNPPEQNG": [
+    "P",
+    "dG",
+    1,
+    "cpd00296",
+    "dGMP"
+  ],
+  "LXKDFTDVRVLXFY": [
+    "R",
+    "Q",
+    1,
+    "cpd15500",
+    "Menaquinone 8"
+  ],
+  "MEANFMOQMXYMCT": [
+    "C1",
+    "THF",
+    5,
+    "cpd00347",
+    "5-10-Methenyltetrahydrofolate"
+  ],
+  "MEFKEPWMEQBLKI": [
+    "M",
+    "SAM",
+    1,
+    "cpd00017",
+    "S-Adenosyl-L-methionine"
+  ],
+  "MSTNYGQPCMXVAQ": [
+    "C1",
+    "THF",
+    0,
+    "cpd00087",
+    "Tetrahydrofolate"
+  ],
+  "NBIIXXVUZAFLBC": [
+    "X",
+    "Pi",
+    0,
+    "cpd00009",
+    "Phosphate"
+  ],
+  "NCMVOABPESMRCP": [
+    "P",
+    "dC",
+    1,
+    "cpd00206",
+    "dCMP"
+  ],
+  "NHVNXKFIZYSCEB": [
+    "P",
+    "dT",
+    3,
+    "cpd00357",
+    "TTP"
+  ],
+  "NKCMHMXWLADGOV": [
+    "R",
+    "Q",
+    0,
+    "cpd23253",
+    "demethylmenaquinol-12"
+  ],
+  "NPCOQXAVBJJZBQ": [
+    "R",
+    "Q",
+    0,
+    "cpd25914",
+    "ubiquinol(9)"
+  ],
+  "OCNHGAVOCNFTDB": [
+    "P",
+    "G",
+    3,
+    "cpd00038",
+    "GTP"
+  ],
+  "OIEZRVBFVPGODT": [
+    "R",
+    "Q",
+    0,
+    "cpd15499",
+    "Menaquinol 8"
+  ],
+  "ONHRUQJZWWQVHR": [
+    "R",
+    "Q",
+    1,
+    "cpd15560",
+    "Ubiquinone-8"
+  ],
+  "OXNUVWCBNJHKJH": [
+    "R",
+    "Q",
+    1,
+    "cpd15352",
+    "2-Demethylmenaquinone 8"
+  ],
+  "PCDQPRRSZKQHHS": [
+    "P",
+    "C",
+    3,
+    "cpd00052",
+    "CTP"
+  ],
+  "PFIUSPPKANBDHQ": [
+    "R",
+    "Q",
+    0,
+    "cpd25913",
+    "ubiquinol(7)"
+  ],
+  "PFRQBZFETXBLTP": [
+    "R",
+    "Q",
+    1,
+    "cpd15995",
+    "Menaquinone6"
+  ],
+  "PGAVKCOVUIYSFO": [
+    "P",
+    "U",
+    3,
+    "cpd00062",
+    "UTP"
+  ],
+  "PTXZUOXREOJDLG": [
+    "R",
+    "Q",
+    1,
+    "cpd15290",
+    "Ubiquinone-6"
+  ],
+  "QGWNDRXFNXRZMB": [
+    "P",
+    "G",
+    2,
+    "cpd00031",
+    "GDP"
+  ],
+  "QNTNKSLOFHEFPK": [
+    "R",
+    "Q",
+    0,
+    "cpd25915",
+    "ubiquinol(10)"
+  ],
+  "QTYGRHICANZPAE": [
+    "P",
+    "G",
+    2,
+    "cpd00031",
+    "GDP"
+  ],
+  "QYNUQALWYRSVHF": [
+    "C1",
+    "THF",
+    2,
+    "cpd00125",
+    "5-10-Methylenetetrahydrofolate"
+  ],
+  "RAKQPZMEYJZGPI": [
+    "R",
+    "Q",
+    1,
+    "cpd11606",
+    "Menaquinone 7"
+  ],
+  "RGWHQCVHVJXOKC": [
+    "P",
+    "dC",
+    3,
+    "cpd00356",
+    "dCTP"
+  ],
+  "RJKYJICFFHBVDK": [
+    "R",
+    "Q",
+    0,
+    "cpd25913",
+    "ubiquinol(7)"
+  ],
+  "RJUKAZDREBHPDA": [
+    "R",
+    "Q",
+    0,
+    "cpd28015",
+    "ubiquinol-2"
+  ],
+  "RMMCDRKZFZQCHK": [
+    "R",
+    "Q",
+    1,
+    "cpd16487",
+    "Plastoquinone-1"
+  ],
+  "RNUCUWWMTTWKAH": [
+    "R",
+    "Q",
+    0,
+    "cpd28015",
+    "ubiquinol-2"
+  ],
+  "RQFCJASXJCIDSX": [
+    "P",
+    "G",
+    1,
+    "cpd00126",
+    "GMP"
+  ],
+  "RRKYTIXBEPTLLX": [
+    "P",
+    "dG",
+    3,
+    "cpd00241",
+    "dGTP"
+  ],
+  "SBJKKFFYIZUCET": [
+    "R",
+    "ASC",
+    1,
+    "cpd00335",
+    "Dehydroascorbate"
+  ],
+  "SKVGXYGCUJWSSC": [
+    "R",
+    "Q",
+    1,
+    "cpd25751",
+    "rhodoquinone-10"
+  ],
+  "SOECUQMRSRVZQQ": [
+    "R",
+    "Q",
+    1,
+    "cpd25985",
+    "ubiquinone-1"
+  ],
+  "SQQWBSBBCSFQGC": [
+    "R",
+    "Q",
+    1,
+    "cpd28290",
+    "ubiquinone-2"
+  ],
+  "SUYVUBYJARFZHO": [
+    "P",
+    "dA",
+    3,
+    "cpd00115",
+    "dATP"
+  ],
+  "TVLSKGDBUQMDPR": [
+    "R",
+    "Q",
+    0,
+    "cpd26399",
+    "ubiquinol(1)"
+  ],
+  "UDMBCSSLTHHNCD": [
+    "P",
+    "A",
+    1,
+    "cpd00018",
+    "AMP"
+  ],
+  "UIXPTCZPFCVOQF": [
+    "R",
+    "Q",
+    1,
+    "cpd12688",
+    "Ubiquinone-0"
+  ],
+  "UJLXYODCHAELLY": [
+    "P",
+    "dT",
+    2,
+    "cpd00297",
+    "dTDP"
+  ],
+  "UMOZWSCIMMJIIQ": [
+    "P",
+    "dG",
+    2,
+    "cpd00295",
+    "dGDP"
+  ],
+  "UUGXJSBPSRROMU": [
+    "R",
+    "Q",
+    1,
+    "cpd01351",
+    "Ubiquinone-9"
+  ],
+  "VBFJJMPOYIKNHB": [
+    "R",
+    "Q",
+    1,
+    "cpd16487",
+    "Plastoquinone-1"
+  ],
+  "VVIAGPKUTFNRDU": [
+    "C1",
+    "THF",
+    4,
+    "cpd02197",
+    "5-Formyltetrahydrofolate"
+  ],
+  "VVMVLZCCEQHCKY": [
+    "R",
+    "Q",
+    0,
+    "cpd25914",
+    "ubiquinol(9)"
+  ],
+  "VWWQXMAJTJZDQX": [
+    "R",
+    "FAD",
+    1,
+    "cpd00015",
+    ""
+  ],
+  "WDVDSFZLRFLVJT": [
+    "R",
+    "Q",
+    1,
+    "cpd25751",
+    "rhodoquinone-10"
+  ],
+  "WHTCPDAXWFLDIH": [
+    "S",
+    "PAPS",
+    0,
+    "cpd00045",
+    "Adenosine 3-5-bisphosphate"
+  ],
+  "WIBNHVMMWVDVCK": [
+    "P",
+    "dG",
+    1,
+    "cpd00296",
+    "dGMP"
+  ],
+  "WIVRCOLKJRASOV": [
+    "R",
+    "Q",
+    1,
+    "cpd25985",
+    "ubiquinone-1"
+  ],
+  "WKFUDLTXRQQGHB": [
+    "R",
+    "Q",
+    0,
+    "cpd01475",
+    "Plastoquinol-1"
+  ],
+  "WKOWRCTYXJZVDS": [
+    "C1",
+    "THF",
+    3,
+    "cpd00201",
+    "10-Formyltetrahydrofolate"
+  ],
+  "XCCTYIAWTASOJW": [
+    "P",
+    "U",
+    2,
+    "cpd00014",
+    "UDP"
+  ],
+  "XDCXKEJGRHJJGO": [
+    "R",
+    "Q",
+    0,
+    "cpd15561",
+    "Ubiquinol-8"
+  ],
+  "XJLXINKUBYWONI": [
+    "R",
+    "NADP",
+    1,
+    "cpd00006",
+    "NADP"
+  ],
+  "XKMLYUALXHKNFT": [
+    "P",
+    "G",
+    3,
+    "cpd00038",
+    "GTP"
+  ],
+  "XPPKVPWEQAFLFU": [
+    "X",
+    "PPi",
+    0,
+    "cpd00012",
+    "PPi"
+  ],
+  "XTWYTFMLZFPYCI": [
+    "P",
+    "A",
+    2,
+    "cpd00008",
+    "ADP"
+  ],
+  "XWCXSORUGCRVAA": [
+    "R",
+    "Q",
+    0,
+    "cpd26399",
+    "ubiquinol(1)"
+  ],
+  "YPZRHBJKEMOYQH": [
+    "R",
+    "FAD",
+    0,
+    "cpd00982",
+    "FADH2"
+  ],
+  "YTNIXZGTHTVJBW": [
+    "R",
+    "FMN",
+    0,
+    "cpd01270",
+    "FMNH2"
+  ],
+  "ZJUKTBDSGOFHSH": [
+    "M",
+    "SAM",
+    0,
+    "cpd00019",
+    "S-Adenosyl-homocysteine"
+  ],
+  "ZKHQWZAMYRWXGA": [
+    "P",
+    "A",
+    3,
+    "cpd00002",
+    "ATP"
+  ],
+  "ZNOVTXRBGFNYRX": [
+    "C1",
+    "THF",
+    1,
+    "cpd00345",
+    "5-Methyltetrahydrofolate"
+  ],
+  "ZVENTDGZQVBWNA": [
+    "R",
+    "Q",
+    0,
+    "cpd15994",
+    "Menaquinol6"
+  ],
+  "ZWIADYZPOWUWEW": [
+    "P",
+    "C",
+    2,
+    "cpd00096",
+    "CDP"
+  ]
+}

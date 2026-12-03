@@ -1,0 +1,88 @@
+group_name	smarts	anchor_indices	description
+alcohol	[OX2H1][CX4;!$(C([OX2H1])[OX2,NX3,SX2])]	0	aliphatic OH (excludes hemiacetal/gem-diol/hemiaminal/hemithioacetal carbons)
+hemiacetal	[OX2H1][CX4]([OX2][#6])	0	hemiacetal/hemiketal OH (cyclic sugars)
+gem_diol	[OX2H1][CX4][OX2H1]	1	carbonyl hydrate C(OH)2
+hemiaminal	[OX2H1][CX4;!$(C([OX2H1])[OX2])]([NX3])	0	carbinolamine / hemiaminal C(OH)(N)
+hemithioacetal	[OX2H1][CX4;!$(C([OX2H1])[OX2,NX3])]([SX2][#6])	0	hemithioacetal C(OH)(SR)
+phenol	[OX2H1]c	0	aromatic OH
+enol	[OX2H1][CX3]=[CX3]	0	enol OH
+ether	[OX2;!a;!r3]([#6;!$([#6]=[O,S,N]);!$([CX4]([OX2])[OX2,#7,#16])])[#6;!$([#6]=[O,S,N]);!$([CX4]([OX2])[OX2,#7,#16])]	0	C-O-C ether (excludes acetal/hemiacetal/ester/epoxide/glycoside O)
+epoxide	[OX2r3]([#6])[#6]	0	epoxide O
+acetal	[CX4;!$(C([OX2;R])[OX2;!R])]([OX2][#6])[OX2][#6]	0	acetal/ketal C that is not a glycosidic centre
+O_glycoside	[CX4;R]([OX2;R][#6])[OX2;!R][#6]	0	glycosidic C: ring-O + exocyclic O-C
+N_glycoside	[CX4;R]([OX2;R][#6])[#7]	0	N-glycosidic C (nucleosides, glycosylamines)
+S_glycoside	[CX4;R]([OX2;R][#6])[SX2;!R][#6]	0	S-glycosidic C (thioglycosides, glucosinolates)
+glycosyl_phosphate	[CX4;R]([OX2;R][#6])[OX2;!R][PX4]	0	anomeric glycosyl phosphate C (sugar-1-phosphates, NDP-sugars)
+aldehyde	[CX3;$([CH1][#6]),$([CH2])]=[OX1]	0	aldehyde C
+ketone	[#6][CX3](=[OX1])[#6]	1	ketone C
+arom_carbonyl	[cX3](=[OX1])	0	aromatic ring carbonyl C (nucleobases, pyrones, coumarins, flavins)
+carboxylic_acid	[CX3;$(C[#6]),$([CH1])](=[OX1])[OX2H1,OX1-]	0	carboxylic acid / carboxylate
+ester	[CX3;$(C[#6]),$([CH1])](=[OX1])!@[OX2][#6;!$([#6]=[OX1])]	0	acyclic carboxylic ester (excludes anhydrides)
+lactone	[CX3;$(C[#6]),$([CH1])](=[OX1])@[OX2;R][#6;!$([#6]=[OX1])]	0	cyclic ester (excludes cyclic anhydrides/carbonates/carbamates)
+anhydride	[CX3](=[OX1])[OX2][CX3]=[OX1]	2	carboxylic anhydride (bridging O)
+carbonate	[CX3;!$(C[#6]);!$(C[#7])](=[OX1])([OX2][#6])[OX2,OX1-]	0	carbonate (mono/di)ester
+hydroperoxide	[OX2H1][OX2][#6;!$([#6]=[OX1])]	0	C-O-OH (excludes peroxyacids)
+peroxyacid	[CX3;$(C[#6]),$([CH1])](=[OX1])[OX2][OX2H1]	0	peroxycarboxylic acid C(=O)OOH
+peroxide	[#6][OX2][OX2][#6]	1,2	C-O-O-C
+amide	[CX3;$(C[#6]),$([CH1])](=[OX1])!@[NX3;!$(N([CX3]=[OX1])[CX3]=[OX1]);!$(N[OX2H1])]	0	acyclic carboxamide incl. peptide (excludes imide/urea/carbamate/hydroxamic acid)
+lactam	[CX3;$(C[#6]),$([CH1])](=[OX1])@[NX3;R;!$(N([CX3]=[OX1])[CX3]=[OX1]);!$(N[OX2H1])]	0	cyclic amide
+hydroxamic_acid	[CX3;$(C[#6]),$([CH1])](=[OX1])[NX3][OX2H1]	0	hydroxamic acid C(=O)-N-OH
+imide	[CX3](=[OX1])[NX3][CX3]=[OX1]	2	imide N
+urea	[NX3][CX3](=[OX1])[NX3]	1	urea C
+carbamate	[NX3][CX3](=[OX1])[OX2][#6]	1	carbamate ester C
+carbamic_acid	[NX3][CX3](=[OX1])[OX2H1,OX1-]	1	carbamic acid (e.g. carboxy-lysine, carboxybiotin)
+thioester	[CX3;$(C[#6]),$([CH1])](=[OX1])[SX2][#6]	0	thioester C
+acyl_phosphate	[CX3](=[OX1])[OX2][PX4]	2	acyl phosphate / acyl adenylate (C(=O)-O-P)
+amine_primary	[NX3;H2;!$(N[#6]=[#7,#8,#16]);!$(N[#7,#8,#15,#16])][CX4]	0	aliphatic R-NH2
+amine_secondary	[NX3;H1;!a;!$(N[#6]=[#7,#8,#16]);!$(N[#7,#8,#15,#16]);!$(Na)]([CX4])[CX4]	0	aliphatic R2NH
+amine_tertiary	[NX3;H0;!a;!$(N[#6]=[#7,#8,#16]);!$(N[#7,#8,#15,#16]);!$(Na)]([CX4])([CX4])[CX4]	0	aliphatic R3N
+ammonium_quaternary	[NX4+;H0]	0	permanent R4N+
+aryl_amine	[NX3;!a;!$(N[#6]=[#7,#8,#16]);!$(N[#7,#8,#15,#16])]c	0	aromatic C-NH2/NHR/NR2
+enamine	[NX3;!a;!$(N[#6]=[#7,#8,#16]);!$(N[#7,#8,#15,#16]);!$(Na)][CX3]=[CX3]	0	enamine C=C-NR2
+imine	[CX3;!$(C(~[#7])~[#7]);!$(C[OX2,SX2])]=[NX2;!a;!$(N[#7,#8])]	1	C=N imine / Schiff base (excludes amidine/oxime/hydrazone)
+iminium	[CX3;!$(C(~[#7])~[#7])]=[NX3+;!a;!$(N~[OX1-])]	1	C=N+R2 iminium that cannot be neutralised (tertiary)
+amidine	[CX3;$(C[#6]),$([CH1])](=[NX2;!$(N[#7,#8])])[NX3]	0	amidine C
+guanidine	[NX3][CX3](=[NX2])[NX3]	1	guanidine C
+nitrile	[NX1]#[CX2]	1	nitrile C
+oxime	[CX3]=[NX2][OX2H1]	1	oxime N
+hydrazone	[CX3]=[NX2][NX3]	1	hydrazone C=N-N
+hydroxylamine	[NX3;!$(N=*);!$(N[#6]=[O,S,N])][OX2H1]	0	N-OH
+nitro	[$([NX3+](=[OX1])[OX1-]),$([NX3](=[OX1])=[OX1])][#6]	0	nitro N
+nitroso	[#6][NX2]=[OX1]	1	C-N=O
+azo	[#6][NX2]=[NX2][#6]	1,2	azo N=N
+hydrazine	[NX3][NX3]	0,1	N-N single bond
+N_oxide	[#7+;!$([#7]=[OX1])][OX1-]	0	N-oxide (nitro excluded)
+thiol	[SX2H1][#6]	0	R-SH
+thioether	[SX2;!a]([#6;!$([#6]=[O,S,N])])[#6;!$([#6]=[O,S,N])]	0	C-S-C (excludes thioester S)
+disulfide	[SX2;!H1][SX2;!H1]	0,1	R-S-S-R (excludes persulfide)
+persulfide	[SX2H1][SX2][#6]	0,1	R-S-SH persulfide
+thiosulfinate	[SX2][SX3](=[OX1])[#6]	0,1	R-S-S(=O)-R
+sulfonium	[SX3+;!$([SX3+][OX1-])][#6]	0	R3S+ (excludes dipolar sulfoxide)
+sulfoxide	[$([SX3](=[OX1])([#6])[#6]),$([SX3+]([OX1-])([#6])[#6])]	0	R2S=O (hypervalent or dipolar)
+sulfone	[SX4](=[OX1])(=[OX1])([#6])[#6]	0	R2SO2
+sulfenic_acid	[SX2]([#6])[OX2H1,OX1-]	0	R-S-OH
+sulfinic_acid	[SX3](=[OX1])([#6])[OX2H1,OX1-]	0	R-S(=O)-OH
+sulfonic_acid	[SX4](=[OX1])(=[OX1])([#6])[OX2H1,OX1-]	0	C-SO3H
+sulfonate_ester	[SX4](=[OX1])(=[OX1])([#6])[OX2][#6]	0	C-SO2-O-C
+sulfonamide	[SX4](=[OX1])(=[OX1])([#6])[NX3]	0	C-SO2-NR2
+sulfate_ester	[#6][OX2][SX4](=[OX1])(=[OX1])[OX2H1,OX1-]	2	O-sulfate monoester (sulfotransferase product)
+sulfamate	[NX3][SX4](=[OX1])(=[OX1])[OX2H1,OX1-]	1	N-sulfate
+thiourea	[NX3][CX3](=[SX1])[NX3]	1	thiourea C
+isothiocyanate	[NX2]=[CX2]=[SX1]	1	isothiocyanate N=C=S
+thiocarbonyl	[#6;!$([#6]([NX3])[NX3]);!$([CX2]=[NX2])]=[SX1]	1	C=S (excludes thiourea/isothiocyanate)
+C-O-P_ester	[CX4,c][OX2][PX4]	1	phosphate ester link from sp3/aryl C (each C-O-P counts)
+enol-O-P	[CX3]=[CX3][OX2][PX4]	2	enol phosphate link (PEP)
+P-O-P_anhydride	[PX4][OX2][PX4]	1	phosphoanhydride bridge
+P-O-S_anhydride	[PX4][OX2][SX4]	1	phospho-sulfate anhydride (APS/PAPS)
+N-P	[#7][PX4]	0,1	phosphoramidate N-P
+C-P	[#6][PX4]	0,1	phosphonate C-P
+heteroarom_N	[n]	0	aromatic ring N (pyridine, pyrrole, purine, pyrimidine)
+heteroarom_O	[o]	0	aromatic ring O (furan, oxazole)
+heteroarom_S	[s]	0	aromatic ring S (thiophene, thiazole)
+organohalide	[#6][F,Cl,Br,I]	1	C-halogen
+organoselenium	[#6][Se]	1	C-Se (selenocysteine, selenomethionine)
+organoarsenic	[#6][As]	1	C-As organoarsenic
+alkene	[CX3]=[CX3]	0,1	non-aromatic C=C (enol C=C included)
+alkyne	[CX2]#[CX2]	0,1	C#C
+ring	(computed)		SSSR ring count
+arom_ring	(computed)		aromatic ring count
