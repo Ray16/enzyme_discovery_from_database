@@ -1,0 +1,8 @@
+case_id	title	expected_ec	stage1_status	energy_coupling	n_hits	ec_match_in_top10	n_ec_annotated_top10	top1_rxn_id	top1_ec	top1_name	top1_score	best_matching_ec_rank	best_matching_rxn
+EC1_ketoreductase	4-Phenylbutan-2-one asymmetric reduction (NADH)	1.1.1.*	ok	redox	10	6	6	rxn44090			0.4799	3	rxn00997
+EC2_transaminase	4-Phenylbutan-2-one omega-transamination (L-Ala -> pyruvate)	2.6.1.*	ok	uncoupled	10	4	4	rxn47411			0.231	2	rxn00491
+EC2_o_methyltransferase	4-Propylcatechol SAM-dependent O-methylation	2.1.1.*	ok	group_donor	10	9	9	rxn02994	2.1.1.6	S-Adenosyl-L-methionine:catechol O-methyltran	0.7329	1	rxn02994
+EC3_esterase	Butyl 4-phenylbutanoate ester hydrolysis	3.1.1.*	ok	hydrolysis_uncoupled	10	1	1	rxn42050	3.1.1.6		0.3174	1	rxn42050
+EC4_decarboxylase	2-Oxohexanoic acid decarboxylation to pentanal + CO2	4.1.1.*	ok	uncoupled	10	6	6	rxn44504			0.448	3	rxn00203
+EC5_racemase	L-Norleucine -> D-norleucine racemization	5.1.1.*	ok	uncoupled	10	5	6	rxn54660		59400	0.3226	2	rxn00457
+EC6_acyl_coa_ligase	Heptanoate + CoA + ATP -> heptanoyl-CoA + AMP + PPi	6.2.1.*	ok	atp_amp_ppi	10	4	4	rxn51853		44088	0.4905	2	rxn09444
