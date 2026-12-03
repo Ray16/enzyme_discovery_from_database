@@ -222,6 +222,91 @@ def make_fig3_selenzyme(sel_tsv: Path, out_png: Path) -> None:
     plt.close(fig)
 
 
+def make_fig4_ec_free(pfam_tsv: Path, noec_tsv: Path, wetlab_tsv: Path, out_png: Path) -> None:
+    if not (pfam_tsv.is_file() and noec_tsv.is_file()):
+        return
+    df_all = pd.read_csv(pfam_tsv, sep="\t")
+    df_noec = pd.read_csv(noec_tsv, sep="\t")
+    df_wet = pd.read_csv(wetlab_tsv, sep="\t") if wetlab_tsv.is_file() else None
+
+    labels = {
+        "1_raw_drfp": "Raw DRFP",
+        "2_raw_ecfp4_diff": "ECFP4-diff",
+        "3_raw_rxnfp": "RXNFP",
+        "4_stage1_fg_drfp": "+Stage-1 FG",
+        "5_stage1_fg_ec_stripped_drfp": "+FG+Coupling\n+Strip DRFP",
+        "6_full_pipeline_combined": "Full Pipeline",
+    }
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.0, 4.4), gridspec_kw={"width_ratios": [1.1, 1.1, 0.95]})
+
+    # Panel A: All Rhea -> Swiss-Prot Pfam (n=800)
+    x = np.arange(len(df_all))
+    w = 0.26
+    axes[0].bar(x - w, df_all["pfam_p1"], width=w, label="Pfam P@1", color="#3b6fb6")
+    axes[0].bar(x, df_all["pfam_mrr"], width=w, label="Pfam MRR", color="#7aa6d6")
+    axes[0].bar(x + w, df_all["sprot_hit5"], width=w, label="Swiss-Prot Hit@5", color="#c94c4c")
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels([labels[m] for m in df_all["method"]], rotation=22, ha="right")
+    axes[0].set_ylim(0, 1.02)
+    axes[0].set_ylabel("EC-Free Protein Retrieval Score")
+    axes[0].set_title("A. EC-Free Rhea -> Pfam / Swiss-Prot (n=800)", fontweight="bold")
+    axes[0].legend(frameon=False, loc="upper center", ncol=3)
+    axes[0].grid(axis="y", alpha=0.25)
+    axes[0].spines["top"].set_visible(False)
+    axes[0].spines["right"].set_visible(False)
+
+    # Panel B: EC-Unannotated ModelSEED Subset (n=300, NO EC in ModelSEED)
+    x2 = np.arange(len(df_noec))
+    axes[1].bar(x2 - w, df_noec["pfam_p1"], width=w, label="Pfam P@1", color="#3b6fb6")
+    axes[1].bar(x2, df_noec["pfam_p5"], width=w, label="Pfam P@5", color="#7aa6d6")
+    axes[1].bar(x2 + w, df_noec["sprot_hit5"], width=w, label="Swiss-Prot Hit@5", color="#c94c4c")
+    axes[1].set_xticks(x2)
+    axes[1].set_xticklabels([labels[m] for m in df_noec["method"]], rotation=22, ha="right")
+    axes[1].set_ylim(0, 1.02)
+    axes[1].set_title("B. EC-Unannotated Reactions Only (n=300)", fontweight="bold")
+    axes[1].legend(frameon=False, loc="upper center", ncol=3)
+    axes[1].grid(axis="y", alpha=0.25)
+    axes[1].spines["top"].set_visible(False)
+    axes[1].spines["right"].set_visible(False)
+
+    # Panel C: Wet-Lab Non-Native Biocatalysis Panel (n=12, Pfam MRR & Rank #1 count)
+    if df_wet is not None:
+        ed_rr = df_wet["ed_best_rank"].apply(lambda r: 1.0 / r if pd.notna(r) else 0.0)
+        raw_rr = df_wet["raw_drfp_best_rank"].apply(lambda r: 1.0 / r if pd.notna(r) else 0.0)
+        ed_top1 = float((df_wet["ed_best_rank"] == 1).mean())
+        raw_top1 = float((df_wet["raw_drfp_best_rank"] == 1).mean())
+        ed_top5 = float((df_wet["ed_best_rank"] <= 5).mean())
+        raw_top5 = float((df_wet["raw_drfp_best_rank"] <= 5).mean())
+
+        metrics = ["Pfam\nRank #1", "Pfam\nHit@5", "Pfam\nMRR"]
+        xm = np.arange(len(metrics))
+        wm = 0.34
+        v_raw = [raw_top1, raw_top5, float(raw_rr.mean())]
+        v_ed = [ed_top1, ed_top5, float(ed_rr.mean())]
+        axes[2].bar(xm - wm / 2, v_raw, width=wm, label="Raw DRFP", color="#7aa6d6")
+        axes[2].bar(xm + wm / 2, v_ed, width=wm, label="enzyme_discovery", color="#c94c4c")
+        for i, (vr, ve) in enumerate(zip(v_raw, v_ed)):
+            axes[2].text(i - wm / 2, vr + 0.02, f"{vr:.2f}", ha="center", va="bottom", fontsize=7.5)
+            axes[2].text(i + wm / 2, ve + 0.02, f"{ve:.2f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+        axes[2].set_xticks(xm)
+        axes[2].set_xticklabels(metrics)
+        axes[2].set_ylim(0, 0.85)
+        axes[2].set_title("C. Wet-Lab Non-Native Panel (n=12)", fontweight="bold")
+        axes[2].legend(frameon=False, loc="upper left")
+        axes[2].grid(axis="y", alpha=0.25)
+        axes[2].spines["top"].set_visible(False)
+        axes[2].spines["right"].set_visible(False)
+
+    fig.suptitle(
+        "Tier-2 EC-Free Validation: Direct Protein-Family (Pfam) & Swiss-Prot Enzyme Retrieval",
+        fontsize=11.5, fontweight="bold", y=1.02,
+    )
+    fig.tight_layout()
+    fig.savefig(out_png, dpi=240, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     make_fig1_care(OUT_DIR / "care_task2_comparison.tsv", FIG_DIR / "fig1_care_sota_benchmark.png")
@@ -232,6 +317,12 @@ def main() -> None:
         FIG_DIR / "fig2_multi_ec_ablation.png",
     )
     make_fig3_selenzyme(OUT_DIR / "selenzyme_head_to_head.tsv", FIG_DIR / "fig3_selenzyme_multifamily.png")
+    make_fig4_ec_free(
+        OUT_DIR / "ec_free_pfam_benchmark.tsv",
+        OUT_DIR / "ec_free_pfam_no_ec_subset.tsv",
+        OUT_DIR / "wetlab_nonnative_pfam.tsv",
+        FIG_DIR / "fig4_ec_free_protein_retrieval.png",
+    )
     print("Generated publication figures in", FIG_DIR)
 
 

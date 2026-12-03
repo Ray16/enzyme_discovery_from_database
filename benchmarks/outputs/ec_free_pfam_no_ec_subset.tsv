@@ -1,0 +1,7 @@
+method	n_queries	pfam_p1	pfam_p5	pfam_mrr	sprot_hit5	coupling_acc1
+1_raw_drfp	300	0.6933	0.58	0.7506	0.6567	0.9133
+2_raw_ecfp4_diff	300	0.6767	0.5733	0.7479	0.64	0.9433
+3_raw_rxnfp	294	0.7211	0.5639	0.7764	0.6735	0.9558
+4_stage1_fg_drfp	300	0.73	0.6402	0.7784	0.6633	0.9733
+5_stage1_fg_ec_stripped_drfp	300	0.7367	0.6415	0.7853	0.6667	0.9533
+6_full_pipeline_combined	300	0.7667	0.6848	0.8168	0.7333	0.9633

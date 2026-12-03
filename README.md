@@ -94,9 +94,29 @@ enzdisc serve --host 127.0.0.1 --port 8765
 
 ---
 
-## Benchmarks vs. SOTA Methods (Strict Zero-Leakage Evaluation)
+## Benchmarks vs. SOTA Methods (3-Tier Validation, Zero Leakage)
 
-### 1. Official CARE Task 2 Benchmark (Reaction → EC Retrieval vs. Multimodal & Fingerprint SOTA)
+### 1. Tier-2 EC-Free Validation: Direct Protein-Family (Pfam) & Swiss-Prot Enzyme Retrieval
+
+Because EC numbers are absent for non-native reactions and missing for >50% of ModelSEED reactions, our primary evaluation uses **zero EC numbers** in either retrieval or evaluation. Ground truth is built directly from `ModelSEED → Rhea → UniProt Swiss-Prot → Pfam` (`236,489` reviewed Swiss-Prot entries mapped to `6,922` exact ModelSEED reactions, including `3,291` reactions with **no EC annotation in ModelSEED**), plus a 12-reaction **wet-lab non-native biocatalysis panel** (`benchmarks/bench_ec_free_pfam.py`, `benchmarks/bench_nonnative_wetlab.py`).
+
+![EC-Free Protein Retrieval](figures/fig4_ec_free_protein_retrieval.png)
+
+| EC-Free Benchmark | Method | Pfam P@1 | Pfam P@5 | Pfam MRR | Swiss-Prot Hit@5 | Coupling Acc@1 |
+|---|---|---:|---:|---:|---:|---:|
+| **Rhea → Swiss-Prot Pfam** *(n=800, zero dup SMILES)* | Raw DRFP | 0.6675 | 0.5500 | 0.7349 | 0.5875 | 0.8912 |
+| | Raw Chiral ECFP4-diff | 0.6900 | 0.5747 | 0.7589 | 0.5787 | 0.9363 |
+| | RXNFP (Transformer) | 0.6455 | 0.5128 | 0.7234 | 0.5362 | 0.9365 |
+| | + Stage-1 FG Gate + DRFP | 0.7087 | 0.6083 | 0.7658 | 0.5700 | **0.9775** |
+| | **Full Pipeline (`combined`)** | **0.7488** | **0.6458** | **0.8002** | **0.6250** | 0.9563 |
+| **EC-Unannotated Only** *(n=300, no EC in ModelSEED)* | Raw DRFP | 0.6933 | 0.5800 | 0.7506 | 0.6567 | 0.9133 |
+| | Raw Chiral ECFP4-diff | 0.6767 | 0.5733 | 0.7479 | 0.6400 | 0.9433 |
+| | RXNFP (Transformer) | 0.7211 | 0.5639 | 0.7764 | 0.6735 | 0.9558 |
+| | **Full Pipeline (`combined`)** | **0.7667** | **0.6848** | **0.8168** | **0.7333** | **0.9633** |
+
+On the **12 published wet-lab non-native biocatalysis reactions** (ketoreductases, ω-transaminases, SAM O/N-methyltransferases, carboxylesterases, decarboxylases, aldolases, racemases, acyl-CoA and amide ligases), `enzyme_discovery` improves EC-free Pfam **Rank #1 rate from 25% → 42%** and **Pfam MRR from 0.4115 → 0.5496** over Raw DRFP.
+
+### 2. Tier-1 Standardized SOTA Comparison: Official CARE Task 2 (Reaction → EC)
 
 Evaluated strictly on the official CARE Task 2 splits (Yang et al., NeurIPS 2024; `jsunn-y/CARE`) using **only** each split's `*_reaction_train.csv` (zero external data, zero test leakage, SMILES-only with no neural training or text descriptions):
 
@@ -124,7 +144,7 @@ Evaluated strictly on the official CARE Task 2 splits (Yang et al., NeurIPS 2024
 
 > *Note*: In CARE Medium (unseen EC4) and Hard (unseen EC3), exact database-retrieval methods (`DRFP Similarity`, `enzyme_discovery`) cannot predict a held-out EC4/EC3 label directly (0.0000 by construction) and are evaluated on their ability to generalize to the closest catalytic sub-subclass/subclass (`EC3`, `EC2`, `EC1`).
 
-### 2. ModelSEED Multi-EC Ablation & External TECRDB (Zero Duplicate-SMILES Leakage)
+### 3. ModelSEED Multi-EC Ablation & External TECRDB (Zero Duplicate-SMILES Leakage)
 
 All benchmarks in `benchmarks/bench_ablation.py` exclude not only the query `rxn_id` but also **any distinct ModelSEED reaction sharing an identical canonical or cofactor-stripped reaction SMILES** with the query.
 
@@ -143,7 +163,7 @@ All benchmarks in `benchmarks/bench_ablation.py` exclude not only the query `rxn
 | | RXNFP (Transformer) | 0.2822 | 0.1871 | 0.4069 | 0.6337 | **0.9406** |
 | | **Full Pipeline (`combined`)** | **0.4158** | **0.2218** | **0.5188** | 0.6634 | 0.9356 |
 
-### 3. Live Head-to-Head vs. Selenzyme on 8 Non-Native Multi-Family Targets (EC 1–6)
+### 4. Live Head-to-Head vs. Selenzyme on 8 Non-Native Multi-Family Targets (EC 1–6)
 
 Tested on 8 novel, non-native reactions absent from ModelSEED (`benchmarks/bench_selenzyme.py`):
 
