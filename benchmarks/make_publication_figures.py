@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Generate JCIM-ready single-panel publication figures (one figure = one panel).
+"""Generate JCIM-ready single-panel publication figures (18 pt font, 300 DPI).
 
 Uses compact annotated blue-to-red heatmaps (`coolwarm`, blue = low, red = high,
 bold = best per column) and clean single-panel paired dumbbell plots.
@@ -26,13 +26,19 @@ import pandas as pd
 OUT_DIR = Path(__file__).resolve().parent / "outputs"
 FIG_DIR = Path(__file__).resolve().parent.parent / "figures"
 
+FONT_PT = 18
+DPI = 300
+
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
-    "axes.titlesize": 10.5,
-    "axes.labelsize": 9.2,
-    "xtick.labelsize": 8.5,
-    "ytick.labelsize": 8.8,
-    "figure.dpi": 240,
+    "font.size": FONT_PT,
+    "axes.titlesize": FONT_PT,
+    "axes.labelsize": FONT_PT,
+    "xtick.labelsize": FONT_PT,
+    "ytick.labelsize": FONT_PT,
+    "legend.fontsize": FONT_PT,
+    "figure.dpi": DPI,
+    "savefig.dpi": DPI,
 })
 
 
@@ -78,30 +84,30 @@ def _draw_heatmap(
             ax.text(
                 j, i, txt,
                 ha="center", va="center",
-                fontsize=8.4,
+                fontsize=FONT_PT,
                 color=color,
                 fontweight="bold" if is_best else "normal",
             )
 
     ax.set_xticks(np.arange(n_cols))
-    ax.set_xticklabels(col_labels, rotation=22, ha="right")
+    ax.set_xticklabels(col_labels, rotation=24, ha="right", fontsize=FONT_PT)
     ax.set_yticks(np.arange(n_rows))
-    ax.set_yticklabels(row_labels)
+    ax.set_yticklabels(row_labels, fontsize=FONT_PT)
     if highlight_last_row and n_rows > 0:
         ax.get_yticklabels()[-1].set_fontweight("bold")
-        ax.axhline(n_rows - 1.5, color="#111111", linewidth=1.3)
+        ax.axhline(n_rows - 1.5, color="#111111", linewidth=2.0)
 
     if group_splits:
         for s in group_splits:
-            ax.axvline(s - 0.5, color="white", linewidth=2.2)
+            ax.axvline(s - 0.5, color="white", linewidth=3.2)
 
     ax.set_xticks(np.arange(-0.5, n_cols, 1), minor=True)
     ax.set_yticks(np.arange(-0.5, n_rows, 1), minor=True)
-    ax.grid(which="minor", color="white", linestyle="-", linewidth=0.9)
+    ax.grid(which="minor", color="white", linestyle="-", linewidth=1.2)
     ax.tick_params(which="minor", bottom=False, left=False)
     for sp in ax.spines.values():
         sp.set_visible(False)
-    ax.set_title(title, fontweight="bold", pad=10)
+    ax.set_title(title, fontweight="bold", pad=16, fontsize=FONT_PT)
     return im
 
 
@@ -127,16 +133,17 @@ def make_fig1_ec_free_pfam(pfam_tsv: Path, noec_tsv: Path, out_png: Path) -> Non
         mat[i, :4] = [df_all.loc[m, c] for c in ("pfam_p1", "pfam_p5", "pfam_mrr", "sprot_hit5")]
         mat[i, 4:] = [df_noec.loc[m, c] for c in ("pfam_p1", "pfam_p5", "pfam_mrr", "sprot_hit5")]
 
-    fig, ax = plt.subplots(figsize=(8.6, 3.8))
+    fig, ax = plt.subplots(figsize=(15.5, 6.8))
     im = _draw_heatmap(
         ax, mat, [lbl for _, lbl in methods], cols,
         "EC-Free Rhea -> Pfam & Swiss-Prot Retrieval (n=800 All | n=300 No-EC) (%)",
         vmin=0.50, vmax=0.84, fmt=".1%", group_splits=[4],
     )
-    cb = fig.colorbar(im, ax=ax, fraction=0.028, pad=0.02)
-    cb.set_label("Score", fontsize=8.5)
+    cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.025)
+    cb.set_label("Score", fontsize=FONT_PT)
+    cb.ax.tick_params(labelsize=FONT_PT)
     fig.tight_layout()
-    fig.savefig(out_png, dpi=240, bbox_inches="tight")
+    fig.savefig(out_png, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -163,16 +170,17 @@ def make_fig2_wetlab_nonnative(wetlab_tsv: Path, out_png: Path) -> None:
             f"#{int(r_ed)}" if pd.notna(r_ed) else "Miss",
         ])
 
-    fig, ax = plt.subplots(figsize=(4.8, 4.8))
+    fig, ax = plt.subplots(figsize=(9.2, 9.2))
     im = _draw_heatmap(
         ax, mat, short_names[:n], ["Raw DRFP\n(MRR 0.41)", "Ours\n(MRR 0.55)"],
         "Wet-Lab Non-Native Biocatalysis: Pfam Rank",
         vmin=0.0, vmax=1.0, cell_texts=txts, bold_col_max=False, highlight_last_row=False,
     )
     cb = fig.colorbar(im, ax=ax, fraction=0.055, pad=0.04)
-    cb.set_label("Reciprocal Rank (1/Rank)", fontsize=8.5)
+    cb.set_label("Reciprocal Rank (1/Rank)", fontsize=FONT_PT)
+    cb.ax.tick_params(labelsize=FONT_PT)
     fig.tight_layout()
-    fig.savefig(out_png, dpi=240, bbox_inches="tight")
+    fig.savefig(out_png, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -206,16 +214,17 @@ def make_fig3_care(care_tsv: Path, out_png: Path) -> None:
             sub = df[(df["split"] == sp) & (df["method"] == m)]
             mat[i, j] = float(sub[col].iloc[0]) if not sub.empty else np.nan
 
-    fig, ax = plt.subplots(figsize=(9.2, 4.0))
+    fig, ax = plt.subplots(figsize=(16.5, 7.2))
     im = _draw_heatmap(
         ax, mat, [lbl for _, lbl in methods], [c[2] for c in cols_spec],
         "CARE Task 2 (Reaction -> EC): Top-1 Accuracy (%) Across Easy, Medium & Hard",
         vmin=0.0, vmax=1.0, fmt=".1%", group_splits=[4, 7],
     )
-    cb = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.02)
-    cb.set_label("Top-1 Accuracy", fontsize=8.5)
+    cb = fig.colorbar(im, ax=ax, fraction=0.028, pad=0.025)
+    cb.set_label("Top-1 Accuracy", fontsize=FONT_PT)
+    cb.ax.tick_params(labelsize=FONT_PT)
     fig.tight_layout()
-    fig.savefig(out_png, dpi=240, bbox_inches="tight")
+    fig.savefig(out_png, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -239,16 +248,17 @@ def make_fig4_ablation(ms_tsv: Path, tecr_tsv: Path, out_png: Path) -> None:
         if tecr is not None and m in tecr.index:
             mat[i, 4:] = [tecr.loc[m, c] for c in ("ec4_p1", "ec4_mrr")]
 
-    fig, ax = plt.subplots(figsize=(7.6, 3.8))
+    fig, ax = plt.subplots(figsize=(13.5, 6.8))
     im = _draw_heatmap(
         ax, mat, [lbl for _, lbl in methods], cols,
         "ModelSEED LORO (n=720) & External TECRDB (n=202) Ablation (%)",
         vmin=0.15, vmax=0.98, fmt=".1%", group_splits=[4],
     )
     cb = fig.colorbar(im, ax=ax, fraction=0.032, pad=0.03)
-    cb.set_label("Score", fontsize=8.5)
+    cb.set_label("Score", fontsize=FONT_PT)
+    cb.ax.tick_params(labelsize=FONT_PT)
     fig.tight_layout()
-    fig.savefig(out_png, dpi=240, bbox_inches="tight")
+    fig.savefig(out_png, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -271,16 +281,17 @@ def make_fig5_ec1_generalizability(ec1_tsv: Path, out_png: Path) -> None:
             sub = ec1[(ec1["ec1"].astype(str) == e) & (ec1["method"] == m)]
             mat[i, j] = float(sub["ec4_p1"].iloc[0]) if not sub.empty else np.nan
 
-    fig, ax = plt.subplots(figsize=(7.4, 3.8))
+    fig, ax = plt.subplots(figsize=(13.2, 6.8))
     im = _draw_heatmap(
         ax, mat, [lbl for _, lbl in methods], cols,
         "Generalizability Across All 6 Enzyme Classes: Level-4 EC P@1 (%)",
         vmin=0.25, vmax=0.72, fmt=".1%",
     )
     cb = fig.colorbar(im, ax=ax, fraction=0.032, pad=0.03)
-    cb.set_label("Level-4 EC P@1", fontsize=8.5)
+    cb.set_label("Level-4 EC P@1", fontsize=FONT_PT)
+    cb.ax.tick_params(labelsize=FONT_PT)
     fig.tight_layout()
-    fig.savefig(out_png, dpi=240, bbox_inches="tight")
+    fig.savefig(out_png, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -304,44 +315,45 @@ def make_fig6_and_fig7_selenzyme(sel_tsv: Path, rank_png: Path, time_png: Path) 
     sel_rk = [float(r) if pd.notna(r) else 11.0 for r in df["selenzyme_best_rank"]]
 
     # Fig 6: Rank dumbbell
-    fig, ax = plt.subplots(figsize=(6.8, 4.1))
+    fig, ax = plt.subplots(figsize=(12.0, 7.2))
     for i, (er, sr) in enumerate(zip(ed_rk, sel_rk)):
-        ax.plot([er, sr], [i, i], color="#bbbbbb", linewidth=2.0, zorder=1)
-    ax.scatter(sel_rk, y, s=75, color="#3b6fb6", marker="o", label="Selenzyme", zorder=3)
-    ax.scatter(ed_rk, y, s=80, color="#c94c4c", marker="D", label="enzyme_discovery (Ours)", zorder=4)
+        ax.plot([er, sr], [i, i], color="#bbbbbb", linewidth=3.0, zorder=1)
+    ax.scatter(sel_rk, y, s=180, color="#3b6fb6", marker="o", label="Selenzyme", zorder=3)
+    ax.scatter(ed_rk, y, s=190, color="#c94c4c", marker="D", label="enzyme_discovery (Ours)", zorder=4)
     ax.set_yticks(y)
-    ax.set_yticklabels(labels)
+    ax.set_yticklabels(labels, fontsize=FONT_PT)
     ax.invert_yaxis()
     ax.set_xticks([1, 2, 3, 5, 7, 9, 11])
-    ax.set_xticklabels(["#1", "#2", "#3", "#5", "#7", "#9", "Miss"])
-    ax.set_xlim(0.4, 11.7)
-    ax.set_xlabel("Rank of First Correct EC Sub-Subclass (Left = Better)")
-    ax.set_title("Non-Native Multi-Family Retrieval Rank vs. Selenzyme", fontweight="bold", pad=26)
-    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2)
+    ax.set_xticklabels(["#1", "#2", "#3", "#5", "#7", "#9", "Miss"], fontsize=FONT_PT)
+    ax.set_xlim(0.4, 11.8)
+    ax.set_xlabel("Rank of First Correct EC Sub-Subclass (Left = Better)", fontsize=FONT_PT)
+    ax.set_title("Non-Native Multi-Family Retrieval Rank vs. Selenzyme", fontweight="bold", pad=44, fontsize=FONT_PT)
+    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=FONT_PT)
     ax.grid(axis="x", alpha=0.25)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     fig.tight_layout()
-    fig.savefig(rank_png, dpi=240, bbox_inches="tight")
+    fig.savefig(rank_png, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
 
     # Fig 7: Runtime dumbbell
-    fig, ax = plt.subplots(figsize=(6.8, 4.1))
+    fig, ax = plt.subplots(figsize=(12.0, 7.2))
     for i, (et, st) in enumerate(zip(df["ed_sec"], df["selenzyme_sec"])):
-        ax.plot([et, st], [i, i], color="#bbbbbb", linewidth=2.0, zorder=1)
-    ax.scatter(df["selenzyme_sec"], y, s=75, color="#3b6fb6", marker="o", label="Selenzyme (mean 14.5s)", zorder=3)
-    ax.scatter(df["ed_sec"], y, s=80, color="#c94c4c", marker="D", label="enzyme_discovery (mean 1.0s)", zorder=4)
+        ax.plot([et, st], [i, i], color="#bbbbbb", linewidth=3.0, zorder=1)
+    ax.scatter(df["selenzyme_sec"], y, s=180, color="#3b6fb6", marker="o", label="Selenzyme (mean 14.5s)", zorder=3)
+    ax.scatter(df["ed_sec"], y, s=190, color="#c94c4c", marker="D", label="enzyme_discovery (mean 1.0s)", zorder=4)
     ax.set_yticks(y)
-    ax.set_yticklabels(labels)
+    ax.set_yticklabels(labels, fontsize=FONT_PT)
     ax.invert_yaxis()
-    ax.set_xlabel("Query Latency (seconds, Left = Faster)")
-    ax.set_title("Query Runtime vs. Selenzyme (~14x Speedup)", fontweight="bold", pad=26)
-    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2)
+    ax.tick_params(axis="x", labelsize=FONT_PT)
+    ax.set_xlabel("Query Latency (seconds, Left = Faster)", fontsize=FONT_PT)
+    ax.set_title("Query Runtime vs. Selenzyme (~14x Speedup)", fontweight="bold", pad=44, fontsize=FONT_PT)
+    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=FONT_PT)
     ax.grid(axis="x", alpha=0.25)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     fig.tight_layout()
-    fig.savefig(time_png, dpi=240, bbox_inches="tight")
+    fig.savefig(time_png, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -374,7 +386,7 @@ def main() -> None:
         FIG_DIR / "fig6_selenzyme_rank.png",
         FIG_DIR / "fig7_selenzyme_runtime.png",
     )
-    print("Generated 7 single-panel figures in", FIG_DIR)
+    print("Generated 7 single-panel figures (18 pt, 300 DPI) in", FIG_DIR)
 
 
 if __name__ == "__main__":
