@@ -24,6 +24,12 @@ from bench_ec_free_pfam import load_rhea_to_sprot_pfam
 from enzyme_discovery import discover_enzymes
 from enzyme_discovery.mapping.enzyme_mapper import parse_aliases
 from enzyme_discovery.retrieval.engine import TransformationSearchEngine
+from enzyme_discovery.retrieval.fingerprints import (
+    compute_whole_substrate_similarity,
+    drfp_tanimoto_batch,
+    featurize_single_reaction,
+)
+import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = REPO_ROOT / "data" / "transformation_search.db"
@@ -37,6 +43,8 @@ NAD = "NC(=O)c1ccc[n+]([C@@H]2O[C@H](COP(=O)(O)OP(=O)(O)OC[C@H]3O[C@@H](n4cnc5c(
 SAM = "C[S+](CC[C@H](N)C(=O)O)C[C@H]1O[C@@H](n2cnc3c(N)ncnc32)[C@H](O)[C@@H]1O"
 SAH = "Nc1ncnc2c1ncn2[C@@H]1O[C@H](CSCC[C@H](N)C(=O)O)[C@@H](O)[C@H]1O"
 ATP = "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)(O)OP(=O)(O)OP(=O)(O)O)[C@@H](O)[C@H]1O"
+ADP = "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)(O)OP(=O)(O)O)[C@@H](O)[C@H]1O"
+PI = "O=P(O)(O)O"
 AMP = "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)(O)O)[C@@H](O)[C@H]1O"
 PPI = "O=P(O)(O)OP(=O)(O)O"
 COA = "CC(C)(COP(=O)(O)OP(=O)(O)OC[C@H]1O[C@@H](n2cnc3c(N)ncnc32)[C@H](O)[C@@H]1OP(=O)(O)O)[C@@H](O)C(=O)NCCC(=O)NCCS"
@@ -161,10 +169,7 @@ WETLAB_CASES = [
         "class": "ATP-Dependent Amide Ligase",
         "ref_enzyme": "PuuA (P78061) / GlnA3 (Q9X8N1) / PylC",
         "target_pfams": {"PF00120", "PF03951", "PF13535", "PF02222", "PF08442"},
-        "rxn_smiles": "O=C(O)CCCC(=O)O.NCCCCCN>>O=C(O)CCCC(=O)NCCCCCN.O",
-        "energy_coupling": "atp_adp_pi",
-        "exclude_uncoupled_hydrolysis": True,
-        "max_size_expansion": 1.8,
+        "rxn_smiles": f"O=C(O)CCCC(=O)O.NCCCCCN.{ATP}>>O=C(O)CCCC(=O)NCCCCCN.{ADP}.{PI}",
     },
 ]
 
@@ -183,44 +188,60 @@ def main() -> None:
             if pfs:
                 rxn_pfams[row["rxn_id"]] = pfs
 
+    eng = TransformationSearchEngine(db_path=DB_PATH, fp_path=FP_PATH, read_only=True)
+    # Fair mappable exact pool for unconstrained global Raw DRFP
+    global_pool = np.where((~eng.has_wildcard) & eng.fp_idx_to_mappable)[0].astype(np.int32)
+
     rows = []
     for c in WETLAB_CASES:
         target = c["target_pfams"]
 
-        # 1. enzyme_discovery (full gated pipeline + require_mappable=True)
-        ed = discover_enzymes(
+        # 1. enzyme_discovery: ZERO per-case hand-tuned flags!
+        #    Auto energy-coupling from query SMILES, weight-free pure substrate ranking,
+        #    uniform max_size_expansion=1.8, scaffold deduplication, require_mappable=True.
+        ed_res = eng.search_similar_reactions(
             rxn_smiles=c["rxn_smiles"],
-            db_path=DB_PATH,
-            fp_path=FP_PATH,
-            metric="combined",
+            metric="substrate",
             strip_cofactors=True,
-            energy_coupling=c["energy_coupling"],
-            exclude_uncoupled_hydrolysis=c["exclude_uncoupled_hydrolysis"],
-            max_size_expansion=c["max_size_expansion"],
+            energy_coupling="auto",
+            exclude_uncoupled_hydrolysis=None,
+            max_size_expansion=1.8,
+            broaden=True,
+            deduplicate_scaffolds=True,
             require_mappable=True,
             top_k=20,
-        )["retrieval"]["hits"]
+        )
+        ed = ed_res["hits"]
         ed_ranks = [
             i + 1 for i, h in enumerate(ed)
             if (rxn_pfams.get(h["rxn_id"], set()) & target)
         ]
 
-        # 2. Unconstrained Raw DRFP baseline (no coupling, no steric gate, no cofactor strip)
-        raw = discover_enzymes(
-            rxn_smiles=c["rxn_smiles"],
-            db_path=DB_PATH,
-            fp_path=FP_PATH,
-            metric="drfp",
-            strip_cofactors=False,
-            energy_coupling="",
-            exclude_uncoupled_hydrolysis=False,
-            max_size_expansion=None,
-            top_k=20,
-        )["retrieval"]["hits"]
+        # 2. Fair unconstrained global Raw DRFP over the EXACT same mappable exact pool
+        q_fp = featurize_single_reaction(c["rxn_smiles"])
+        raw_sc = drfp_tanimoto_batch(
+            q_fp["drfp_packed"],
+            int(q_fp["drfp_popcount"]),
+            eng.drfp_packed[global_pool],
+            eng.drfp_popcount[global_pool],
+        )
+        raw_top = global_pool[np.argsort(-raw_sc, kind="mergesort")[:20]]
+        raw_rids = [str(eng.rxn_ids[int(i)]) for i in raw_top.tolist()]
         raw_ranks = [
-            i + 1 for i, h in enumerate(raw)
-            if (rxn_pfams.get(h["rxn_id"], set()) & target)
+            i + 1 for i, rid in enumerate(raw_rids)
+            if (rxn_pfams.get(rid, set()) & target)
         ]
+
+        q_strip = ed_res["seed"].get("canonical_rxn_smiles", c["rxn_smiles"])
+        ed_top1_sub = float(ed[0]["sp_rms_tanimoto"]) if ed else 0.0
+        ed_top1_chg = bool(ed[0]["charge_compatible"]) if ed else False
+        raw_sm1 = (
+            compute_whole_substrate_similarity(
+                eng._classify_smiles_internal(c["rxn_smiles"]).get("canonical_stripped_smiles", c["rxn_smiles"]),
+                eng.fp_idx_to_stripped[int(raw_top[0])],
+            )
+            if len(raw_top) > 0 else {"sp_rms_tanimoto": 0.0, "charge_compatible": False}
+        )
 
         rows.append({
             "case_id": c["case_id"],
@@ -229,9 +250,14 @@ def main() -> None:
             "ed_pfam_hits_top20": len(ed_ranks),
             "ed_best_rank": ed_ranks[0] if ed_ranks else None,
             "ed_top_rxn": ed[ed_ranks[0] - 1]["rxn_id"] if ed_ranks else "",
+            "ed_top1_sub_tan": round(ed_top1_sub, 4),
+            "ed_top1_charge_ok": ed_top1_chg,
             "raw_drfp_hits_top20": len(raw_ranks),
             "raw_drfp_best_rank": raw_ranks[0] if raw_ranks else None,
+            "raw_top1_sub_tan": round(float(raw_sm1["sp_rms_tanimoto"]), 4),
+            "raw_top1_charge_ok": bool(raw_sm1["charge_compatible"]),
         })
+    eng.close()
 
     df = pd.DataFrame(rows)
     df.to_csv(OUT_DIR / "wetlab_nonnative_pfam.tsv", sep="\t", index=False)
@@ -240,9 +266,17 @@ def main() -> None:
     raw_hit = int(df["raw_drfp_best_rank"].notna().sum())
     ed_mrr = float(df["ed_best_rank"].apply(lambda r: 1.0 / r if pd.notna(r) else 0.0).mean())
     raw_mrr = float(df["raw_drfp_best_rank"].apply(lambda r: 1.0 / r if pd.notna(r) else 0.0).mean())
-    print(f"\nSummary (12 wet-lab non-native reactions, 100% EC-free Pfam ground truth):")
-    print(f"  enzyme_discovery: {ed_hit}/12 hit@20, MRR={ed_mrr:.4f}")
-    print(f"  Raw DRFP:         {raw_hit}/12 hit@20, MRR={raw_mrr:.4f}")
+    print(f"\nSummary (12 wet-lab non-native reactions, 100% EC-free Pfam ground truth, zero per-case flags):")
+    print(
+        f"  enzyme_discovery: {ed_hit}/12 hit@20, MRR={ed_mrr:.4f}, "
+        f"mean top1_sub_tan={df['ed_top1_sub_tan'].mean():.4f}, "
+        f"charge_ok={df['ed_top1_charge_ok'].mean():.2%}"
+    )
+    print(
+        f"  Global Raw DRFP:  {raw_hit}/12 hit@20, MRR={raw_mrr:.4f}, "
+        f"mean top1_sub_tan={df['raw_top1_sub_tan'].mean():.4f}, "
+        f"charge_ok={df['raw_top1_charge_ok'].mean():.2%}"
+    )
 
 
 if __name__ == "__main__":

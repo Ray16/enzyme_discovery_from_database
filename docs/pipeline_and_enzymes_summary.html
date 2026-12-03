@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>enzyme_discovery — Pipeline Overview &amp; Glutarate–Cadaverine Amide Synthetase Candidates</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --accent: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --green: #15803d;
+    --green-soft: #dcfce7;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+    --red: #b91c1c;
+    --red-soft: #fee2e2;
+    --purple: #6d28d9;
+    --purple-soft: #f3e8ff;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 34px 36px;
+    border-radius: 14px;
+    margin-bottom: 28px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 1.85rem;
+    letter-spacing: -0.02em;
+  }
+  header p {
+    margin: 0;
+    color: #cbd5e1;
+    max-width: 820px;
+    font-size: 0.98rem;
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .pill {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #f8fafc;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  h2 {
+    margin: 0 0 14px;
+    font-size: 1.3rem;
+    color: var(--ink);
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 8px;
+  }
+  h3 {
+    margin: 18px 0 10px;
+    font-size: 1.05rem;
+    color: #1e293b;
+  }
+  .muted { color: var(--muted); font-size: 0.92rem; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: #f1f5f9;
+    padding: 2px 5px;
+    border-radius: 4px;
+    color: #0f172a;
+  }
+  /* Pipeline stage flow */
+  .stages {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-top: 14px;
+  }
+  .stage-card {
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 16px;
+    background: #fcfdff;
+  }
+  .stage-card.s1 { border-top-color: #0284c7; }
+  .stage-card.s2 { border-top-color: #15803d; }
+  .stage-card.s3 { border-top-color: #7c3aed; }
+  .stage-num {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .stage-card.s1 .stage-num { color: #0284c7; }
+  .stage-card.s2 .stage-num { color: #15803d; }
+  .stage-card.s3 .stage-num { color: #7c3aed; }
+  .stage-title {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 8px;
+  }
+  .stage-card ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.86rem;
+    color: #334155;
+  }
+  .stage-card li { margin-bottom: 5px; }
+
+  .callout {
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin: 14px 0;
+    font-size: 0.91rem;
+  }
+  .callout.green {
+    background: #f0fdf4;
+    border-left-color: var(--green);
+  }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin-top: 12px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.87rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 600;
+    color: #334155;
+    white-space: nowrap;
+  }
+  tr:hover td { background: #fafcff; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .b-high { background: var(--green-soft); color: var(--green); }
+  .b-med  { background: var(--amber-soft); color: var(--amber); }
+  .b-low  { background: var(--red-soft); color: var(--red); }
+  .b-adp  { background: var(--accent-soft); color: var(--accent); }
+  .b-amp  { background: var(--purple-soft); color: var(--purple); }
+  .b-yes  { background: #dcfce7; color: #166534; }
+  .b-no   { background: #f1f5f9; color: #475569; }
+  .b-sp   { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+
+  /* Filter buttons */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .filter-btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--ink);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 14px 0 4px;
+  }
+  .kpi {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .kpi-val { font-size: 1.45rem; font-weight: 700; color: var(--ink); }
+  .kpi-lbl { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-top: 28px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1><code>enzyme_discovery</code> — Weight-Free Pipeline &amp; Amide Synthetase Retrieval Summary</h1>
+    <p>
+      Mechanistically, thermodynamically, and sterically gated biochemical reaction retrieval and
+      reviewed-first UniProt enzyme discovery across all six EC classes—using <strong>zero composite weighted scores</strong>.
+    </p>
+    <div class="pill-row">
+      <span class="pill">29,777 Classified ModelSEED Reactions</span>
+      <span class="pill">3,126 FG Transformation Classes</span>
+      <span class="pill">Zero Composite Weights</span>
+      <span class="pill">Protonation-Invariant Stage 2</span>
+      <span class="pill">23/23 Unit Tests Passing</span>
+    </div>
+  </header>
+
+  <!-- SECTION 1: PIPELINE ARCHITECTURE -->
+  <section>
+    <h2>1. Current Pipeline Architecture (Stages 0 → 3)</h2>
+    <p class="muted">
+      Instead of blending mechanism and substrate scores with hand-tuned weights, the pipeline uses
+      <strong>strict lexicographic gating</strong>: Stage 1 guarantees the exact chemical transformation and
+      thermodynamic coupling, Stage 2 ranks purely by whole-substrate/product similarity on standardized molecules,
+      and Stage 3 maps top reactions to a rank-weighted, Swiss-Prot-first enzyme cohort.
+    </p>
+
+    <div class="stages">
+      <div class="stage-card">
+        <div class="stage-num">Stage 0 · Offline Index</div>
+        <div class="stage-title">Corpus &amp; Standardized Store</div>
+        <ul>
+          <li>Builds <code>33,664</code> canonical ModelSEED reactions with SHA-256 manifests.</li>
+          <li><code>29,777</code> classified (<code>'ok'</code>) across <code>3,126</code> FG classes.</li>
+          <li>Rebuilt <code>fingerprints.npz</code> on <strong>standardized</strong> species (uncharged + imidic-acid fixed) while preserving <code>28,741</code> RXNFP vectors.</li>
+        </ul>
+      </div>
+
+      <div class="stage-card s1">
+        <div class="stage-num">Stage 1 · Chemistry Gate</div>
+        <div class="stage-title">FG Delta &amp; Energy Coupling</div>
+        <ul>
+          <li><strong>85</strong> mutually exclusive biochemistry SMARTS + <strong>40</strong> inorganic tokens + ring/aromatic skeleton tokens.</li>
+          <li>Conjugate cofactor stripping via <code>InChIKey-14</code> (ATP/ADP/Pi, ATP/AMP/PPi, NAD(P)H, SAM/SAH, PAPS, THF, quinones).</li>
+          <li>Explicit <code>energy_coupling</code> class + auto hydrolysis handling.</li>
+        </ul>
+      </div>
+
+      <div class="stage-card s2">
+        <div class="stage-num">Stage 2 · Substrate Ranking</div>
+        <div class="stage-title">Weight-Free Lexicographic Search</div>
+        <ul>
+          <li><strong>Tier 2</strong> (<code>same_type</code>) &gt; <strong>Tier 1</strong> (<code>token_overlap</code>) &gt; <strong>Tier 0</strong> (<code>corpus_fallback</code>).</li>
+          <li>Hard gates: <code>energy_coupling</code>, <code>max_size_expansion</code>, <code>exclude_self_condensation</code>, pH-7 <code>match_charge</code>, <code>require_mappable</code>.</li>
+          <li>Pure single-metric rank: <code>sp_rms_tanimoto</code> (or bottleneck <code>min_pair_tanimoto</code>) + scaffold deduplication.</li>
+        </ul>
+      </div>
+
+      <div class="stage-card s3">
+        <div class="stage-num">Stage 3 · Enzyme Cohort</div>
+        <div class="stage-title">Audited UniProt Mapping</div>
+        <ul>
+          <li>Resolves reactions → Rhea (direct + MetaCyc/KEGG) → UniProtKB (EC fallback) with SHA-256 cached snapshots.</li>
+          <li><strong>Harmonic rank-weighted</strong> quotas (<code>1 / rank</code>) favor top substrate matches.</li>
+          <li>Swiss-Prot reviewed enzymes first, then 3-mer farthest-point TrEMBL diversity fill.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout green">
+      <strong>Key Upgrade:</strong> Neutral custom queries (e.g., <code>O=C(O)...</code>, <code>N...</code>) and ModelSEED pH-7 microspecies
+      (<code>O=C([O-])...</code>, <code>[NH3+]...</code>) now pass through <code>standardize_species_smiles()</code> before all Stage-2 fingerprints,
+      giving exact protonation invariance (<code>sp_rms_tanimoto = 1.0</code> on identical substrates) and pH-7 ionizable charge diagnostics.
+    </div>
+  </section>
+
+  <!-- SECTION 2: BENCHMARKS -->
+  <section>
+    <h2>2. Unified Weight-Free Benchmark Performance</h2>
+    <p class="muted">
+      Every benchmark calls the exact same frozen production ranker (<code>rank_gated_candidates</code>, zero per-benchmark weight tuning,
+      strict canonical &amp; stripped SMILES deduplication, and explicit substrate-match metrics).
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Benchmark</th>
+            <th>Baseline (Raw DRFP / SOTA)</th>
+            <th><code>enzyme_discovery</code> (Weight-Free Gated Substrate)</th>
+            <th class="num">Top-1 Sub. Tanimoto</th>
+            <th class="num">Top-1 pH-7 Charge Match</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>ModelSEED LORO</strong><br><span class="muted">n=720, EC 1–6</span></td>
+            <td>Raw DRFP: EC4 P@1 0.4250 · MRR 0.5383<br>RXNFP: EC4 P@1 0.5275 · MRR 0.6027</td>
+            <td><strong>EC4 P@1 0.5819 (±0.038) · MRR 0.6658</strong><br><span class="muted">Coupling Acc@1: 0.9681</span></td>
+            <td class="num"><strong>0.8525</strong><br><span class="muted">vs 0.7295 DRFP</span></td>
+            <td class="num"><strong>86.5%</strong><br><span class="muted">vs 72.8% DRFP</span></td>
+          </tr>
+          <tr>
+            <td><strong>TECRDB Curated</strong><br><span class="muted">n=202</span></td>
+            <td>Raw DRFP: EC4 P@1 0.2475 · MRR 0.3657<br>RXNFP: EC4 P@1 0.2822 · MRR 0.4069</td>
+            <td><strong>EC4 P@1 0.4752 (±0.071) · MRR 0.5671</strong><br><span class="muted">+6.4% EC4 P@1 over old composite score</span></td>
+            <td class="num"><strong>0.8421</strong><br><span class="muted">vs 0.6925 DRFP</span></td>
+            <td class="num"><strong>88.1%</strong><br><span class="muted">vs 67.3% DRFP</span></td>
+          </tr>
+          <tr>
+            <td><strong>EC-Free Rhea → Pfam</strong><br><span class="muted">n=800 (zero EC used)</span></td>
+            <td>Raw DRFP: Pfam P@1 0.6575 · SProt@5 0.5775<br>RXNFP: Pfam P@1 0.6455 · SProt@5 0.5362</td>
+            <td><strong>Pfam P@1 0.7425 (±0.030) · MRR 0.7967</strong><br><span class="muted">Swiss-Prot Hit@5: 0.6200 (EC-unannotated: 0.7300)</span></td>
+            <td class="num"><strong>0.7741</strong><br><span class="muted">vs 0.6755 DRFP</span></td>
+            <td class="num"><strong>79.6%</strong><br><span class="muted">vs 71.4% DRFP</span></td>
+          </tr>
+          <tr>
+            <td><strong>Wet-Lab 12 Non-Native</strong><br><span class="muted">Zero per-case flags</span></td>
+            <td>Global Raw DRFP (fair mappable pool):<br>11/12 Hit@20 · MRR 0.5722</td>
+            <td><strong>12/12 Hit@20 · MRR 0.5675</strong><br><span class="muted">Recovered KRED chloroketoester (0 → 4 hits)</span></td>
+            <td class="num"><strong>0.6960</strong><br><span class="muted">vs 0.5749 DRFP</span></td>
+            <td class="num">58.3%<br><span class="muted">(optional <code>match_charge=True</code>)</span></td>
+          </tr>
+          <tr>
+            <td><strong>CARE Task 2</strong><br><span class="muted">NeurIPS 2024 splits</span></td>
+            <td>CREEP+Text: Easy EC4 0.6031 · Hard EC2 0.2217<br>DRFP Sim: Easy EC4 0.5929 · Hard EC2 0.1348</td>
+            <td><strong>Easy EC4 0.6260 · Med EC3 0.4962 · Hard EC2 0.2370</strong><br><span class="muted">SMILES-only; beats all SOTA on Easy EC4 &amp; Hard EC2</span></td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+          </tr>
+          <tr>
+            <td><strong>Orphan-335</strong><br><span class="muted">2023→2025, zero EC</span></td>
+            <td>Raw DRFP: UniProt@1 0.2955 · Pfam@1 0.5120<br>EnzymeCAGE <code>getRSim</code>: UniProt@1 0.3701 · Pfam@1 0.5392</td>
+            <td><strong>Pfam@1 0.5452</strong> · UniProt@1 0.3164 (±0.050)<br><span class="muted">Beats DRFP/ECFP4-diff on all metrics; beats getRSim on Pfam@1</span></td>
+            <td class="num">0.6597<br><span class="muted">vs 0.5436 DRFP</span></td>
+            <td class="num"><strong>75.5%</strong><br><span class="muted">vs 74.6% getRSim</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 3: TARGET REACTION & RETRIEVED CANDIDATES -->
+  <section>
+    <h2>3. Glutarate + Cadaverine Amide Synthetase Search Results</h2>
+    <p class="muted">
+      Target reaction: <code>O=C(O)CCCC(=O)O.NCCCCCN &gt;&gt; O=C(O)CCCC(=O)NCCCCCN</code> (glutarate + cadaverine → 5-(5-aminopentylamino)-5-oxopentanoic acid).
+      Searched with <code>max_size_expansion=1.8</code>, <code>exclude_self_condensation=True</code>, <code>deduplicate_scaffolds=True</code>, and <code>require_mappable=True</code>.
+    </p>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-val">98 / 75</div><div class="kpi-lbl">ATP→ADP+Pi / ATP→AMP+PPi gated pools</div></div>
+      <div class="kpi"><div class="kpi-val">236</div><div class="kpi-lbl">Enzymes already modeled (2 campaigns)</div></div>
+      <div class="kpi"><div class="kpi-val">4</div><div class="kpi-lbl">Orthogonal structural families surfaced</div></div>
+      <div class="kpi"><div class="kpi-val">1 gap</div><div class="kpi-lbl">Unmodeled mappable top-10 rxn (<code>rxn01159</code>)</div></div>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" onclick="filterTable('all', this)">All Candidates</button>
+      <button class="filter-btn" onclick="filterTable('adp', this)">ATP → ADP + Pi</button>
+      <button class="filter-btn" onclick="filterTable('amp', this)">ATP → AMP + PPi</button>
+      <button class="filter-btn" onclick="filterTable('high', this)">High Priority</button>
+      <button class="filter-btn" onclick="filterTable('modeled', this)">Already Modeled</button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="cand-table">
+        <thead>
+          <tr>
+            <th>Coupling</th>
+            <th>Rxn ID &amp; EC</th>
+            <th>Native Reaction</th>
+            <th>Enzyme Family</th>
+            <th class="num">sp_rms</th>
+            <th class="num">sub_min</th>
+            <th class="num">size_exp</th>
+            <th>Priority</th>
+            <th>Modeled Cohort</th>
+            <th>Representative Swiss-Prot Enzymes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-coupling="adp" data-priority="high" data-modeled="yes">
+            <td><span class="badge b-adp">ATP→ADP+Pi</span></td>
+            <td><code>rxn05123</code><br><span class="muted">EC 6.3.1.11</span></td>
+            <td><strong>L-Glutamate + Putrescine</strong> → γ-glutamylputrescine</td>
+            <td>GS-like (PuuA / GlnA3)</td>
+            <td class="num"><strong>0.600</strong></td>
+            <td class="num"><strong>0.381</strong></td>
+            <td class="num">1.11</td>
+            <td><span class="badge b-high">High</span></td>
+            <td><span class="badge b-yes">60 enzymes</span></td>
+            <td>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/P78061" target="_blank">P78061</a> (<em>E. coli</em> PuuA, 472 aa)<br>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q9KZC7" target="_blank">Q9KZC7</a> (<em>S. coelicolor</em> GlnA3, 466 aa)<br>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/I3R584" target="_blank">I3R584</a> (<em>H. mediterranei</em> GlnA2, 446 aa)
+            </td>
+          </tr>
+          <tr data-coupling="amp" data-priority="high" data-modeled="yes">
+            <td><span class="badge b-amp">ATP→AMP+PPi</span></td>
+            <td><code>rxn21038</code><br><span class="muted">MetaCyc</span></td>
+            <td><strong>Citrate + Spermidine</strong> → N-citryl-spermidine</td>
+            <td>NIS Siderophore Synthetase (AsbA / IucA)</td>
+            <td class="num"><strong>0.418</strong></td>
+            <td class="num">0.300</td>
+            <td class="num">1.44</td>
+            <td><span class="badge b-high">High</span></td>
+            <td><span class="badge b-yes">15 enzymes</span></td>
+            <td>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/A0A0F7RJ52" target="_blank">A0A0F7RJ52</a> (<em>B. anthracis</em> AsbA, 602 aa)
+            </td>
+          </tr>
+          <tr data-coupling="adp" data-priority="high" data-modeled="yes">
+            <td><span class="badge b-adp">ATP→ADP+Pi</span></td>
+            <td><code>rxn02096</code><br><span class="muted">EC 6.3.1.6</span></td>
+            <td><strong>L-Glutamate + Ethylamine</strong> → L-theanine</td>
+            <td>GS-like / GMAS</td>
+            <td class="num">0.302</td>
+            <td class="num">0.273</td>
+            <td class="num">1.11</td>
+            <td><span class="badge b-high">High</span></td>
+            <td><span class="badge b-yes">16 enzymes</span></td>
+            <td>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/A9ZPH9" target="_blank">A9ZPH9</a> (<em>M. mays</em> GMAS, 444 aa)
+            </td>
+          </tr>
+          <tr data-coupling="adp" data-priority="high" data-modeled="no">
+            <td><span class="badge b-adp">ATP→ADP+Pi</span></td>
+            <td><code>rxn01159</code><br><span class="muted">EC 6.3.4.12</span></td>
+            <td><strong>L-Glutamate + Methylamine</strong> → γ-glutamylmethylamide</td>
+            <td>GS-like / GMAS</td>
+            <td class="num">0.233</td>
+            <td class="num">0.100</td>
+            <td class="num">1.11</td>
+            <td><span class="badge b-high">High</span></td>
+            <td><span class="badge b-no">Not modeled</span></td>
+            <td>Reviewed EC 6.3.4.12 GMAS family (e.g. <em>M. mays</em> / <em>Methylovorus</em> / <em>Methylobacterium</em> homologs; <code>A9ZPH9</code> shared with <code>rxn02096</code>)</td>
+          </tr>
+          <tr data-coupling="amp" data-priority="high" data-modeled="yes">
+            <td><span class="badge b-amp">ATP→AMP+PPi</span></td>
+            <td><code>rxn42510</code><br><span class="muted">EC 6.3.2.ae</span></td>
+            <td><strong>Citrate + D-Ornithine</strong> → citryl-D-ornithine</td>
+            <td>NIS Siderophore Synthetase (SfnaD)</td>
+            <td class="num">0.302</td>
+            <td class="num">0.286</td>
+            <td class="num">1.44</td>
+            <td><span class="badge b-high">High</span></td>
+            <td><span class="badge b-yes">1 enzyme</span></td>
+            <td>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q2FW70" target="_blank">Q2FW70</a> (<em>S. aureus</em> SfnaD, 658 aa)<br>
+              <span class="muted">+ 10 enzymes via sibling NIS <code>rxn47618</code> (</span><a href="https://www.uniprot.org/uniprotkb/Q2G1M9" target="_blank">Q2G1M9</a><span class="muted"> SbnE)</span>
+            </td>
+          </tr>
+          <tr data-coupling="adp" data-priority="med" data-modeled="yes">
+            <td><span class="badge b-adp">ATP→ADP+Pi</span></td>
+            <td><code>rxn23366</code><br><span class="muted">Rhea</span></td>
+            <td><strong>(2R,3R)-3-Methylornithine + L-Lysine</strong></td>
+            <td>PylC (Non-α ATP-grasp; ε-NH₂ acylator)</td>
+            <td class="num">0.283</td>
+            <td class="num">0.185</td>
+            <td class="num">1.43</td>
+            <td><span class="badge b-med">Med–High</span></td>
+            <td><span class="badge b-yes">19 enzymes</span></td>
+            <td>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q46E79" target="_blank">Q46E79</a> (<em>M. barkeri</em> PylC, 363 aa)<br>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q8PWY3" target="_blank">Q8PWY3</a> (<em>M. mazei</em> PylC, 371 aa)<br>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q8TUC0" target="_blank">Q8TUC0</a> (<em>M. acetivorans</em> PylC, 363 aa)
+            </td>
+          </tr>
+          <tr data-coupling="amp" data-priority="med" data-modeled="yes">
+            <td><span class="badge b-amp">ATP→AMP+PPi</span></td>
+            <td><code>rxn00659</code> / <code>rxn01463</code><br><span class="muted">EC 6.3.2.11</span></td>
+            <td><strong>β-Alanine / GABA + L-Lysine / L-Histidine</strong></td>
+            <td>Carnosine Synthase (CARNS1 / ATP-grasp)</td>
+            <td class="num">0.389</td>
+            <td class="num">0.333</td>
+            <td class="num">1.43</td>
+            <td><span class="badge b-med">Med–High</span></td>
+            <td><span class="badge b-yes">20 enzymes</span></td>
+            <td>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/A5YM72" target="_blank">A5YM72</a> (<em>H. sapiens</em> CARNS1, 827 aa)<br>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/D3KCC4" target="_blank">D3KCC4</a> (<em>G. gallus</em> CARNS1, 930 aa)<br>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q6ZPS2" target="_blank">Q6ZPS2</a> (<em>M. musculus</em> Carns1, 827 aa)
+            </td>
+          </tr>
+          <tr data-coupling="adp" data-priority="med" data-modeled="yes">
+            <td><span class="badge b-adp">ATP→ADP+Pi</span></td>
+            <td><code>rxn47516</code><br><span class="muted">EC 6.3.4.24</span></td>
+            <td><strong>L-Glutamate + Tyramine</strong> → γ-glutamyltyramine</td>
+            <td>MfnD (GS-like / Methanofuran)</td>
+            <td class="num">0.276</td>
+            <td class="num">0.182</td>
+            <td class="num">1.43</td>
+            <td><span class="badge b-med">Med–High</span></td>
+            <td><span class="badge b-yes">5 enzymes</span></td>
+            <td>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q58225" target="_blank">Q58225</a> (<em>M. jannaschii</em> MfnD, 308 aa)<br>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/C7P8V7" target="_blank">C7P8V7</a> (<em>M. fervens</em> MfnD, 291 aa)
+            </td>
+          </tr>
+          <tr data-coupling="adp" data-priority="med" data-modeled="yes">
+            <td><span class="badge b-adp">ATP→ADP+Pi</span></td>
+            <td><code>rxn02221</code><br><span class="muted">EC 6.3.2.20</span></td>
+            <td>Indoleacetate + L-Lysine → IAA-Nε-L-lysine</td>
+            <td>IaaL (ANL / adenylating-like)</td>
+            <td class="num">0.255</td>
+            <td class="num">0.188</td>
+            <td class="num">1.44</td>
+            <td><span class="badge b-med">Medium</span></td>
+            <td><span class="badge b-yes">2 enzymes</span></td>
+            <td>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/P18204" target="_blank">P18204</a> (<em>P. savastanoi</em> IaaL, 395 aa)
+            </td>
+          </tr>
+          <tr data-coupling="adp" data-priority="low" data-modeled="yes">
+            <td><span class="badge b-adp">ATP→ADP+Pi</span></td>
+            <td><code>rxn09897</code><br><span class="muted">EC 6.3.2.28</span></td>
+            <td>2 L-Amino Acids → dipeptide (Lal / YwfE)</td>
+            <td>RimK-superfamily / ATP-grasp Lal</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+            <td><span class="badge b-low">Low–Med</span></td>
+            <td><span class="badge b-yes">11 enzymes</span></td>
+            <td>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/P39641" target="_blank">P39641</a> (<em>B. subtilis</em> BacD/YwfE, 472 aa)<br>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/B5UAT8" target="_blank">B5UAT8</a> (<em>B. subtilis</em> RizA, 413 aa)<br>
+              <span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q2FWC5" target="_blank">Q2FWC5</a> (<em>S. aureus</em> Lal, 397 aa)
+            </td>
+          </tr>
+          <tr data-coupling="adp" data-priority="low" data-modeled="no">
+            <td><span class="badge b-adp">ATP→ADP+Pi</span></td>
+            <td><code>rxn57103</code><br><span class="muted">Wildcard</span></td>
+            <td>L-Glutamate + Protein-α-L-Glutamates (RpsF tail)</td>
+            <td>Canonical RimK (polyglutamylase)</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+            <td><span class="badge b-low">Low</span></td>
+            <td><span class="badge b-no">Not modeled</span></td>
+            <td>Protein-tail acceptor + strict L-Glu donor; lacks pockets for free cadaverine &amp; unsubstituted glutarate.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <strong>Chemical Rationale for Family Prioritization:</strong>
+      Glutarate lacks an α-NH₃⁺ group and cadaverine lacks an α-COO⁻ group.
+      <strong>NIS siderophore synthetases</strong> (<code>AsbA</code>, <code>SfnaD</code>, <code>SbnE</code>) naturally ligate unsubstituted polycarboxylates to free polyamines/diamines without requiring either α-group.
+      <strong>GS-like ligases</strong> (<code>PuuA</code>, <code>GlnA3</code>, <code>GMAS</code>) natively accept free diamines/alkylamines and C5 diacids.
+      <strong>Canonical RimK / Lal</strong> enzymes depend on α-amino/α-carboxy anchors (or a protein C-terminus) and are therefore lower priority.
+    </div>
+  </section>
+
+  <!-- SECTION 4: BOLTZ-2 STRUCTURAL MODELING RESULTS -->
+  <section>
+    <h2>4. Boltz-2 Two-Stage Structural Modeling Results (202 Verified Enzymes · 20,200 Structures)</h2>
+    <p class="muted">
+      Combined verified cofolding results across <code>glutarate_cadaverine_20261126</code> (184/197 verified) and
+      <code>glutarate_cadaverine_v3_followup_20261202</code> (18/36 verified). Each candidate is evaluated across
+      <strong>Step 1</strong> (ATP + glutarate activation near-attack fraction &amp; inline attack angle) and
+      <strong>Step 2</strong> (cadaverine nucleophilic attack near-attack fraction, amine reachability, and pocket violations).
+    </p>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-val">202</div><div class="kpi-lbl">Dual-stage verified enzymes (20,200 models)</div></div>
+      <div class="kpi"><div class="kpi-val">11</div><div class="kpi-lbl">Strong dual-stage hits (<code>min(S1, S2) ≥ 0.20</code>)</div></div>
+      <div class="kpi"><div class="kpi-val">10 / 11</div><div class="kpi-lbl">Strong hits from <code>rxn23366</code> (PylC) &amp; <code>rxn02096</code> (GMAS)</div></div>
+      <div class="kpi"><div class="kpi-val">0 / 11</div><div class="kpi-lbl">Strong hits from RimK-superfamily Lal (<code>rxn09897</code>)</div></div>
+    </div>
+
+    <h3>4A. Per-Reaction Family Boltz-2 Summary</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Reaction ID</th>
+            <th>Enzyme Family</th>
+            <th class="num">Verified</th>
+            <th class="num">Dual &gt; 0</th>
+            <th class="num">Strong (min ≥ 0.20)</th>
+            <th class="num">Max Step-1 NAF</th>
+            <th class="num">Max Step-2 NAF</th>
+            <th class="num">Max Dual-Min</th>
+            <th class="num">Med Step-2 Reach</th>
+            <th>Structural Interpretation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>rxn23366</code></td>
+            <td><strong>PylC</strong> (ε-NH₂ ATP-grasp)</td>
+            <td class="num">34</td>
+            <td class="num"><strong>23</strong></td>
+            <td class="num"><span class="badge b-high">6</span></td>
+            <td class="num">0.60</td>
+            <td class="num"><strong>0.72</strong></td>
+            <td class="num"><strong>0.44</strong></td>
+            <td class="num"><strong>93%</strong></td>
+            <td>Top structural family: high Step-1 glutarate activation &amp; 93% median cadaverine reachability.</td>
+          </tr>
+          <tr>
+            <td><code>rxn02096</code></td>
+            <td><strong>GMAS</strong> (EC 6.3.1.6)</td>
+            <td class="num">24</td>
+            <td class="num"><strong>12</strong></td>
+            <td class="num"><span class="badge b-high">4</span></td>
+            <td class="num">0.60</td>
+            <td class="num">0.52</td>
+            <td class="num"><strong>0.38</strong></td>
+            <td class="num">19%</td>
+            <td>Strongest GS-like family: tolerates unsubstituted glutarate in Step 1 &amp; cadaverine in Step 2.</td>
+          </tr>
+          <tr>
+            <td><code>rxn01403</code></td>
+            <td>GspS / Trypanothione</td>
+            <td class="num">111</td>
+            <td class="num">12</td>
+            <td class="num"><span class="badge b-med">1</span></td>
+            <td class="num">0.96</td>
+            <td class="num">0.22</td>
+            <td class="num">0.22</td>
+            <td class="num">0%</td>
+            <td>Oversized native pocket (rejected by <code>max_size_expansion=1.8</code>); only 1/111 passes Step 2.</td>
+          </tr>
+          <tr>
+            <td><code>rxn09897</code></td>
+            <td>Lal / BacD (RimK-like)</td>
+            <td class="num">11</td>
+            <td class="num">4</td>
+            <td class="num"><span class="badge b-low">0</span></td>
+            <td class="num">0.90</td>
+            <td class="num">0.08</td>
+            <td class="num">0.08</td>
+            <td class="num">8%</td>
+            <td>Activates acid (Step 1) but fails cadaverine attack (Step 2) — confirms low priority for RimK/Lal.</td>
+          </tr>
+          <tr>
+            <td><code>rxn47516</code></td>
+            <td>MfnD (EC 6.3.4.24)</td>
+            <td class="num">5</td>
+            <td class="num">4</td>
+            <td class="num"><span class="badge b-low">0</span></td>
+            <td class="num">0.44</td>
+            <td class="num">0.06</td>
+            <td class="num">0.06</td>
+            <td class="num">16%</td>
+            <td>Moderate Step-1 activation; weak Step-2 cadaverine geometry.</td>
+          </tr>
+          <tr>
+            <td><code>rxn05123</code></td>
+            <td>PuuA / GlnA3 (EC 6.3.1.11)</td>
+            <td class="num">4</td>
+            <td class="num">2</td>
+            <td class="num"><span class="badge b-low">0</span></td>
+            <td class="num">0.02</td>
+            <td class="num">0.64</td>
+            <td class="num">0.02</td>
+            <td class="num">53%</td>
+            <td>Strong Step-2 cadaverine binding (0.64) but Step-1 limited by missing α-NH₃⁺ (only 4/60 verified so far).</td>
+          </tr>
+          <tr>
+            <td><code>rxn21308</code> / <code>rxn21038</code> / <code>rxn21036</code></td>
+            <td>NIS Synthetases (PubC / AsbA / AsbB)</td>
+            <td class="num">9</td>
+            <td class="num">1</td>
+            <td class="num"><span class="badge b-low">0</span></td>
+            <td class="num">0.60</td>
+            <td class="num">0.06</td>
+            <td class="num">0.02</td>
+            <td class="num">0–9%</td>
+            <td>Small verified sample (9 enzymes); PubC shows Step-1 activation (0.60) but low Step-2 NAF.</td>
+          </tr>
+          <tr>
+            <td><code>rxn01463</code> / <code>rxn02221</code></td>
+            <td>CARNS1 / IaaL</td>
+            <td class="num">4</td>
+            <td class="num">0</td>
+            <td class="num"><span class="badge b-low">0</span></td>
+            <td class="num">0.00</td>
+            <td class="num">0.02</td>
+            <td class="num">0.00</td>
+            <td class="num">2–7%</td>
+            <td>No dual-stage catalytic geometry in verified subset (CARNS1: 2/20 verified).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4B. Top 100 Individual Modeled Enzymes (Ranked by Dual-Stage <code>min(Step1_NAF, Step2_NAF)</code>)</h3>
+    <div class="filters" style="align-items:center;">
+      <input id="top100-search" type="text" placeholder="Search UniProt, protein, gene, organism..." oninput="filterTop100()" style="padding:6px 12px;border:1px solid var(--border);border-radius:999px;font-size:0.84rem;min-width:260px;" />
+      <select id="top100-rxn" onchange="filterTop100()" style="padding:6px 12px;border:1px solid var(--border);border-radius:999px;font-size:0.84rem;background:#fff;">
+        <option value="all">All Reactions (100)</option>
+        <option value="rxn01403">rxn01403</option><option value="rxn01463">rxn01463</option><option value="rxn02096">rxn02096</option><option value="rxn05123">rxn05123</option><option value="rxn09897">rxn09897</option><option value="rxn21038">rxn21038</option><option value="rxn21308">rxn21308</option><option value="rxn23366">rxn23366</option><option value="rxn47516">rxn47516</option>
+      </select>
+      <label style="font-size:0.84rem;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer;">
+        <input id="top100-sp" type="checkbox" onchange="filterTop100()" /> Swiss-Prot only
+      </label>
+      <span id="top100-count" class="muted" style="margin-left:auto;">Showing 100 / 100</span>
+    </div>
+    <div class="table-wrap" style="max-height:620px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">
+      <table id="top100-table">
+        <thead style="position:sticky;top:0;z-index:1;">
+          <tr>
+            <th>Rank</th>
+            <th>UniProt</th>
+            <th>Rxn ID</th>
+            <th>Protein &amp; Organism</th>
+            <th class="num">Dual Min</th>
+            <th class="num">Step-1 NAF</th>
+            <th class="num">Step-1 Angle</th>
+            <th class="num">Step-2 NAF</th>
+            <th class="num">Step-2 Reach</th>
+            <th class="num">Viol.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-rxn="rxn23366" data-rev="no" data-search="a0a1g8kb20 rxn23366 pyrrolysine biosynthesis protein pylc desulfosporosinus hippei dsm 8344  trembl"><td><strong>1</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1G8KB20" target="_blank"><code>A0A1G8KB20</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Desulfosporosinus hippei DSM 8344</em></span></td><td class="num"><span class="badge b-high">0.44</span></td><td class="num"><strong>0.44</strong></td><td class="num">154.9°</td><td class="num"><strong>0.62</strong></td><td class="num">96%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0abq4rst4 rxn02096 glutamate--methylamine ligase methylobacterium iners  trembl"><td><strong>2</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABQ4RST4" target="_blank"><code>A0ABQ4RST4</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Methylobacterium iners</em></span></td><td class="num"><span class="badge b-high">0.38</span></td><td class="num"><strong>0.38</strong></td><td class="num">149.1°</td><td class="num"><strong>0.52</strong></td><td class="num">70%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0aa35rez3 rxn02096 glutamate--methylamine ligase geodia barretti  trembl"><td><strong>3</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0AA35REZ3" target="_blank"><code>A0AA35REZ3</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Geodia barretti</em></span></td><td class="num"><span class="badge b-high">0.34</span></td><td class="num"><strong>0.40</strong></td><td class="num">150.8°</td><td class="num"><strong>0.34</strong></td><td class="num">74%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="j7iwt0 rxn23366 pyrrolysine biosynthesis protein pylc desulfosporosinus meridiei (strain atcc baa-275 / dsm 13257 / kctc 12902 / ncimb 13706 / s10) desmer_1593 trembl"><td><strong>4</strong></td><td><a href="https://www.uniprot.org/uniprotkb/J7IWT0" target="_blank"><code>J7IWT0</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC (<code>Desmer_1593</code>)<br><span class="muted"><em>Desulfosporosinus meridiei (strain ATCC BAA-275 / DSM 13257 </em></span></td><td class="num"><span class="badge b-high">0.26</span></td><td class="num"><strong>0.26</strong></td><td class="num">149.7°</td><td class="num"><strong>0.66</strong></td><td class="num">86%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1m6gm48 rxn23366 pyrrolysine biosynthesis protein pylc desulfosporosinus lacus dsm 15449  trembl"><td><strong>5</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1M6GM48" target="_blank"><code>A0A1M6GM48</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Desulfosporosinus lacus DSM 15449</em></span></td><td class="num"><span class="badge b-high">0.26</span></td><td class="num"><strong>0.26</strong></td><td class="num">140.7°</td><td class="num"><strong>0.52</strong></td><td class="num">100%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0abx2rbe4 rxn23366 pyrrolysine biosynthesis protein pylc carboxydothermus ferrireducens dsm 11255  trembl"><td><strong>6</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABX2RBE4" target="_blank"><code>A0ABX2RBE4</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Carboxydothermus ferrireducens DSM 11255</em></span></td><td class="num"><span class="badge b-high">0.26</span></td><td class="num"><strong>0.46</strong></td><td class="num">142.8°</td><td class="num"><strong>0.26</strong></td><td class="num">84%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0a4p7p1h9 rxn02096 glutamate--methylamine ligase hydrogenovibrio crunogenus  trembl"><td><strong>7</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A4P7P1H9" target="_blank"><code>A0A4P7P1H9</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Hydrogenovibrio crunogenus</em></span></td><td class="num"><span class="badge b-high">0.26</span></td><td class="num"><strong>0.46</strong></td><td class="num">151.8°</td><td class="num"><strong>0.26</strong></td><td class="num">28%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0aav4zb04 rxn02096 glutamate--methylamine ligase methylobacterium bullatum  trembl"><td><strong>8</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0AAV4ZB04" target="_blank"><code>A0AAV4ZB04</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Methylobacterium bullatum</em></span></td><td class="num"><span class="badge b-high">0.26</span></td><td class="num"><strong>0.28</strong></td><td class="num">145.6°</td><td class="num"><strong>0.26</strong></td><td class="num">46%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="g7wic6 rxn23366 pyrrolysine biosynthesis protein pylc desulfosporosinus orientis (strain atcc 19365 / dsm 765 / ncimb 8382 / vkm b-1628 / singapore i) desor_3053 trembl"><td><strong>9</strong></td><td><a href="https://www.uniprot.org/uniprotkb/G7WIC6" target="_blank"><code>G7WIC6</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC (<code>Desor_3053</code>)<br><span class="muted"><em>Desulfosporosinus orientis (strain ATCC 19365 / DSM 765 / NC</em></span></td><td class="num"><span class="badge b-high">0.22</span></td><td class="num"><strong>0.22</strong></td><td class="num">147.6°</td><td class="num"><strong>0.72</strong></td><td class="num">96%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="b4euc1 rxn01403 bifunctional glutathionylspermidine synthetase/amidase [includes: glutathionylspermidine synthase and glutathionylspermidine amidase proteus mirabilis (strain hi4320) gsp;pmi0183 trembl"><td><strong>10</strong></td><td><a href="https://www.uniprot.org/uniprotkb/B4EUC1" target="_blank"><code>B4EUC1</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase [includes: glut (<code>gsp</code>)<br><span class="muted"><em>Proteus mirabilis (strain HI4320)</em></span></td><td class="num"><span class="badge b-high">0.22</span></td><td class="num"><strong>0.30</strong></td><td class="num">150.0°</td><td class="num"><strong>0.22</strong></td><td class="num">32%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="h5y4u2 rxn23366 pyrrolysine biosynthesis protein pylc desulfosporosinus youngiae dsm 17734  trembl"><td><strong>11</strong></td><td><a href="https://www.uniprot.org/uniprotkb/H5Y4U2" target="_blank"><code>H5Y4U2</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Desulfosporosinus youngiae DSM 17734</em></span></td><td class="num"><span class="badge b-high">0.20</span></td><td class="num"><strong>0.20</strong></td><td class="num">145.6°</td><td class="num"><strong>0.52</strong></td><td class="num">100%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="g7weu0 rxn23366 pyrrolysine biosynthesis protein pylc desulfosporosinus orientis (strain atcc 19365 / dsm 765 / ncimb 8382 / vkm b-1628 / singapore i) desor_1624 trembl"><td><strong>12</strong></td><td><a href="https://www.uniprot.org/uniprotkb/G7WEU0" target="_blank"><code>G7WEU0</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC (<code>Desor_1624</code>)<br><span class="muted"><em>Desulfosporosinus orientis (strain ATCC 19365 / DSM 765 / NC</em></span></td><td class="num"><span class="badge b-med">0.14</span></td><td class="num">0.14</td><td class="num">140.2°</td><td class="num"><strong>0.70</strong></td><td class="num">72%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1m6gnj0 rxn23366 pyrrolysine biosynthesis protein pylc desulfosporosinus lacus dsm 15449  trembl"><td><strong>13</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1M6GNJ0" target="_blank"><code>A0A1M6GNJ0</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Desulfosporosinus lacus DSM 15449</em></span></td><td class="num"><span class="badge b-med">0.14</span></td><td class="num"><strong>0.60</strong></td><td class="num">156.7°</td><td class="num">0.14</td><td class="num">70%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0abq4ta50 rxn02096 glutamate--methylamine ligase methylobacterium organophilum  trembl"><td><strong>14</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABQ4TA50" target="_blank"><code>A0ABQ4TA50</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Methylobacterium organophilum</em></span></td><td class="num"><span class="badge b-med">0.14</span></td><td class="num"><strong>0.44</strong></td><td class="num">151.9°</td><td class="num">0.14</td><td class="num">26%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0abp9un57 rxn02096 glutamate--methylamine ligase haloferula sargassicola  trembl"><td><strong>15</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABP9UN57" target="_blank"><code>A0ABP9UN57</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Haloferula sargassicola</em></span></td><td class="num"><span class="badge b-med">0.14</span></td><td class="num"><strong>0.38</strong></td><td class="num">149.2°</td><td class="num">0.14</td><td class="num">28%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0aa35t2z8 rxn02096 glutamate--methylamine ligase geodia barretti  trembl"><td><strong>16</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0AA35T2Z8" target="_blank"><code>A0AA35T2Z8</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Geodia barretti</em></span></td><td class="num"><span class="badge b-med">0.12</span></td><td class="num">0.12</td><td class="num">139.1°</td><td class="num">0.18</td><td class="num">26%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a484f4p6 rxn23366 pyrrolysine biosynthesis protein pylc methanimicrococcus blatticola  trembl"><td><strong>17</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A484F4P6" target="_blank"><code>A0A484F4P6</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Methanimicrococcus blatticola</em></span></td><td class="num"><span class="badge b-med">0.10</span></td><td class="num">0.10</td><td class="num">128.7°</td><td class="num">0.18</td><td class="num">24%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="i3dfe7 rxn01403 bifunctional glutathionylspermidine synthetase/amidase pasteurella bettyae ccug 2042 gsp trembl"><td><strong>18</strong></td><td><a href="https://www.uniprot.org/uniprotkb/I3DFE7" target="_blank"><code>I3DFE7</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gsp</code>)<br><span class="muted"><em>Pasteurella bettyae CCUG 2042</em></span></td><td class="num"><span class="badge b-med">0.10</span></td><td class="num"><strong>0.52</strong></td><td class="num">154.0°</td><td class="num">0.10</td><td class="num">30%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0a3g8jng3 rxn02096 glutamate--methylamine ligase gordonia insulae  trembl"><td><strong>19</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A3G8JNG3" target="_blank"><code>A0A3G8JNG3</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Gordonia insulae</em></span></td><td class="num"><span class="badge b-med">0.10</span></td><td class="num">0.10</td><td class="num">140.7°</td><td class="num">0.10</td><td class="num">24%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="r4kj16 rxn23366 pyrrolysine biosynthesis protein pylc desulfoscipio gibsoniae dsm 7213  trembl"><td><strong>20</strong></td><td><a href="https://www.uniprot.org/uniprotkb/R4KJ16" target="_blank"><code>R4KJ16</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Desulfoscipio gibsoniae DSM 7213</em></span></td><td class="num"><span class="badge b-med">0.08</span></td><td class="num">0.08</td><td class="num">149.5°</td><td class="num">0.14</td><td class="num">54%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0abu6l4e0 rxn01403 bifunctional glutathionylspermidine synthetase/amidase photobacterium toruni gss trembl"><td><strong>21</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABU6L4E0" target="_blank"><code>A0ABU6L4E0</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Photobacterium toruni</em></span></td><td class="num"><span class="badge b-med">0.08</span></td><td class="num"><strong>0.52</strong></td><td class="num">150.5°</td><td class="num">0.08</td><td class="num">10%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0a399fa44 rxn02096 glutamate--methylamine ligase meiothermus granaticius nbrc 107808  trembl"><td><strong>22</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A399FA44" target="_blank"><code>A0A399FA44</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Meiothermus granaticius NBRC 107808</em></span></td><td class="num"><span class="badge b-med">0.08</span></td><td class="num"><strong>0.44</strong></td><td class="num">159.7°</td><td class="num">0.08</td><td class="num">38%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0abn0eug3 rxn01403 bifunctional glutathionylspermidine synthetase/amidase haemophilus parainfluenzae hk2019 gsp trembl"><td><strong>23</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABN0EUG3" target="_blank"><code>A0ABN0EUG3</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gsp</code>)<br><span class="muted"><em>Haemophilus parainfluenzae HK2019</em></span></td><td class="num"><span class="badge b-med">0.08</span></td><td class="num"><strong>0.42</strong></td><td class="num">151.6°</td><td class="num">0.08</td><td class="num">18%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a285fyl0 rxn23366 pyrrolysine biosynthesis protein pylc methanohalophilus euhalobius  trembl"><td><strong>24</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A285FYL0" target="_blank"><code>A0A285FYL0</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Methanohalophilus euhalobius</em></span></td><td class="num"><span class="badge b-med">0.08</span></td><td class="num"><strong>0.40</strong></td><td class="num">166.5°</td><td class="num">0.08</td><td class="num">52%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn09897" data-rev="no" data-search="a0a1h3g5v3 rxn09897 l-amino acid ligase evansella caseinilytica  trembl"><td><strong>25</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1H3G5V3" target="_blank"><code>A0A1H3G5V3</code></a></td><td><code>rxn09897</code></td><td>L-amino acid ligase<br><span class="muted"><em>Evansella caseinilytica</em></span></td><td class="num"><span class="badge b-med">0.08</span></td><td class="num"><strong>0.30</strong></td><td class="num">146.2°</td><td class="num">0.08</td><td class="num">64%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1m6ihp5 rxn23366 pyrrolysine biosynthesis protein pylc parasporobacterium paucivorans dsm 15970  trembl"><td><strong>26</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1M6IHP5" target="_blank"><code>A0A1M6IHP5</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Parasporobacterium paucivorans DSM 15970</em></span></td><td class="num"><span class="badge b-med">0.06</span></td><td class="num">0.06</td><td class="num">125.0°</td><td class="num"><strong>0.30</strong></td><td class="num">92%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="h5y372 rxn23366 pyrrolysine biosynthesis protein pylc desulfosporosinus youngiae dsm 17734  trembl"><td><strong>27</strong></td><td><a href="https://www.uniprot.org/uniprotkb/H5Y372" target="_blank"><code>H5Y372</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Desulfosporosinus youngiae DSM 17734</em></span></td><td class="num"><span class="badge b-med">0.06</span></td><td class="num">0.06</td><td class="num">142.1°</td><td class="num"><strong>0.22</strong></td><td class="num">96%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1m6f4j6 rxn23366 pyrrolysine biosynthesis protein pylc dethiosulfatibacter aminovorans dsm 17477  trembl"><td><strong>28</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1M6F4J6" target="_blank"><code>A0A1M6F4J6</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Dethiosulfatibacter aminovorans DSM 17477</em></span></td><td class="num"><span class="badge b-med">0.06</span></td><td class="num">0.06</td><td class="num">99.2°</td><td class="num">0.08</td><td class="num">94%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn47516" data-rev="no" data-search="a0a8d6q175 rxn47516 tyramine--l-glutamate ligase methanocaldococcus lauensis mfnd trembl"><td><strong>29</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A8D6Q175" target="_blank"><code>A0A8D6Q175</code></a></td><td><code>rxn47516</code></td><td>Tyramine--L-glutamate ligase (<code>mfnD</code>)<br><span class="muted"><em>Methanocaldococcus lauensis</em></span></td><td class="num"><span class="badge b-med">0.06</span></td><td class="num"><strong>0.44</strong></td><td class="num">147.9°</td><td class="num">0.06</td><td class="num">66%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1g8jt51 rxn23366 pyrrolysine biosynthesis protein pylc desulfosporosinus hippei dsm 8344  trembl"><td><strong>30</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1G8JT51" target="_blank"><code>A0A1G8JT51</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Desulfosporosinus hippei DSM 8344</em></span></td><td class="num"><span class="badge b-med">0.06</span></td><td class="num"><strong>0.26</strong></td><td class="num">126.6°</td><td class="num">0.06</td><td class="num">92%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a917gpz2 rxn01403 bifunctional glutathionylspermidine amidase/glutathionylspermidine synthase pseudohongiella nitratireducens  trembl"><td><strong>31</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A917GPZ2" target="_blank"><code>A0A917GPZ2</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine amidase/glutathionylspermidine syn<br><span class="muted"><em>Pseudohongiella nitratireducens</em></span></td><td class="num"><span class="badge b-med">0.06</span></td><td class="num"><strong>0.24</strong></td><td class="num">141.5°</td><td class="num">0.06</td><td class="num">18%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn47516" data-rev="no" data-search="a0a401hrg4 rxn47516 tyramine---l-glutamate ligase methanofervidicoccus abyssi  trembl"><td><strong>32</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A401HRG4" target="_blank"><code>A0A401HRG4</code></a></td><td><code>rxn47516</code></td><td>Tyramine---L-glutamate ligase<br><span class="muted"><em>Methanofervidicoccus abyssi</em></span></td><td class="num"><span class="badge b-med">0.06</span></td><td class="num">0.18</td><td class="num">147.2°</td><td class="num">0.06</td><td class="num">32%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1l9c5h7 rxn23366 pyrrolysine biosynthesis protein pylc methanohalophilus portucalensis fdf-1  trembl"><td><strong>33</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1L9C5H7" target="_blank"><code>A0A1L9C5H7</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Methanohalophilus portucalensis FDF-1</em></span></td><td class="num"><span class="badge b-med">0.06</span></td><td class="num">0.12</td><td class="num">163.5°</td><td class="num">0.06</td><td class="num">80%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0a2i2kvi9 rxn02096 glutamate--methylamine ligase frankia canadensis  trembl"><td><strong>34</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A2I2KVI9" target="_blank"><code>A0A2I2KVI9</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Frankia canadensis</em></span></td><td class="num"><span class="badge b-med">0.04</span></td><td class="num">0.04</td><td class="num">145.0°</td><td class="num"><strong>0.24</strong></td><td class="num">60%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn09897" data-rev="no" data-search="a0abr6axk0 rxn09897 l-amino acid ligase bacillus aerius  trembl"><td><strong>35</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABR6AXK0" target="_blank"><code>A0ABR6AXK0</code></a></td><td><code>rxn09897</code></td><td>L-amino acid ligase<br><span class="muted"><em>Bacillus aerius</em></span></td><td class="num"><span class="badge b-med">0.04</span></td><td class="num"><strong>0.58</strong></td><td class="num">151.6°</td><td class="num">0.04</td><td class="num">6%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn47516" data-rev="yes" data-search="c7p8v7 rxn47516 tyramine--l-glutamate ligase methanocaldococcus fervens (strain dsm 4213 / jcm 15782 / ag86) mfnd;mefer_1180 swiss-prot"><td><strong>36</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/C7P8V7" target="_blank"><code>C7P8V7</code></a></td><td><code>rxn47516</code></td><td>Tyramine--L-glutamate ligase (<code>mfnD</code>)<br><span class="muted"><em>Methanocaldococcus fervens (strain DSM 4213 / JCM 15782 / AG</em></span></td><td class="num"><span class="badge b-med">0.04</span></td><td class="num"><strong>0.36</strong></td><td class="num">149.1°</td><td class="num">0.04</td><td class="num">4%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1i4t458 rxn23366 pyrrolysine biosynthesis protein pylc methanolobus profundi  trembl"><td><strong>37</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1I4T458" target="_blank"><code>A0A1I4T458</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Methanolobus profundi</em></span></td><td class="num"><span class="badge b-med">0.04</span></td><td class="num">0.18</td><td class="num">160.2°</td><td class="num">0.04</td><td class="num">100%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0aa90tyf7 rxn23366 pyrrolysine biosynthesis protein pylc methanococcoides alaskense  trembl"><td><strong>38</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0AA90TYF7" target="_blank"><code>A0AA90TYF7</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Methanococcoides alaskense</em></span></td><td class="num"><span class="badge b-med">0.04</span></td><td class="num">0.18</td><td class="num">152.1°</td><td class="num">0.04</td><td class="num">88%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1h0ki09 rxn23366 pyrrolysine biosynthesis protein pylc desulforhopalus singaporensis  trembl"><td><strong>39</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1H0KI09" target="_blank"><code>A0A1H0KI09</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Desulforhopalus singaporensis</em></span></td><td class="num"><span class="badge b-med">0.04</span></td><td class="num">0.10</td><td class="num">149.6°</td><td class="num">0.04</td><td class="num">100%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a3r7lyc7 rxn01403 putative trypanothione synthetase trypanosoma rangeli  trembl"><td><strong>40</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A3R7LYC7" target="_blank"><code>A0A3R7LYC7</code></a></td><td><code>rxn01403</code></td><td>Putative trypanothione synthetase<br><span class="muted"><em>Trypanosoma rangeli</em></span></td><td class="num"><span class="badge b-med">0.04</span></td><td class="num">0.04</td><td class="num">123.4°</td><td class="num">0.04</td><td class="num">32%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0abn8a4y7 rxn02096 glutamate--methylamine ligase bacillus rhizoplanae  trembl"><td><strong>41</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABN8A4Y7" target="_blank"><code>A0ABN8A4Y7</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Bacillus rhizoplanae</em></span></td><td class="num"><span class="badge b-med">0.04</span></td><td class="num">0.04</td><td class="num">150.7°</td><td class="num">0.04</td><td class="num">10%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0act1y6p5 rxn05123 gamma-glutamylputrescine synthetase haloplanus salinarum glna2 trembl"><td><strong>42</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ACT1Y6P5" target="_blank"><code>A0ACT1Y6P5</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase (<code>glnA2</code>)<br><span class="muted"><em>Haloplanus salinarum</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num">0.02</td><td class="num">158.7°</td><td class="num"><strong>0.64</strong></td><td class="num">86%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1g9hbg0 rxn23366 pyrrolysine biosynthesis protein pylc halarsenatibacter silvermanii  trembl"><td><strong>43</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1G9HBG0" target="_blank"><code>A0A1G9HBG0</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Halarsenatibacter silvermanii</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num">0.02</td><td class="num">116.1°</td><td class="num"><strong>0.32</strong></td><td class="num">96%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0act1q8w9 rxn05123 gamma-glutamylputrescine synthetase puua pseudochrobactrum mosebachae puua trembl"><td><strong>44</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ACT1Q8W9" target="_blank"><code>A0ACT1Q8W9</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA</code>)<br><span class="muted"><em>Pseudochrobactrum mosebachae</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num">0.02</td><td class="num">151.9°</td><td class="num"><strong>0.20</strong></td><td class="num">26%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn09897" data-rev="no" data-search="a0abs4jew8 rxn09897 l-amino acid ligase paenibacillus shirakamiensis  trembl"><td><strong>45</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABS4JEW8" target="_blank"><code>A0ABS4JEW8</code></a></td><td><code>rxn09897</code></td><td>L-amino acid ligase<br><span class="muted"><em>Paenibacillus shirakamiensis</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num">0.02</td><td class="num">148.7°</td><td class="num">0.06</td><td class="num">54%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a085jcs5 rxn01403 bifunctional glutathionylspermidine synthetase/amidase tatumella ptyseos atcc 33301 gsp trembl"><td><strong>46</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A085JCS5" target="_blank"><code>A0A085JCS5</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gsp</code>)<br><span class="muted"><em>Tatumella ptyseos ATCC 33301</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num"><strong>0.60</strong></td><td class="num">153.1°</td><td class="num">0.02</td><td class="num">2%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0abz0n5t9 rxn01403 bifunctional glutathionylspermidine synthetase/amidase providencia zhijiangensis gss trembl"><td><strong>47</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABZ0N5T9" target="_blank"><code>A0ABZ0N5T9</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Providencia zhijiangensis</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num"><strong>0.54</strong></td><td class="num">152.3°</td><td class="num">0.02</td><td class="num">2%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="x2gui2 rxn01403 bifunctional glutathionylspermidine amidase/glutathionylspermidine synthase gilliamella apicola  trembl"><td><strong>48</strong></td><td><a href="https://www.uniprot.org/uniprotkb/X2GUI2" target="_blank"><code>X2GUI2</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine amidase/glutathionylspermidine syn<br><span class="muted"><em>Gilliamella apicola</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num"><strong>0.52</strong></td><td class="num">153.5°</td><td class="num">0.02</td><td class="num">24%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0a9e7c391 rxn02096 glutamate--methylamine ligase capillimicrobium parvum  trembl"><td><strong>49</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A9E7C391" target="_blank"><code>A0A9E7C391</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Capillimicrobium parvum</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num"><strong>0.52</strong></td><td class="num">152.5°</td><td class="num">0.02</td><td class="num">12%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn21308" data-rev="yes" data-search="q0hwi9 rxn21308 putrebactin synthase shewanella sp. (strain mr-7) pubc;shewmr7_1518 swiss-prot"><td><strong>50</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q0HWI9" target="_blank"><code>Q0HWI9</code></a></td><td><code>rxn21308</code></td><td>Putrebactin synthase (<code>pubC</code>)<br><span class="muted"><em>Shewanella sp. (strain MR-7)</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num"><strong>0.46</strong></td><td class="num">154.9°</td><td class="num">0.02</td><td class="num">12%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1w1yhn3 rxn23366 pyrrolysine biosynthesis protein pylc sporomusa malonica  trembl"><td><strong>51</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1W1YHN3" target="_blank"><code>A0A1W1YHN3</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Sporomusa malonica</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num"><strong>0.38</strong></td><td class="num">148.7°</td><td class="num">0.02</td><td class="num">98%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="k8wdt5 rxn01403 bifunctional glutathionylspermidine amidase/glutathionylspermidine synthetase providencia sneebia dsm 19967  trembl"><td><strong>52</strong></td><td><a href="https://www.uniprot.org/uniprotkb/K8WDT5" target="_blank"><code>K8WDT5</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine amidase/glutathionylspermidine syn<br><span class="muted"><em>Providencia sneebia DSM 19967</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num"><strong>0.28</strong></td><td class="num">149.9°</td><td class="num">0.02</td><td class="num">4%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn47516" data-rev="yes" data-search="q58225 rxn47516 tyramine--l-glutamate ligase methanocaldococcus jannaschii (strain atcc 43067 / dsm 2661 / jal-1 / jcm 10045 / nbrc 100440) mfnd;mj0815 swiss-prot"><td><strong>53</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q58225" target="_blank"><code>Q58225</code></a></td><td><code>rxn47516</code></td><td>Tyramine--L-glutamate ligase (<code>mfnD</code>)<br><span class="muted"><em>Methanocaldococcus jannaschii (strain ATCC 43067 / DSM 2661 </em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num"><strong>0.28</strong></td><td class="num">123.3°</td><td class="num">0.02</td><td class="num">4%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn09897" data-rev="no" data-search="a0a0d7cje4 rxn09897 l-amino acid ligase streptomyces natalensis atcc 27448  trembl"><td><strong>54</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A0D7CJE4" target="_blank"><code>A0A0D7CJE4</code></a></td><td><code>rxn09897</code></td><td>L-amino acid ligase<br><span class="muted"><em>Streptomyces natalensis ATCC 27448</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num"><strong>0.20</strong></td><td class="num">166.4°</td><td class="num">0.02</td><td class="num">44%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="l0kw95 rxn23366 pyrrolysine biosynthesis protein pylc methanomethylovorans hollandica (strain dsm 15978 / nbrc 107637 / dms1) metho_0020 trembl"><td><strong>55</strong></td><td><a href="https://www.uniprot.org/uniprotkb/L0KW95" target="_blank"><code>L0KW95</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC (<code>Metho_0020</code>)<br><span class="muted"><em>Methanomethylovorans hollandica (strain DSM 15978 / NBRC 107</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num">0.16</td><td class="num">152.8°</td><td class="num">0.02</td><td class="num">96%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a366i0h2 rxn23366 pyrrolysine biosynthesis protein pylc alkalibaculum bacchi  trembl"><td><strong>56</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A366I0H2" target="_blank"><code>A0A366I0H2</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Alkalibaculum bacchi</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num">0.16</td><td class="num">159.8°</td><td class="num">0.02</td><td class="num">24%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a2n4uts0 rxn01403 bifunctional glutathionylspermidine synthetase/amidase photobacterium carnosum  trembl"><td><strong>57</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A2N4UTS0" target="_blank"><code>A0A2N4UTS0</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Photobacterium carnosum</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num">0.16</td><td class="num">128.9°</td><td class="num">0.02</td><td class="num">2%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a1r2axq1 rxn01403 glutathionylspermidine synthase pre-atp-grasp-like domain-containing protein stentor coeruleus  trembl"><td><strong>58</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1R2AXQ1" target="_blank"><code>A0A1R2AXQ1</code></a></td><td><code>rxn01403</code></td><td>Glutathionylspermidine synthase pre-ATP-grasp-like domain-containing p<br><span class="muted"><em>Stentor coeruleus</em></span></td><td class="num"><span class="badge b-med">0.02</span></td><td class="num">0.10</td><td class="num">137.7°</td><td class="num">0.02</td><td class="num">26%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0act0fgg5 rxn05123 gamma-glutamylputrescine synthetase puua carnimonas bestiolae  trembl"><td><strong>59</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ACT0FGG5" target="_blank"><code>A0ACT0FGG5</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA<br><span class="muted"><em>Carnimonas bestiolae</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">137.5°</td><td class="num"><strong>0.22</strong></td><td class="num">52%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a061j7f7 rxn01403 trypanothione synthetase trypanosoma rangeli sc58  trembl"><td><strong>60</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A061J7F7" target="_blank"><code>A0A061J7F7</code></a></td><td><code>rxn01403</code></td><td>Trypanothione synthetase<br><span class="muted"><em>Trypanosoma rangeli SC58</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">93.9°</td><td class="num">0.10</td><td class="num">38%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn02096" data-rev="no" data-search="a0a2r8b6j8 rxn02096 glutamate--methylamine ligase albidovulum aquaemixtae  trembl"><td><strong>61</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A2R8B6J8" target="_blank"><code>A0A2R8B6J8</code></a></td><td><code>rxn02096</code></td><td>Glutamate--methylamine ligase<br><span class="muted"><em>Albidovulum aquaemixtae</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">157.1°</td><td class="num">0.10</td><td class="num">22%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0act0fkw1 rxn05123 gamma-glutamylputrescine synthetase puua carnimonas bestiolae  trembl"><td><strong>62</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ACT0FKW1" target="_blank"><code>A0ACT0FKW1</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA<br><span class="muted"><em>Carnimonas bestiolae</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">151.5°</td><td class="num">0.08</td><td class="num">54%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0acs9r652 rxn21038 petrobactin biosynthesis protein asba bacillus basilensis asba trembl"><td><strong>63</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ACS9R652" target="_blank"><code>A0ACS9R652</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA (<code>asbA</code>)<br><span class="muted"><em>Bacillus basilensis</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">106.9°</td><td class="num">0.06</td><td class="num">10%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1w2crp5 rxn23366 pyrrolysine biosynthesis protein pylc desulfocicer vacuolatum dsm 3385  trembl"><td><strong>64</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1W2CRP5" target="_blank"><code>A0A1W2CRP5</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Desulfocicer vacuolatum DSM 3385</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">90.5°</td><td class="num">0.04</td><td class="num">82%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0acs1cmv4 rxn21038 petrobactin biosynthesis protein asba bacillus cereus rock3-44  trembl"><td><strong>65</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ACS1CMV4" target="_blank"><code>A0ACS1CMV4</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Bacillus cereus Rock3-44</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">119.0°</td><td class="num">0.04</td><td class="num">6%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a0n1j595 rxn01403 putative trypanothione synthetase leptomonas pyrrhocoris  trembl"><td><strong>66</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A0N1J595" target="_blank"><code>A0A0N1J595</code></a></td><td><code>rxn01403</code></td><td>Putative Trypanothione synthetase<br><span class="muted"><em>Leptomonas pyrrhocoris</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">103.3°</td><td class="num">0.02</td><td class="num">44%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn23366" data-rev="no" data-search="a0a1w2be80 rxn23366 pyrrolysine biosynthesis protein pylc sporomusa malonica  trembl"><td><strong>67</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1W2BE80" target="_blank"><code>A0A1W2BE80</code></a></td><td><code>rxn23366</code></td><td>Pyrrolysine biosynthesis protein PylC<br><span class="muted"><em>Sporomusa malonica</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">146.6°</td><td class="num">0.02</td><td class="num">20%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01463" data-rev="no" data-search="a0a210qm05 rxn01463 carnosine synthase 1 mizuhopecten yessoensis  trembl"><td><strong>68</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A210QM05" target="_blank"><code>A0A210QM05</code></a></td><td><code>rxn01463</code></td><td>Carnosine synthase 1<br><span class="muted"><em>Mizuhopecten yessoensis</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">102.3°</td><td class="num">0.02</td><td class="num">14%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a0n1eyc5 rxn01403 glutathionylspermidine synthase pseudoalteromonas porphyrae  trembl"><td><strong>69</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A0N1EYC5" target="_blank"><code>A0A0N1EYC5</code></a></td><td><code>rxn01403</code></td><td>Glutathionylspermidine synthase<br><span class="muted"><em>Pseudoalteromonas porphyrae</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num">0.00</td><td class="num">109.8°</td><td class="num">0.02</td><td class="num">4%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="b6xhn3 rxn01403 bifunctional glutathionylspermidine synthetase/amidase providencia alcalifaciens dsm 30120  trembl"><td><strong>70</strong></td><td><a href="https://www.uniprot.org/uniprotkb/B6XHN3" target="_blank"><code>B6XHN3</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Providencia alcalifaciens DSM 30120</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.96</strong></td><td class="num">162.9°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn09897" data-rev="yes" data-search="p39641 rxn09897 alanine--anticapsin ligase bacillus subtilis (strain 168) bacd;ywfe;bsu37710 swiss-prot"><td><strong>71</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/P39641" target="_blank"><code>P39641</code></a></td><td><code>rxn09897</code></td><td>Alanine--anticapsin ligase (<code>bacD</code>)<br><span class="muted"><em>Bacillus subtilis (strain 168)</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.90</strong></td><td class="num">161.1°</td><td class="num">0.00</td><td class="num">2%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a370r288 rxn01403 bifunctional glutathionylspermidine synthetase/amidase enterobacillus tribolii  trembl"><td><strong>72</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A370R288" target="_blank"><code>A0A370R288</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Enterobacillus tribolii</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.86</strong></td><td class="num">159.1°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a0n0z8p6 rxn01403 bifunctional glutathionylspermidine synthetase/amidase moellerella wisconsensis atcc 35017  trembl"><td><strong>73</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A0N0Z8P6" target="_blank"><code>A0A0N0Z8P6</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Moellerella wisconsensis ATCC 35017</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.82</strong></td><td class="num">160.2°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="j7u4u7 rxn01403 bifunctional glutathionylspermidine synthetase/amidase morganella morganii subsp. morganii kt  trembl"><td><strong>74</strong></td><td><a href="https://www.uniprot.org/uniprotkb/J7U4U7" target="_blank"><code>J7U4U7</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Morganella morganii subsp. morganii KT</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.82</strong></td><td class="num">160.2°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn09897" data-rev="yes" data-search="q8kwt3 rxn09897 alanine--anticapsin ligase bacillus subtilis bacd swiss-prot"><td><strong>75</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q8KWT3" target="_blank"><code>Q8KWT3</code></a></td><td><code>rxn09897</code></td><td>Alanine--anticapsin ligase (<code>bacD</code>)<br><span class="muted"><em>Bacillus subtilis</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.80</strong></td><td class="num">155.0°</td><td class="num">0.00</td><td class="num">8%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a0h2vcd6 rxn01403 bifunctional glutathionylspermidine synthetase/amidase escherichia coli o6:h1 (strain cft073 / atcc 700928 / upec) gsp;c3725 trembl"><td><strong>76</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A0H2VCD6" target="_blank"><code>A0A0H2VCD6</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gsp</code>)<br><span class="muted"><em>Escherichia coli O6:H1 (strain CFT073 / ATCC 700928 / UPEC)</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.80</strong></td><td class="num">158.1°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a2p5gnd2 rxn01403 bifunctional glutathionylspermidine synthetase/amidase superficieibacter electus  trembl"><td><strong>77</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A2P5GND2" target="_blank"><code>A0A2P5GND2</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Superficieibacter electus</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.80</strong></td><td class="num">158.8°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a2x4uy08 rxn01403 bifunctional glutathionylspermidine synthetase/amidase leminorella richardii gsp_2 trembl"><td><strong>78</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A2X4UY08" target="_blank"><code>A0A2X4UY08</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gsp_2</code>)<br><span class="muted"><em>Leminorella richardii</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.80</strong></td><td class="num">163.2°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a6l6ije1 rxn01403 bifunctional glutathionylspermidine synthetase/amidase intestinirhabdus alba  trembl"><td><strong>79</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A6L6IJE1" target="_blank"><code>A0A6L6IJE1</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Intestinirhabdus alba</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.80</strong></td><td class="num">158.6°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="k8wzw2 rxn01403 bifunctional glutathionylspermidine synthetase/amidase providencia burhodogranariea dsm 19968  trembl"><td><strong>80</strong></td><td><a href="https://www.uniprot.org/uniprotkb/K8WZW2" target="_blank"><code>K8WZW2</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Providencia burhodogranariea DSM 19968</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.80</strong></td><td class="num">159.7°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a9j9kzq5 rxn01403 bifunctional glutathionylspermidine synthetase/amidase enterobacter sp. (strain 638) ent638_3393 trembl"><td><strong>81</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A9J9KZQ5" target="_blank"><code>A0A9J9KZQ5</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>Ent638_3393</code>)<br><span class="muted"><em>Enterobacter sp. (strain 638)</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.78</strong></td><td class="num">157.4°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0aav5n3n6 rxn01403 bifunctional glutathionylspermidine synthetase/amidase leminorella grimontii  trembl"><td><strong>82</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0AAV5N3N6" target="_blank"><code>A0AAV5N3N6</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Leminorella grimontii</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.78</strong></td><td class="num">155.1°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0abx8jz25 rxn01403 bifunctional glutathionylspermidine synthetase/amidase leclercia pneumoniae gss trembl"><td><strong>83</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABX8JZ25" target="_blank"><code>A0ABX8JZ25</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Leclercia pneumoniae</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.78</strong></td><td class="num">159.1°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="yes" data-search="p0aes0 rxn01403 bifunctional glutathionylspermidine synthetase/amidase escherichia coli (strain k12) gss;gsp;b2988;jw2956 swiss-prot"><td><strong>84</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/P0AES0" target="_blank"><code>P0AES0</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Escherichia coli (strain K12)</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.76</strong></td><td class="num">157.1°</td><td class="num">0.00</td><td class="num">2%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a4p6wrs7 rxn01403 bifunctional glutathionylspermidine synthetase/amidase citrobacter arsenatis  trembl"><td><strong>85</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A4P6WRS7" target="_blank"><code>A0A4P6WRS7</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Citrobacter arsenatis</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.76</strong></td><td class="num">159.7°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0abs6dkq1 rxn01403 bifunctional glutathionylspermidine synthetase/amidase cedecea davisae gss trembl"><td><strong>86</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABS6DKQ1" target="_blank"><code>A0ABS6DKQ1</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Cedecea davisae</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.76</strong></td><td class="num">155.2°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0abu6ju07 rxn01403 bifunctional glutathionylspermidine synthetase/amidase brenneria populi gss trembl"><td><strong>87</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABU6JU07" target="_blank"><code>A0ABU6JU07</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Brenneria populi</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.76</strong></td><td class="num">159.3°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a0g4jqi7 rxn01403 bifunctional glutathionylspermidine synthetase/amidase brenneria goodwinii  trembl"><td><strong>88</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A0G4JQI7" target="_blank"><code>A0A0G4JQI7</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Brenneria goodwinii</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.74</strong></td><td class="num">156.8°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a5r9ldk4 rxn01403 bifunctional glutathionylspermidine synthetase/amidase klebsiella indica  trembl"><td><strong>89</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A5R9LDK4" target="_blank"><code>A0A5R9LDK4</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Klebsiella indica</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.74</strong></td><td class="num">152.8°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="e3g3f4 rxn01403 bifunctional glutathionylspermidine synthetase/amidase enterobacter lignolyticus (strain scf1) entcl_0756 trembl"><td><strong>90</strong></td><td><a href="https://www.uniprot.org/uniprotkb/E3G3F4" target="_blank"><code>E3G3F4</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>Entcl_0756</code>)<br><span class="muted"><em>Enterobacter lignolyticus (strain SCF1)</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.74</strong></td><td class="num">156.5°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a084zp18 rxn01403 bifunctional glutathionylspermidine synthetase/amidase trabulsiella guamensis atcc 49490 gsp trembl"><td><strong>91</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A084ZP18" target="_blank"><code>A0A084ZP18</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gsp</code>)<br><span class="muted"><em>Trabulsiella guamensis ATCC 49490</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.72</strong></td><td class="num">156.9°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a089q039 rxn01403 bifunctional glutathionylspermidine synthetase/amidase cedecea neteri  trembl"><td><strong>92</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A089Q039" target="_blank"><code>A0A089Q039</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Cedecea neteri</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.72</strong></td><td class="num">159.4°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0a248k6r0 rxn01403 bifunctional glutathionylspermidine synthetase/amidase salmonella bongori serovar 66:z41:- str. sa19983605  trembl"><td><strong>93</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A248K6R0" target="_blank"><code>A0A248K6R0</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Salmonella bongori serovar 66:z41:- str. SA19983605</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.72</strong></td><td class="num">157.4°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0abv4a3u3 rxn01403 bifunctional glutathionylspermidine synthetase/amidase pseudenterobacter timonensis gss trembl"><td><strong>94</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABV4A3U3" target="_blank"><code>A0ABV4A3U3</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Pseudenterobacter timonensis</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.72</strong></td><td class="num">153.1°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0aaj2s1q7 rxn01403 bifunctional glutathionylspermidine synthetase/amidase scandinavium lactucae gss trembl"><td><strong>95</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0AAJ2S1Q7" target="_blank"><code>A0AAJ2S1Q7</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Scandinavium lactucae</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.70</strong></td><td class="num">155.5°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0abx9s0f6 rxn01403 bifunctional glutathionylspermidine synthetase/amidase yokenella regensburgei  trembl"><td><strong>96</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABX9S0F6" target="_blank"><code>A0ABX9S0F6</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase<br><span class="muted"><em>Yokenella regensburgei</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.66</strong></td><td class="num">150.8°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0aby8ghp0 rxn01403 bifunctional glutathionylspermidine synthetase/amidase edwardsiella ictaluri gss trembl"><td><strong>97</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABY8GHP0" target="_blank"><code>A0ABY8GHP0</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Edwardsiella ictaluri</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.66</strong></td><td class="num">152.5°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="d2tqw1 rxn01403 bifunctional glutathionylspermidine synthetase/amidase citrobacter rodentium (strain icc168) gsp;rod_35371 trembl"><td><strong>98</strong></td><td><a href="https://www.uniprot.org/uniprotkb/D2TQW1" target="_blank"><code>D2TQW1</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gsp</code>)<br><span class="muted"><em>Citrobacter rodentium (strain ICC168)</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.66</strong></td><td class="num">156.0°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0abs0zrv8 rxn01403 bifunctional glutathionylspermidine synthetase/amidase citrobacter sedlakii gss trembl"><td><strong>99</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABS0ZRV8" target="_blank"><code>A0ABS0ZRV8</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Citrobacter sedlakii</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.64</strong></td><td class="num">156.7°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+<tr data-rxn="rxn01403" data-rev="no" data-search="a0aaq0xqv1 rxn01403 bifunctional glutathionylspermidine synthetase/amidase enterobacter asburiae gss trembl"><td><strong>100</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0AAQ0XQV1" target="_blank"><code>A0AAQ0XQV1</code></a></td><td><code>rxn01403</code></td><td>Bifunctional glutathionylspermidine synthetase/amidase (<code>gss</code>)<br><span class="muted"><em>Enterobacter asburiae</em></span></td><td class="num"><span class="muted">0.00</span></td><td class="num"><strong>0.62</strong></td><td class="num">152.0°</td><td class="num">0.00</td><td class="num">0%</td><td class="num">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4C. Previously Modeled Reference Panel (13 Swiss-Prot Enzymes — incl. GlnA3, PuuA, GlnA2, AsbA, SbnE, SfnaD)</h3>
+    <p class="muted">
+      From <code>KEY_RESULTS/candidates/06_step1_activation_geometry_13.tsv</code> &amp; <code>05_step2_near_attack_124.tsv</code>
+      (previously modeled prior to Nov 26 and therefore skipped from re-folding in <code>lambda_fleet</code>).
+      Notice <strong>GlnA3 (<code>Q9KZC7</code>)</strong> has the tightest Step-1 activation distance (<strong>3.91 Å, 159.2°</strong>) among all 13 reference enzymes.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Reference Enzyme</th>
+            <th>UniProt</th>
+            <th>Rxn ID</th>
+            <th>Phos.</th>
+            <th class="num">Step-1 Dist</th>
+            <th class="num">Step-1 Angle</th>
+            <th class="num">Step-2 NAF</th>
+            <th class="num">Step-2 ≤3.5Å</th>
+            <th class="num">Step-2 Dist</th>
+            <th class="num">Bürgi–Dunitz</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>GlnA3</strong><br><span class="muted"><em>Streptomyces coelicolor (strain ATCC BAA-471 </em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q9KZC7" target="_blank"><code>Q9KZC7</code></a></td><td><code>rxn05123</code></td><td><code>PG</code></td><td class="num">3.91 Å</td><td class="num">159.2°</td><td class="num"><span class="badge b-high">0.56</span></td><td class="num">74%</td><td class="num">3.30 Å</td><td class="num">104.8°</td></tr>
+<tr><td><strong>PuuA</strong><br><span class="muted"><em>Escherichia coli (strain K12)</em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/P78061" target="_blank"><code>P78061</code></a></td><td><code>rxn05123</code></td><td><code>PG</code></td><td class="num">4.95 Å</td><td class="num">162.6°</td><td class="num"><span class="badge b-med">0.38</span></td><td class="num">44%</td><td class="num">3.54 Å</td><td class="num">101.4°</td></tr>
+<tr><td><strong>GlnA2 (Haloferax)</strong><br><span class="muted"><em>Haloferax mediterranei (strain ATCC 33500 / D</em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/I3R584" target="_blank"><code>I3R584</code></a></td><td><code>rxn05123</code></td><td><code>PG</code></td><td class="num">4.86 Å</td><td class="num">140.0°</td><td class="num"><span class="badge b-med">0.26</span></td><td class="num">44%</td><td class="num">3.77 Å</td><td class="num">101.2°</td></tr>
+<tr><td><strong>BacD (candidate)</strong><br><span class="muted"><em>Bacillus subtilis (strain 168)</em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/P39641" target="_blank"><code>P39641</code></a></td><td><code>rxn09897</code></td><td><code>PG</code></td><td class="num">3.68 Å</td><td class="num">162.2°</td><td class="num"><span class="muted">0.12</span></td><td class="num">14%</td><td class="num">4.92 Å</td><td class="num">102.1°</td></tr>
+<tr><td><strong>AsbA</strong><br><span class="muted"><em>Bacillus anthracis</em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/A0A0F7RJ52" target="_blank"><code>A0A0F7RJ52</code></a></td><td><code>rxn21038</code></td><td><code>PA</code></td><td class="num">4.51 Å</td><td class="num">102.9°</td><td class="num"><span class="muted">0.02</span></td><td class="num">2%</td><td class="num">4.84 Å</td><td class="num">86.9°</td></tr>
+<tr><td><strong>AsbB</strong><br><span class="muted"><em>Bacillus anthracis</em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q81RQ8" target="_blank"><code>Q81RQ8</code></a></td><td><code>rxn21036</code></td><td><code>PA</code></td><td class="num">4.03 Å</td><td class="num">149.3°</td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">6.30 Å</td><td class="num">109.5°</td></tr>
+<tr><td><strong>SbnE</strong><br><span class="muted"><em>Staphylococcus aureus (strain NCTC 8325 / PS </em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q2G1M9" target="_blank"><code>Q2G1M9</code></a></td><td><code>rxn47618</code></td><td><code>PA</code></td><td class="num">4.21 Å</td><td class="num">137.0°</td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.58 Å</td><td class="num">131.1°</td></tr>
+<tr><td><strong>DdaG</strong><br><span class="muted"><em>Enterobacter agglomerans</em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/E2JA32" target="_blank"><code>E2JA32</code></a></td><td><code>rxn46045</code></td><td><code>PA</code></td><td class="num">4.51 Å</td><td class="num">96.2°</td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.95 Å</td><td class="num">109.3°</td></tr>
+<tr><td><strong>SbnC</strong><br><span class="muted"><em>Staphylococcus aureus (strain NCTC 8325 / PS </em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q2G1N1" target="_blank"><code>Q2G1N1</code></a></td><td><code>rxn42395</code></td><td><code>PA</code></td><td class="num">4.67 Å</td><td class="num">136.1°</td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">5.69 Å</td><td class="num">84.1°</td></tr>
+<tr><td><strong>SbnF</strong><br><span class="muted"><em>Staphylococcus aureus (strain NCTC 8325 / PS </em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q2G1M8" target="_blank"><code>Q2G1M8</code></a></td><td><code>rxn45007</code></td><td><code>PA</code></td><td class="num">4.93 Å</td><td class="num">124.3°</td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">6.72 Å</td><td class="num">95.0°</td></tr>
+<tr><td><strong>SfnaD</strong><br><span class="muted"><em>Staphylococcus aureus (strain NCTC 8325 / PS </em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q2FW70" target="_blank"><code>Q2FW70</code></a></td><td><code>rxn42510</code></td><td><code>PA</code></td><td class="num">5.63 Å</td><td class="num">150.7°</td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">5.20 Å</td><td class="num">43.9°</td></tr>
+<tr><td><strong>MurE</strong><br><span class="muted"><em>Thermotoga maritima (strain ATCC 43589 / DSM </em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q9WY79" target="_blank"><code>Q9WY79</code></a></td><td><code>rxn22343</code></td><td><code>PG</code></td><td class="num">6.51 Å</td><td class="num">145.9°</td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.77 Å</td><td class="num">94.7°</td></tr>
+<tr><td><strong>GlnA2 (Streptomyces)</strong><br><span class="muted"><em>Streptomyces coelicolor (strain ATCC BAA-471 </em></span></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q9RDS6" target="_blank"><code>Q9RDS6</code></a></td><td><code>rxn05123</code></td><td><code>PG</code></td><td class="num">16.12 Å</td><td class="num">68.9°</td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.09 Å</td><td class="num">65.5°</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4D. Previously Modeled Cohort (All 124 Enzymes from <code>05_step2_near_attack_124.tsv</code>)</h3>
+    <div class="filters" style="align-items:center;">
+      <input id="arch-search" type="text" placeholder="Search GlnA3, PuuA, UniProt, organism..." oninput="filterArch()" style="padding:6px 12px;border:1px solid var(--border);border-radius:999px;font-size:0.84rem;min-width:260px;" />
+      <select id="arch-rxn" onchange="filterArch()" style="padding:6px 12px;border:1px solid var(--border);border-radius:999px;font-size:0.84rem;background:#fff;">
+        <option value="all">All Reactions (124)</option>
+        <option value="rxn05123">rxn05123</option><option value="rxn09897">rxn09897</option><option value="rxn21036">rxn21036</option><option value="rxn21038">rxn21038</option><option value="rxn22343">rxn22343</option><option value="rxn42395">rxn42395</option><option value="rxn42510">rxn42510</option><option value="rxn45007">rxn45007</option><option value="rxn46045">rxn46045</option><option value="rxn47618">rxn47618</option>
+      </select>
+      <label style="font-size:0.84rem;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer;">
+        <input id="arch-sp" type="checkbox" onchange="filterArch()" /> Swiss-Prot only
+      </label>
+      <span id="arch-count" class="muted" style="margin-left:auto;">Showing 124 / 124</span>
+    </div>
+    <div class="table-wrap" style="max-height:560px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">
+      <table id="arch-table">
+        <thead style="position:sticky;top:0;z-index:1;">
+          <tr>
+            <th>Rank</th>
+            <th>UniProt</th>
+            <th>Rxn ID</th>
+            <th>Protein &amp; Organism</th>
+            <th>Route</th>
+            <th class="num">Step-2 NAF</th>
+            <th class="num">≤3.5Å</th>
+            <th class="num">Step-2 Dist</th>
+            <th class="num">B–D Angle</th>
+            <th class="num">Step-1 (Ref)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-rxn="rxn05123" data-rev="no" data-search="a0a1h2hjm6 rxn05123 glutamate--putrescine ligase halopseudomonas salegens  acyl_phosphate trembl"><td><strong>1</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1H2HJM6" target="_blank"><code>A0A1H2HJM6</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Halopseudomonas salegens</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.92</span></td><td class="num">98%</td><td class="num">3.15 Å</td><td class="num">101.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1t5lre0 rxn05123 glutamate--putrescine ligase pseudoxanthomonas indica  acyl_phosphate trembl"><td><strong>2</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1T5LRE0" target="_blank"><code>A0A1T5LRE0</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Pseudoxanthomonas indica</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.86</span></td><td class="num">100%</td><td class="num">2.98 Å</td><td class="num">97.9°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1h6b059 rxn05123 glutamate--putrescine ligase vibrio hangzhouensis  acyl_phosphate trembl"><td><strong>3</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1H6B059" target="_blank"><code>A0A1H6B059</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Vibrio hangzhouensis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.84</span></td><td class="num">92%</td><td class="num">3.09 Å</td><td class="num">104.1°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="e1svj9 rxn05123 glutamate--putrescine ligase ferrimonas balearica (strain dsm 9799 / ccm 4581 / kctc 23876 / pat)  acyl_phosphate trembl"><td><strong>4</strong></td><td><a href="https://www.uniprot.org/uniprotkb/E1SVJ9" target="_blank"><code>E1SVJ9</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Ferrimonas balearica (strain DSM 9799 / CCM 4581 / KCTC</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.80</span></td><td class="num">90%</td><td class="num">3.17 Å</td><td class="num">107.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1g4san4 rxn05123 glutamate--putrescine ligase asticcacaulis taihuensis  acyl_phosphate trembl"><td><strong>5</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1G4SAN4" target="_blank"><code>A0A1G4SAN4</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Asticcacaulis taihuensis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.78</span></td><td class="num">94%</td><td class="num">3.16 Å</td><td class="num">111.1°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a316byz7 rxn05123 glutamate--putrescine ligase pseudaminobacter salicylatoxidans  acyl_phosphate trembl"><td><strong>6</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A316BYZ7" target="_blank"><code>A0A316BYZ7</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Pseudaminobacter salicylatoxidans</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.78</span></td><td class="num">88%</td><td class="num">3.12 Å</td><td class="num">106.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1s1h9i3 rxn05123 gamma-glutamylputrescine synthetase puua edaphosphingomonas haloaromaticamans puua_1 acyl_phosphate trembl"><td><strong>7</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1S1H9I3" target="_blank"><code>A0A1S1H9I3</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_1</code>)<br><span class="muted"><em>Edaphosphingomonas haloaromaticamans</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.78</span></td><td class="num">88%</td><td class="num">3.29 Å</td><td class="num">113.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1h3fiv4 rxn05123 glutamate--putrescine ligase pseudomonas kuykendallii  acyl_phosphate trembl"><td><strong>8</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1H3FIV4" target="_blank"><code>A0A1H3FIV4</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Pseudomonas kuykendallii</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.74</span></td><td class="num">98%</td><td class="num">3.12 Å</td><td class="num">95.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1n7k6t7 rxn05123 glutamate--putrescine ligase insolitispirillum peregrinum  acyl_phosphate trembl"><td><strong>9</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1N7K6T7" target="_blank"><code>A0A1N7K6T7</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Insolitispirillum peregrinum</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.74</span></td><td class="num">80%</td><td class="num">3.36 Å</td><td class="num">103.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1h3wr98 rxn05123 glutamate--putrescine ligase rubrimonas cliftonensis  acyl_phosphate trembl"><td><strong>10</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1H3WR98" target="_blank"><code>A0A1H3WR98</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Rubrimonas cliftonensis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.68</span></td><td class="num">94%</td><td class="num">3.10 Å</td><td class="num">116.1°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1y5rpd4 rxn05123 gamma-glutamylputrescine synthetase puua oceanibacterium hippocampi puua_2 acyl_phosphate trembl"><td><strong>11</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1Y5RPD4" target="_blank"><code>A0A1Y5RPD4</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_2</code>)<br><span class="muted"><em>Oceanibacterium hippocampi</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.64</span></td><td class="num">82%</td><td class="num">3.10 Å</td><td class="num">117.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a4r2l843 rxn05123 glutamate--putrescine ligase chromatocurvus halotolerans  acyl_phosphate trembl"><td><strong>12</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A4R2L843" target="_blank"><code>A0A4R2L843</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Chromatocurvus halotolerans</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.62</span></td><td class="num">80%</td><td class="num">3.41 Å</td><td class="num">109.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0abd5qar9 rxn05123 gamma-glutamylputrescine synthetase saliphagus infecundisoli glna2 acyl_phosphate trembl"><td><strong>13</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABD5QAR9" target="_blank"><code>A0ABD5QAR9</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase (<code>glnA2</code>)<br><span class="muted"><em>Saliphagus infecundisoli</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.60</span></td><td class="num">96%</td><td class="num">3.29 Å</td><td class="num">111.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0abp9wl28 rxn05123 gamma-glutamylputrescine synthetase puua microbulbifer aestuariivivens puua_2 acyl_phosphate trembl"><td><strong>14</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABP9WL28" target="_blank"><code>A0ABP9WL28</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_2</code>)<br><span class="muted"><em>Microbulbifer aestuariivivens</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.60</span></td><td class="num">92%</td><td class="num">3.12 Å</td><td class="num">95.1°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a562t2k3 rxn05123 glutamate--putrescine ligase roseibium hamelinense  acyl_phosphate trembl"><td><strong>15</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A562T2K3" target="_blank"><code>A0A562T2K3</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Roseibium hamelinense</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.60</span></td><td class="num">86%</td><td class="num">3.22 Å</td><td class="num">117.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="yes" data-search="q9kzc7 rxn05123 gamma-glutamylpolyamine synthetase glna3 streptomyces coelicolor (strain atcc baa-471 / a3(2) / m145) glna3 acyl_phosphate swiss-prot"><td><strong>16</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q9KZC7" target="_blank"><code>Q9KZC7</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylpolyamine synthetase GlnA3 (<code>glnA3</code>)<br><span class="muted"><em>Streptomyces coelicolor (strain ATCC BAA-471 / A3(2) / </em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.56</span></td><td class="num">74%</td><td class="num">3.30 Å</td><td class="num">104.8°</td><td class="num">3.91 Å / 159°</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1i5dj95 rxn05123 glutamate--putrescine ligase cohaesibacter marisflavi  acyl_phosphate trembl"><td><strong>17</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1I5DJ95" target="_blank"><code>A0A1I5DJ95</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Cohaesibacter marisflavi</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.56</span></td><td class="num">60%</td><td class="num">3.33 Å</td><td class="num">106.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="b6imx3 rxn05123 gamma-glutamylputrescine synthetase rhodospirillum centenum (strain atcc 51521 / sw) puua acyl_phosphate trembl"><td><strong>18</strong></td><td><a href="https://www.uniprot.org/uniprotkb/B6IMX3" target="_blank"><code>B6IMX3</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase (<code>puuA</code>)<br><span class="muted"><em>Rhodospirillum centenum (strain ATCC 51521 / SW)</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.54</span></td><td class="num">100%</td><td class="num">3.20 Å</td><td class="num">90.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a0p1fib3 rxn05123 gamma-glutamylputrescine synthetase puua thalassovita gelatinovora puua_2 acyl_phosphate trembl"><td><strong>19</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A0P1FIB3" target="_blank"><code>A0A0P1FIB3</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_2</code>)<br><span class="muted"><em>Thalassovita gelatinovora</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.54</span></td><td class="num">78%</td><td class="num">3.37 Å</td><td class="num">116.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0abm9aa17 rxn05123 gamma-glutamylputrescine synthetase puua sinobacterium norvegicum puua_1 acyl_phosphate trembl"><td><strong>20</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABM9AA17" target="_blank"><code>A0ABM9AA17</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_1</code>)<br><span class="muted"><em>Sinobacterium norvegicum</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.54</span></td><td class="num">70%</td><td class="num">3.30 Å</td><td class="num">96.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1g8qs83 rxn05123 glutamate--putrescine ligase mesorhizobium muleiense  acyl_phosphate trembl"><td><strong>21</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1G8QS83" target="_blank"><code>A0A1G8QS83</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Mesorhizobium muleiense</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.52</span></td><td class="num">80%</td><td class="num">3.33 Å</td><td class="num">117.6°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1c9wb64 rxn05123 gamma-glutamylputrescine synthetase puua microbulbifer aggregans puua_3 acyl_phosphate trembl"><td><strong>22</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1C9WB64" target="_blank"><code>A0A1C9WB64</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_3</code>)<br><span class="muted"><em>Microbulbifer aggregans</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.52</span></td><td class="num">72%</td><td class="num">3.40 Å</td><td class="num">116.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1g9ng73 rxn05123 glutamate--putrescine ligase franzmannia pantelleriensis  acyl_phosphate trembl"><td><strong>23</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1G9NG73" target="_blank"><code>A0A1G9NG73</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Franzmannia pantelleriensis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.50</span></td><td class="num">74%</td><td class="num">3.16 Å</td><td class="num">117.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1e3h007 rxn05123 gamma-glutamylputrescine synthetase puua methylobrevis pamukkalensis puua_3 acyl_phosphate trembl"><td><strong>24</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1E3H007" target="_blank"><code>A0A1E3H007</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_3</code>)<br><span class="muted"><em>Methylobrevis pamukkalensis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.48</span></td><td class="num">90%</td><td class="num">3.17 Å</td><td class="num">103.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a221k6v8 rxn05123 gamma-glutamylputrescine synthetase puua pseudosulfitobacter pseudonitzschiae puua acyl_phosphate trembl"><td><strong>25</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A221K6V8" target="_blank"><code>A0A221K6V8</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA</code>)<br><span class="muted"><em>Pseudosulfitobacter pseudonitzschiae</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.48</span></td><td class="num">60%</td><td class="num">3.43 Å</td><td class="num">103.1°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1i7nf67 rxn05123 glutamate--putrescine ligase hyphomicrobium facile  acyl_phosphate trembl"><td><strong>26</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1I7NF67" target="_blank"><code>A0A1I7NF67</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Hyphomicrobium facile</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.44</span></td><td class="num">76%</td><td class="num">3.22 Å</td><td class="num">102.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1i0qdg5 rxn05123 glutamate--putrescine ligase aliiroseovarius sediminilitoris  acyl_phosphate trembl"><td><strong>27</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1I0QDG5" target="_blank"><code>A0A1I0QDG5</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Aliiroseovarius sediminilitoris</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-high">0.40</span></td><td class="num">54%</td><td class="num">3.46 Å</td><td class="num">117.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="yes" data-search="p78061 rxn05123 gamma-glutamylputrescine synthetase puua escherichia coli (strain k12) puua acyl_phosphate swiss-prot"><td><strong>28</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/P78061" target="_blank"><code>P78061</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA</code>)<br><span class="muted"><em>Escherichia coli (strain K12)</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.38</span></td><td class="num">44%</td><td class="num">3.54 Å</td><td class="num">101.4°</td><td class="num">4.95 Å / 163°</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0abm7mgi2 rxn05123 gamma-glutamylputrescine synthetase puua rhodoferax lithotrophicus  acyl_phosphate trembl"><td><strong>29</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABM7MGI2" target="_blank"><code>A0ABM7MGI2</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA<br><span class="muted"><em>Rhodoferax lithotrophicus</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.36</span></td><td class="num">62%</td><td class="num">3.46 Å</td><td class="num">118.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="u2zir9 rxn05123 gamma-glutamylputrescine synthetase aquipseudomonas alcaligenes (strain atcc 14909 / dsm 50342 / ccug 1425 / jcm 20561 / nbrc 14159 / ncimb 9945 / nctc 10367 / 1577)  acyl_phosphate trembl"><td><strong>30</strong></td><td><a href="https://www.uniprot.org/uniprotkb/U2ZIR9" target="_blank"><code>U2ZIR9</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase<br><span class="muted"><em>Aquipseudomonas alcaligenes (strain ATCC 14909 / DSM 50</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.36</span></td><td class="num">50%</td><td class="num">3.50 Å</td><td class="num">94.1°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a0f5vdl9 rxn05123 gamma-glutamylputrescine synthetase photobacterium halotolerans  acyl_phosphate trembl"><td><strong>31</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A0F5VDL9" target="_blank"><code>A0A0F5VDL9</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase<br><span class="muted"><em>Photobacterium halotolerans</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.36</span></td><td class="num">48%</td><td class="num">3.47 Å</td><td class="num">110.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a2t5b3b2 rxn05123 glutamate--putrescine ligase mycoplana dimorpha  acyl_phosphate trembl"><td><strong>32</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A2T5B3B2" target="_blank"><code>A0A2T5B3B2</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Mycoplana dimorpha</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.34</span></td><td class="num">66%</td><td class="num">3.39 Å</td><td class="num">120.5°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1h2yfr4 rxn05123 glutamate--putrescine ligase ruegeria halocynthiae  acyl_phosphate trembl"><td><strong>33</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1H2YFR4" target="_blank"><code>A0A1H2YFR4</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Ruegeria halocynthiae</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.34</span></td><td class="num">64%</td><td class="num">3.38 Å</td><td class="num">114.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a4v3deu6 rxn05123 glutamate--putrescine ligase dongia mobilis  acyl_phosphate trembl"><td><strong>34</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A4V3DEU6" target="_blank"><code>A0A4V3DEU6</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Dongia mobilis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.32</span></td><td class="num">46%</td><td class="num">3.49 Å</td><td class="num">94.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a4r3m2b5 rxn05123 glutamate--putrescine ligase tepidamorphus gemmatus  acyl_phosphate trembl"><td><strong>35</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A4R3M2B5" target="_blank"><code>A0A4R3M2B5</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Tepidamorphus gemmatus</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.30</span></td><td class="num">66%</td><td class="num">3.41 Å</td><td class="num">81.9°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1t4xes4 rxn05123 glutamate--putrescine ligase thiothrix eikelboomii  acyl_phosphate trembl"><td><strong>36</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1T4XES4" target="_blank"><code>A0A1T4XES4</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Thiothrix eikelboomii</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.30</span></td><td class="num">62%</td><td class="num">3.45 Å</td><td class="num">110.5°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="d7dq41 rxn05123 glutamate--putrescine ligase methylotenera versatilis (strain 301)  acyl_phosphate trembl"><td><strong>37</strong></td><td><a href="https://www.uniprot.org/uniprotkb/D7DQ41" target="_blank"><code>D7DQ41</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Methylotenera versatilis (strain 301)</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.30</span></td><td class="num">54%</td><td class="num">3.50 Å</td><td class="num">109.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a128eud9 rxn05123 gamma-glutamylputrescine synthetase puua grimontia marina puua_1 acyl_phosphate trembl"><td><strong>38</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A128EUD9" target="_blank"><code>A0A128EUD9</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_1</code>)<br><span class="muted"><em>Grimontia marina</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.30</span></td><td class="num">44%</td><td class="num">3.60 Å</td><td class="num">119.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a286if89 rxn05123 glutamate--putrescine ligase parahoeflea halophila  acyl_phosphate trembl"><td><strong>39</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A286IF89" target="_blank"><code>A0A286IF89</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Parahoeflea halophila</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.30</span></td><td class="num">44%</td><td class="num">3.61 Å</td><td class="num">102.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a090rtn3 rxn05123 gamma-glutamyl-putrescine synthetase vibrio maritimus  acyl_phosphate trembl"><td><strong>40</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A090RTN3" target="_blank"><code>A0A090RTN3</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamyl-putrescine synthetase<br><span class="muted"><em>Vibrio maritimus</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.30</span></td><td class="num">40%</td><td class="num">3.50 Å</td><td class="num">95.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0aan0rl94 rxn05123 gamma-glutamylputrescine synthase puua planktomarina temperata rca23 puua2 acyl_phosphate trembl"><td><strong>41</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0AAN0RL94" target="_blank"><code>A0AAN0RL94</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthase PuuA (<code>puuA2</code>)<br><span class="muted"><em>Planktomarina temperata RCA23</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.28</span></td><td class="num">40%</td><td class="num">3.59 Å</td><td class="num">118.6°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0acn3nsz7 rxn05123 gamma-glutamylputrescine synthetase natrarchaeobius versutus glna2 acyl_phosphate trembl"><td><strong>42</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ACN3NSZ7" target="_blank"><code>A0ACN3NSZ7</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase (<code>glnA2</code>)<br><span class="muted"><em>Natrarchaeobius versutus</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.26</span></td><td class="num">58%</td><td class="num">3.52 Å</td><td class="num">118.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a3s4mgv1 rxn05123 gamma-glutamylputrescine synthetase puua cedecea lapagei puua acyl_phosphate trembl"><td><strong>43</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A3S4MGV1" target="_blank"><code>A0A3S4MGV1</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA</code>)<br><span class="muted"><em>Cedecea lapagei</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.26</span></td><td class="num">44%</td><td class="num">3.62 Å</td><td class="num">120.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="yes" data-search="i3r584 rxn05123 gamma-glutamylputrescine synthetase haloferax mediterranei (strain atcc 33500 / dsm 1411 / jcm 8866 / nbrc 14739 / ncimb 2177 / r-4) glna2 acyl_phosphate swiss-prot"><td><strong>44</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/I3R584" target="_blank"><code>I3R584</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase (<code>glnA2</code>)<br><span class="muted"><em>Haloferax mediterranei (strain ATCC 33500 / DSM 1411 / </em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.26</span></td><td class="num">44%</td><td class="num">3.77 Å</td><td class="num">101.2°</td><td class="num">4.86 Å / 140°</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a4r6mll1 rxn05123 glutamate--putrescine ligase marinomonas balearica  acyl_phosphate trembl"><td><strong>45</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A4R6MLL1" target="_blank"><code>A0A4R6MLL1</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Marinomonas balearica</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.26</span></td><td class="num">28%</td><td class="num">3.67 Å</td><td class="num">107.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1e2rx53 rxn05123 gamma-glutamylputrescine synthetase puua methyloligella halotolerans  acyl_phosphate trembl"><td><strong>46</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1E2RX53" target="_blank"><code>A0A1E2RX53</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA<br><span class="muted"><em>Methyloligella halotolerans</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.26</span></td><td class="num">26%</td><td class="num">3.70 Å</td><td class="num">103.6°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a212pw17 rxn05123 glutamate--putrescine ligase rhodoblastus acidophilus  acyl_phosphate trembl"><td><strong>47</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A212PW17" target="_blank"><code>A0A212PW17</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Rhodoblastus acidophilus</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.22</span></td><td class="num">78%</td><td class="num">3.37 Å</td><td class="num">124.1°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a8g2cjq4 rxn05123 glutamate--putrescine ligase acidiphilium rubrum  acyl_phosphate trembl"><td><strong>48</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A8G2CJQ4" target="_blank"><code>A0A8G2CJQ4</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Acidiphilium rubrum</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.22</span></td><td class="num">44%</td><td class="num">3.52 Å</td><td class="num">116.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a0u3ayn2 rxn05123 gamma-glutamylputrescine synthetase lacimicrobium alkaliphilum  acyl_phosphate trembl"><td><strong>49</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A0U3AYN2" target="_blank"><code>A0A0U3AYN2</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase<br><span class="muted"><em>Lacimicrobium alkaliphilum</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.22</span></td><td class="num">44%</td><td class="num">3.60 Å</td><td class="num">119.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1r3vcl4 rxn05123 glutamate--putrescine ligase mesorhizobium prunaredense  acyl_phosphate trembl"><td><strong>50</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1R3VCL4" target="_blank"><code>A0A1R3VCL4</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Mesorhizobium prunaredense</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.22</span></td><td class="num">38%</td><td class="num">3.86 Å</td><td class="num">85.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a3d9hkc5 rxn05123 glutamate--putrescine ligase aestuariispira insulae  acyl_phosphate trembl"><td><strong>51</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A3D9HKC5" target="_blank"><code>A0A3D9HKC5</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Aestuariispira insulae</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.22</span></td><td class="num">30%</td><td class="num">3.66 Å</td><td class="num">95.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1e2rxg6 rxn05123 gamma-glutamylputrescine synthetase puua methyloligella halotolerans  acyl_phosphate trembl"><td><strong>52</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1E2RXG6" target="_blank"><code>A0A1E2RXG6</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA<br><span class="muted"><em>Methyloligella halotolerans</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.20</span></td><td class="num">46%</td><td class="num">3.61 Å</td><td class="num">90.9°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a4r7nsf7 rxn05123 glutamate--putrescine ligase chromohalobacter marismortui  acyl_phosphate trembl"><td><strong>53</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A4R7NSF7" target="_blank"><code>A0A4R7NSF7</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Chromohalobacter marismortui</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.18</span></td><td class="num">22%</td><td class="num">3.89 Å</td><td class="num">91.9°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="q1qyc1 rxn05123 glutamate--putrescine ligase chromohalobacter israelensis (strain atcc baa-138 / dsm 3043 / cip 106854 / ncimb 13768 / 1h11)  acyl_phosphate trembl"><td><strong>54</strong></td><td><a href="https://www.uniprot.org/uniprotkb/Q1QYC1" target="_blank"><code>Q1QYC1</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Chromohalobacter israelensis (strain ATCC BAA-138 / DSM</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.16</span></td><td class="num">28%</td><td class="num">3.66 Å</td><td class="num">121.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a4r1xik5 rxn05123 glutamate--putrescine ligase acinetobacter calcoaceticus  acyl_phosphate trembl"><td><strong>55</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A4R1XIK5" target="_blank"><code>A0A4R1XIK5</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Acinetobacter calcoaceticus</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="badge b-med">0.16</span></td><td class="num">22%</td><td class="num">4.01 Å</td><td class="num">103.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a085g9t0 rxn05123 gamma-glutamyl-putrescine synthetase ewingella americana (strain atcc 33852 / dsm 4580 / ccug 14506 / jcm 5911 / lmg 7869 / nctc 12157 / cdc 1468-78)  acyl_phosphate trembl"><td><strong>56</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A085G9T0" target="_blank"><code>A0A085G9T0</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamyl-putrescine synthetase<br><span class="muted"><em>Ewingella americana (strain ATCC 33852 / DSM 4580 / CCU</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.14</span></td><td class="num">18%</td><td class="num">3.81 Å</td><td class="num">102.5°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1y6b352 rxn05123 glutamate--putrescine ligase tistlia consotensis usba 355  acyl_phosphate trembl"><td><strong>57</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1Y6B352" target="_blank"><code>A0A1Y6B352</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Tistlia consotensis USBA 355</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.12</span></td><td class="num">64%</td><td class="num">3.35 Å</td><td class="num">67.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a2c9d7i9 rxn05123 gamma-glutamylputrescine synthetase puua hartmannibacter diazotrophicus puua_4 acyl_phosphate trembl"><td><strong>58</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A2C9D7I9" target="_blank"><code>A0A2C9D7I9</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_4</code>)<br><span class="muted"><em>Hartmannibacter diazotrophicus</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.12</span></td><td class="num">36%</td><td class="num">3.62 Å</td><td class="num">91.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a4r2l0i6 rxn05123 glutamate--putrescine ligase chromatocurvus halotolerans  acyl_phosphate trembl"><td><strong>59</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A4R2L0I6" target="_blank"><code>A0A4R2L0I6</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Chromatocurvus halotolerans</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.12</span></td><td class="num">14%</td><td class="num">3.98 Å</td><td class="num">124.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn09897" data-rev="yes" data-search="p39641 rxn09897 alanine--anticapsin ligase bacillus subtilis (strain 168) bacd acyl_phosphate swiss-prot"><td><strong>60</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/P39641" target="_blank"><code>P39641</code></a></td><td><code>rxn09897</code></td><td>Alanine--anticapsin ligase (<code>bacD</code>)<br><span class="muted"><em>Bacillus subtilis (strain 168)</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.12</span></td><td class="num">14%</td><td class="num">4.92 Å</td><td class="num">102.1°</td><td class="num">3.68 Å / 162°</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1s1h7n7 rxn05123 gamma-glutamylputrescine synthetase puua edaphosphingomonas haloaromaticamans puua_2 acyl_phosphate trembl"><td><strong>61</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1S1H7N7" target="_blank"><code>A0A1S1H7N7</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_2</code>)<br><span class="muted"><em>Edaphosphingomonas haloaromaticamans</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.10</span></td><td class="num">72%</td><td class="num">3.40 Å</td><td class="num">82.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a172yad6 rxn05123 gamma-glutamylputrescine synthetase halotalea alkalilenta  acyl_phosphate trembl"><td><strong>62</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A172YAD6" target="_blank"><code>A0A172YAD6</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase<br><span class="muted"><em>Halotalea alkalilenta</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.10</span></td><td class="num">36%</td><td class="num">3.49 Å</td><td class="num">67.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a7u7elp2 rxn05123 gamma-glutamylputrescine synthetase puua zestomonas carbonaria puua_3 acyl_phosphate trembl"><td><strong>63</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A7U7ELP2" target="_blank"><code>A0A7U7ELP2</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_3</code>)<br><span class="muted"><em>Zestomonas carbonaria</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.10</span></td><td class="num">30%</td><td class="num">3.73 Å</td><td class="num">83.5°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a110b340 rxn05123 gamma-glutamylputrescine synthetase puua mucilaginibacter gotjawali puua acyl_phosphate trembl"><td><strong>64</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A110B340" target="_blank"><code>A0A110B340</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA</code>)<br><span class="muted"><em>Mucilaginibacter gotjawali</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.10</span></td><td class="num">16%</td><td class="num">3.65 Å</td><td class="num">85.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a561tkz2 rxn05123 glutamate--putrescine ligase streptomyces capillispiralis  acyl_phosphate trembl"><td><strong>65</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A561TKZ2" target="_blank"><code>A0A561TKZ2</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Streptomyces capillispiralis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.08</span></td><td class="num">32%</td><td class="num">3.80 Å</td><td class="num">125.5°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1y6gca7 rxn05123 glutamate--putrescine ligase devosia lucknowensis  acyl_phosphate trembl"><td><strong>66</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1Y6GCA7" target="_blank"><code>A0A1Y6GCA7</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Devosia lucknowensis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.06</span></td><td class="num">18%</td><td class="num">3.86 Å</td><td class="num">123.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a379jhl5 rxn05123 gamma-glutamylputrescine synthetase puua nocardia otitidiscaviarum puua acyl_phosphate trembl"><td><strong>67</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A379JHL5" target="_blank"><code>A0A379JHL5</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA</code>)<br><span class="muted"><em>Nocardia otitidiscaviarum</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.06</span></td><td class="num">10%</td><td class="num">3.81 Å</td><td class="num">112.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0ach1r7x3 rxn05123 gamma-glutamylputrescine synthetase puua shinella zoogloeoides puua_2 acyl_phosphate trembl"><td><strong>68</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ACH1R7X3" target="_blank"><code>A0ACH1R7X3</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase PuuA (<code>puuA_2</code>)<br><span class="muted"><em>Shinella zoogloeoides</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.06</span></td><td class="num">10%</td><td class="num">3.97 Å</td><td class="num">114.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1h5stf7 rxn05123 glutamate--putrescine ligase thalassococcus halodurans  acyl_phosphate trembl"><td><strong>69</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1H5STF7" target="_blank"><code>A0A1H5STF7</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Thalassococcus halodurans</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.04</span></td><td class="num">34%</td><td class="num">3.70 Å</td><td class="num">127.9°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn09897" data-rev="no" data-search="a0abs4jew8 rxn09897 l-amino acid ligase paenibacillus shirakamiensis  acyl_phosphate trembl"><td><strong>70</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABS4JEW8" target="_blank"><code>A0ABS4JEW8</code></a></td><td><code>rxn09897</code></td><td>L-amino acid ligase<br><span class="muted"><em>Paenibacillus shirakamiensis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.04</span></td><td class="num">26%</td><td class="num">4.10 Å</td><td class="num">89.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="u6sus5 rxn21038 petrobactin biosynthesis protein asba alkalihalophilus marmarensis dsm 21297  acyl_adenylate trembl"><td><strong>71</strong></td><td><a href="https://www.uniprot.org/uniprotkb/U6SUS5" target="_blank"><code>U6SUS5</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Alkalihalophilus marmarensis DSM 21297</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.04</span></td><td class="num">16%</td><td class="num">4.66 Å</td><td class="num">76.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a4a9q1 rxn05123 glutamate--putrescine ligase congregibacter litoralis kt71  acyl_phosphate trembl"><td><strong>72</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A4A9Q1" target="_blank"><code>A4A9Q1</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Congregibacter litoralis KT71</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.04</span></td><td class="num">10%</td><td class="num">3.91 Å</td><td class="num">124.9°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0a640vtu0 rxn21038 petrobactin biosynthesis protein asba roseobacter cerasinus  acyl_adenylate trembl"><td><strong>73</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A640VTU0" target="_blank"><code>A0A640VTU0</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Roseobacter cerasinus</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.04</span></td><td class="num">6%</td><td class="num">4.05 Å</td><td class="num">85.6°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="h6skg7 rxn05123 gamma-glutamylputrescine synthetase pararhodospirillum photometricum dsm 122 puua acyl_phosphate trembl"><td><strong>74</strong></td><td><a href="https://www.uniprot.org/uniprotkb/H6SKG7" target="_blank"><code>H6SKG7</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthetase (<code>puuA</code>)<br><span class="muted"><em>Pararhodospirillum photometricum DSM 122</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.04</span></td><td class="num">4%</td><td class="num">4.08 Å</td><td class="num">107.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn47618" data-rev="no" data-search="a0a8j4h351 rxn47618 l-2,3-diaminopropanoate--citrate ligase sbne xylanibacillus composti sbne acyl_adenylate trembl"><td><strong>75</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A8J4H351" target="_blank"><code>A0A8J4H351</code></a></td><td><code>rxn47618</code></td><td>L-2,3-diaminopropanoate--citrate ligase SbnE (<code>sbnE</code>)<br><span class="muted"><em>Xylanibacillus composti</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.04</span></td><td class="num">4%</td><td class="num">4.61 Å</td><td class="num">122.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="d0kxk1 rxn05123 glutamate--putrescine ligase halothiobacillus neapolitanus (strain atcc 23641 / dsm 15147 / cip 104769 / ncimb 8539 / c2)  acyl_phosphate trembl"><td><strong>76</strong></td><td><a href="https://www.uniprot.org/uniprotkb/D0KXK1" target="_blank"><code>D0KXK1</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Halothiobacillus neapolitanus (strain ATCC 23641 / DSM </em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.02</span></td><td class="num">20%</td><td class="num">3.83 Å</td><td class="num">54.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0aan0rkw5 rxn05123 gamma-glutamylputrescine synthase puua planktomarina temperata rca23 puua1 acyl_phosphate trembl"><td><strong>77</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0AAN0RKW5" target="_blank"><code>A0AAN0RKW5</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthase PuuA (<code>puuA1</code>)<br><span class="muted"><em>Planktomarina temperata RCA23</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.02</span></td><td class="num">10%</td><td class="num">3.68 Å</td><td class="num">122.9°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a4abk5 rxn05123 glutamate--putrescine ligase congregibacter litoralis kt71  acyl_phosphate trembl"><td><strong>78</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A4ABK5" target="_blank"><code>A4ABK5</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Congregibacter litoralis KT71</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.02</span></td><td class="num">4%</td><td class="num">4.07 Å</td><td class="num">110.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn47618" data-rev="no" data-search="a0a6s7aub9 rxn47618 l-2,3-diaminopropanoate--citrate ligase pararobbsia alpina sbne acyl_adenylate trembl"><td><strong>79</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A6S7AUB9" target="_blank"><code>A0A6S7AUB9</code></a></td><td><code>rxn47618</code></td><td>L-2,3-diaminopropanoate--citrate ligase (<code>sbnE</code>)<br><span class="muted"><em>Pararobbsia alpina</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.02</span></td><td class="num">4%</td><td class="num">4.31 Å</td><td class="num">85.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="d0lje9 rxn05123 glutamate--putrescine ligase haliangium ochraceum (strain dsm 14365 / jcm 11303 / smp-2)  acyl_phosphate trembl"><td><strong>80</strong></td><td><a href="https://www.uniprot.org/uniprotkb/D0LJE9" target="_blank"><code>D0LJE9</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Haliangium ochraceum (strain DSM 14365 / JCM 11303 / SM</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.02</span></td><td class="num">4%</td><td class="num">4.57 Å</td><td class="num">121.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0a510y5k6 rxn21038 petrobactin biosynthesis protein asba marinococcus halophilus  acyl_adenylate trembl"><td><strong>81</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A510Y5K6" target="_blank"><code>A0A510Y5K6</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Marinococcus halophilus</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.02</span></td><td class="num">2%</td><td class="num">4.62 Å</td><td class="num">87.1°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="yes" data-search="a0a0f7rj52 rxn21038 spermidine-citrate ligase bacillus anthracis asba acyl_adenylate swiss-prot"><td><strong>82</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/A0A0F7RJ52" target="_blank"><code>A0A0F7RJ52</code></a></td><td><code>rxn21038</code></td><td>Spermidine-citrate ligase (<code>asbA</code>)<br><span class="muted"><em>Bacillus anthracis</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.02</span></td><td class="num">2%</td><td class="num">4.84 Å</td><td class="num">86.9°</td><td class="num">4.51 Å / 103°</td></tr>
+<tr data-rxn="rxn45007" data-rev="no" data-search="a0a6s7azg2 rxn45007 2-[(l-alanin-3-ylcarbamoyl)methyl]-3-(2-aminoethylcarbamoyl)-2-hydroxypropanoate synthase pararobbsia alpina sbnf acyl_adenylate trembl"><td><strong>83</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A6S7AZG2" target="_blank"><code>A0A6S7AZG2</code></a></td><td><code>rxn45007</code></td><td>2-[(L-alanin-3-ylcarbamoyl)methyl]-3-(2-aminoethylcarbamoyl)-2-hy (<code>sbnF</code>)<br><span class="muted"><em>Pararobbsia alpina</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.02</span></td><td class="num">2%</td><td class="num">5.31 Å</td><td class="num">85.5°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn46045" data-rev="no" data-search="a0abn7tt27 rxn46045 fumarate--(s)-2,3-diaminopropanoate ligase paenibacillus allorhizosphaerae ddag acyl_adenylate trembl"><td><strong>84</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABN7TT27" target="_blank"><code>A0ABN7TT27</code></a></td><td><code>rxn46045</code></td><td>Fumarate--(S)-2,3-diaminopropanoate ligase (<code>ddaG</code>)<br><span class="muted"><em>Paenibacillus allorhizosphaerae</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">34%</td><td class="num">3.84 Å</td><td class="num">71.6°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0a8j2yfk3 rxn21038 petrobactin biosynthesis protein asba pullulanibacillus camelliae  acyl_adenylate trembl"><td><strong>85</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A8J2YFK3" target="_blank"><code>A0A8J2YFK3</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Pullulanibacillus camelliae</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">14%</td><td class="num">4.18 Å</td><td class="num">81.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn22343" data-rev="no" data-search="a0a517yhc3 rxn22343 mure-like ligase anatilimnocola aggregata  acyl_phosphate trembl"><td><strong>86</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A517YHC3" target="_blank"><code>A0A517YHC3</code></a></td><td><code>rxn22343</code></td><td>MurE-like ligase<br><span class="muted"><em>Anatilimnocola aggregata</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">10%</td><td class="num">4.55 Å</td><td class="num">63.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21036" data-rev="no" data-search="a0abn3v2x3 rxn21036 petrobactin biosynthesis protein asbb saccharopolyspora taberi asbb acyl_adenylate trembl"><td><strong>87</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABN3V2X3" target="_blank"><code>A0ABN3V2X3</code></a></td><td><code>rxn21036</code></td><td>Petrobactin biosynthesis protein AsbB (<code>asbB</code>)<br><span class="muted"><em>Saccharopolyspora taberi</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">6%</td><td class="num">5.44 Å</td><td class="num">77.5°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0aa37w9m8 rxn21038 petrobactin biosynthesis protein asba litoribrevibacter albus  acyl_adenylate trembl"><td><strong>88</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0AA37W9M8" target="_blank"><code>A0AA37W9M8</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Litoribrevibacter albus</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">4%</td><td class="num">4.46 Å</td><td class="num">119.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="h6nma1 rxn21038 petrobactin biosynthesis protein asba paenibacillus mucilaginosus 3016  acyl_adenylate trembl"><td><strong>89</strong></td><td><a href="https://www.uniprot.org/uniprotkb/H6NMA1" target="_blank"><code>H6NMA1</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Paenibacillus mucilaginosus 3016</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">4%</td><td class="num">4.56 Å</td><td class="num">72.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21036" data-rev="no" data-search="a0a917jwn1 rxn21036 petrobactin biosynthesis protein asbb saccharopolyspora thermophila asbb acyl_adenylate trembl"><td><strong>90</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A917JWN1" target="_blank"><code>A0A917JWN1</code></a></td><td><code>rxn21036</code></td><td>Petrobactin biosynthesis protein AsbB (<code>asbB</code>)<br><span class="muted"><em>Saccharopolyspora thermophila</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">4%</td><td class="num">4.67 Å</td><td class="num">66.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0a9w6n401 rxn21038 petrobactin biosynthesis protein asba methylopila jiangsuensis  acyl_adenylate trembl"><td><strong>91</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A9W6N401" target="_blank"><code>A0A9W6N401</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Methylopila jiangsuensis</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">4%</td><td class="num">4.72 Å</td><td class="num">131.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn42395" data-rev="no" data-search="a0a6s7bz53 rxn42395 staphyloferrin b synthase pararobbsia alpina sbnc acyl_adenylate trembl"><td><strong>92</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A6S7BZ53" target="_blank"><code>A0A6S7BZ53</code></a></td><td><code>rxn42395</code></td><td>Staphyloferrin B synthase (<code>sbnC</code>)<br><span class="muted"><em>Pararobbsia alpina</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">4%</td><td class="num">5.02 Å</td><td class="num">78.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn09897" data-rev="no" data-search="a0a1h3g5v3 rxn09897 l-amino acid ligase evansella caseinilytica  acyl_phosphate trembl"><td><strong>93</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1H3G5V3" target="_blank"><code>A0A1H3G5V3</code></a></td><td><code>rxn09897</code></td><td>L-amino acid ligase<br><span class="muted"><em>Evansella caseinilytica</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">4%</td><td class="num">7.38 Å</td><td class="num">133.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0a5m3pme8 rxn21038 petrobactin biosynthesis protein asba marinobacter salsuginis  acyl_adenylate trembl"><td><strong>94</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A5M3PME8" target="_blank"><code>A0A5M3PME8</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Marinobacter salsuginis</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">2%</td><td class="num">4.53 Å</td><td class="num">117.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0a917b963 rxn21038 petrobactin biosynthesis protein asba halobacillus andaensis  acyl_adenylate trembl"><td><strong>95</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A917B963" target="_blank"><code>A0A917B963</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Halobacillus andaensis</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">2%</td><td class="num">5.12 Å</td><td class="num">73.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a3m0a898 rxn05123 glutamate--putrescine ligase umboniibacter marinipuniceus  acyl_phosphate trembl"><td><strong>96</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A3M0A898" target="_blank"><code>A0A3M0A898</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Umboniibacter marinipuniceus</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">3.87 Å</td><td class="num">121.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a6w8i4 rxn05123 glutamate--putrescine ligase kineococcus radiotolerans (strain atcc baa-149 / dsm 14245 / srs30216)  acyl_phosphate trembl"><td><strong>97</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A6W8I4" target="_blank"><code>A6W8I4</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Kineococcus radiotolerans (strain ATCC BAA-149 / DSM 14</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">3.91 Å</td><td class="num">117.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="yes" data-search="q9rds6 rxn05123 gamma-glutamylpolyamine synthetase glna2 streptomyces coelicolor (strain atcc baa-471 / a3(2) / m145) glna2 acyl_phosphate swiss-prot"><td><strong>98</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q9RDS6" target="_blank"><code>Q9RDS6</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylpolyamine synthetase GlnA2 (<code>glnA2</code>)<br><span class="muted"><em>Streptomyces coelicolor (strain ATCC BAA-471 / A3(2) / </em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.09 Å</td><td class="num">65.5°</td><td class="num">16.12 Å / 69°</td></tr>
+<tr data-rxn="rxn09897" data-rev="no" data-search="a0a0w7x1t3 rxn09897 l-amino acid ligase streptomyces silvensis  acyl_phosphate trembl"><td><strong>99</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A0W7X1T3" target="_blank"><code>A0A0W7X1T3</code></a></td><td><code>rxn09897</code></td><td>L-amino acid ligase<br><span class="muted"><em>Streptomyces silvensis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.39 Å</td><td class="num">51.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn47618" data-rev="yes" data-search="q2g1m9 rxn47618 l-2,3-diaminopropanoate--citrate ligase staphylococcus aureus (strain nctc 8325 / ps 47) sbne acyl_adenylate swiss-prot"><td><strong>100</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q2G1M9" target="_blank"><code>Q2G1M9</code></a></td><td><code>rxn47618</code></td><td>L-2,3-diaminopropanoate--citrate ligase (<code>sbnE</code>)<br><span class="muted"><em>Staphylococcus aureus (strain NCTC 8325 / PS 47)</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.58 Å</td><td class="num">131.1°</td><td class="num">4.21 Å / 137°</td></tr>
+<tr data-rxn="rxn47618" data-rev="no" data-search="a0abn3v3c9 rxn47618 l-2,3-diaminopropanoate--citrate ligase sbne saccharopolyspora taberi sbne acyl_adenylate trembl"><td><strong>101</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABN3V3C9" target="_blank"><code>A0ABN3V3C9</code></a></td><td><code>rxn47618</code></td><td>L-2,3-diaminopropanoate--citrate ligase SbnE (<code>sbnE</code>)<br><span class="muted"><em>Saccharopolyspora taberi</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.62 Å</td><td class="num">58.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn22343" data-rev="yes" data-search="q9wy79 rxn22343 udp-n-acetylmuramoyl-l-alanyl-d-glutamate--ld-lysine ligase thermotoga maritima (strain atcc 43589 / dsm 3109 / jcm 10099 / nbrc 100826 / msb8) mure acyl_phosphate swiss-prot"><td><strong>102</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q9WY79" target="_blank"><code>Q9WY79</code></a></td><td><code>rxn22343</code></td><td>UDP-N-acetylmuramoyl-L-alanyl-D-glutamate--LD-lysine ligase (<code>murE</code>)<br><span class="muted"><em>Thermotoga maritima (strain ATCC 43589 / DSM 3109 / JCM</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.77 Å</td><td class="num">94.7°</td><td class="num">6.51 Å / 146°</td></tr>
+<tr data-rxn="rxn47618" data-rev="no" data-search="a0abn8g2k6 rxn47618 l-2,3-diaminopropanoate--citrate ligase paenibacillus plantiphilus sbne acyl_adenylate trembl"><td><strong>103</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABN8G2K6" target="_blank"><code>A0ABN8G2K6</code></a></td><td><code>rxn47618</code></td><td>L-2,3-diaminopropanoate--citrate ligase (<code>sbnE</code>)<br><span class="muted"><em>Paenibacillus plantiphilus</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.79 Å</td><td class="num">64.6°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0abq6pdn8 rxn21038 petrobactin biosynthesis protein asba francisella sciaenopsi asba acyl_adenylate trembl"><td><strong>104</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABQ6PDN8" target="_blank"><code>A0ABQ6PDN8</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA (<code>asbA</code>)<br><span class="muted"><em>Francisella sciaenopsi</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.94 Å</td><td class="num">98.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn46045" data-rev="yes" data-search="e2ja32 rxn46045 fumarate--(s)-2,3-diaminopropanoate ligase enterobacter agglomerans ddag acyl_adenylate swiss-prot"><td><strong>105</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/E2JA32" target="_blank"><code>E2JA32</code></a></td><td><code>rxn46045</code></td><td>Fumarate--(S)-2,3-diaminopropanoate ligase (<code>ddaG</code>)<br><span class="muted"><em>Enterobacter agglomerans</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.95 Å</td><td class="num">109.3°</td><td class="num">4.51 Å / 96°</td></tr>
+<tr data-rxn="rxn22343" data-rev="no" data-search="a0a2x4w351 rxn22343 udp-n-acetylmuramoylalanyl-d-glutamate--2, 6-diaminopimelate ligase lederbergia lenta mure_1 acyl_phosphate trembl"><td><strong>106</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A2X4W351" target="_blank"><code>A0A2X4W351</code></a></td><td><code>rxn22343</code></td><td>UDP-N-acetylmuramoylalanyl-D-glutamate--2, 6-diaminopimelate liga (<code>murE_1</code>)<br><span class="muted"><em>Lederbergia lenta</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">4.98 Å</td><td class="num">117.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn47618" data-rev="no" data-search="a0a8d5zll1 rxn47618 l-2,3-diaminopropanoate--citrate ligase sbne polycladomyces abyssicola sbne acyl_adenylate trembl"><td><strong>107</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A8D5ZLL1" target="_blank"><code>A0A8D5ZLL1</code></a></td><td><code>rxn47618</code></td><td>L-2,3-diaminopropanoate--citrate ligase SbnE (<code>sbnE</code>)<br><span class="muted"><em>Polycladomyces abyssicola</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">5.09 Å</td><td class="num">48.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn42510" data-rev="yes" data-search="q2fw70 rxn42510 d-ornithine--citrate ligase staphylococcus aureus (strain nctc 8325 / ps 47) sfnad acyl_adenylate swiss-prot"><td><strong>108</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q2FW70" target="_blank"><code>Q2FW70</code></a></td><td><code>rxn42510</code></td><td>D-ornithine--citrate ligase (<code>sfnaD</code>)<br><span class="muted"><em>Staphylococcus aureus (strain NCTC 8325 / PS 47)</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">5.20 Å</td><td class="num">43.9°</td><td class="num">5.63 Å / 151°</td></tr>
+<tr data-rxn="rxn22343" data-rev="no" data-search="a0a518c8g2 rxn22343 mure-like ligase bremerella volcania  acyl_phosphate trembl"><td><strong>109</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A518C8G2" target="_blank"><code>A0A518C8G2</code></a></td><td><code>rxn22343</code></td><td>MurE-like ligase<br><span class="muted"><em>Bremerella volcania</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">5.20 Å</td><td class="num">115.6°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn09897" data-rev="no" data-search="a0a5c0wig2 rxn09897 alanine--anticapsin ligase bacillus safensis bacd acyl_phosphate trembl"><td><strong>110</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A5C0WIG2" target="_blank"><code>A0A5C0WIG2</code></a></td><td><code>rxn09897</code></td><td>Alanine--anticapsin ligase (<code>bacD</code>)<br><span class="muted"><em>Bacillus safensis</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">5.52 Å</td><td class="num">124.0°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn42395" data-rev="yes" data-search="q2g1n1 rxn42395 staphyloferrin b synthase staphylococcus aureus (strain nctc 8325 / ps 47) sbnc acyl_adenylate swiss-prot"><td><strong>111</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q2G1N1" target="_blank"><code>Q2G1N1</code></a></td><td><code>rxn42395</code></td><td>Staphyloferrin B synthase (<code>sbnC</code>)<br><span class="muted"><em>Staphylococcus aureus (strain NCTC 8325 / PS 47)</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">5.69 Å</td><td class="num">84.1°</td><td class="num">4.67 Å / 136°</td></tr>
+<tr data-rxn="rxn21038" data-rev="no" data-search="a0a917axg3 rxn21038 petrobactin biosynthesis protein asba priestia taiwanensis  acyl_adenylate trembl"><td><strong>112</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A917AXG3" target="_blank"><code>A0A917AXG3</code></a></td><td><code>rxn21038</code></td><td>Petrobactin biosynthesis protein AsbA<br><span class="muted"><em>Priestia taiwanensis</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">5.73 Å</td><td class="num">111.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn47618" data-rev="no" data-search="a0abp9eze3 rxn47618 l-2,3-diaminopropanoate--citrate ligase sbne actinomycetospora straminea sbne acyl_adenylate trembl"><td><strong>113</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABP9EZE3" target="_blank"><code>A0ABP9EZE3</code></a></td><td><code>rxn47618</code></td><td>L-2,3-diaminopropanoate--citrate ligase SbnE (<code>sbnE</code>)<br><span class="muted"><em>Actinomycetospora straminea</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">5.75 Å</td><td class="num">44.1°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn45007" data-rev="no" data-search="a0abm9cpi4 rxn45007 2-[(l-alanin-3-ylcarbamoyl)methyl]-3-(2-aminoethylcarbamoyl)-2-hydroxypropanoate synthase paenibacillus plantiphilus sbnf_3 acyl_adenylate trembl"><td><strong>114</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABM9CPI4" target="_blank"><code>A0ABM9CPI4</code></a></td><td><code>rxn45007</code></td><td>2-[(L-alanin-3-ylcarbamoyl)methyl]-3-(2-aminoethylcarbamoyl)-2-hy (<code>sbnF_3</code>)<br><span class="muted"><em>Paenibacillus plantiphilus</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">6.25 Å</td><td class="num">83.8°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn21036" data-rev="yes" data-search="q81rq8 rxn21036 citryl-spermidine/3,4-dihydroxybenzoyl-citryl-spermidine:spermidine ligase bacillus anthracis asbb acyl_adenylate swiss-prot"><td><strong>115</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q81RQ8" target="_blank"><code>Q81RQ8</code></a></td><td><code>rxn21036</code></td><td>Citryl-spermidine/3,4-dihydroxybenzoyl-citryl-spermidine:spermidi (<code>asbB</code>)<br><span class="muted"><em>Bacillus anthracis</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">6.30 Å</td><td class="num">109.5°</td><td class="num">4.03 Å / 149°</td></tr>
+<tr data-rxn="rxn21036" data-rev="no" data-search="a0abp7mj38 rxn21036 petrobactin biosynthesis protein asbb litoribacillus peritrichatus asbb acyl_adenylate trembl"><td><strong>116</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABP7MJ38" target="_blank"><code>A0ABP7MJ38</code></a></td><td><code>rxn21036</code></td><td>Petrobactin biosynthesis protein AsbB (<code>asbB</code>)<br><span class="muted"><em>Litoribacillus peritrichatus</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">6.30 Å</td><td class="num">88.4°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn45007" data-rev="yes" data-search="q2g1m8 rxn45007 2-[(l-alanin-3-ylcarbamoyl)methyl]-3-(2-aminoethylcarbamoyl)-2-hydroxypropanoate synthase staphylococcus aureus (strain nctc 8325 / ps 47) sbnf acyl_adenylate swiss-prot"><td><strong>117</strong></td><td><span class="badge b-sp">SP</span> <a href="https://www.uniprot.org/uniprotkb/Q2G1M8" target="_blank"><code>Q2G1M8</code></a></td><td><code>rxn45007</code></td><td>2-[(L-alanin-3-ylcarbamoyl)methyl]-3-(2-aminoethylcarbamoyl)-2-hy (<code>sbnF</code>)<br><span class="muted"><em>Staphylococcus aureus (strain NCTC 8325 / PS 47)</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">6.72 Å</td><td class="num">95.0°</td><td class="num">4.93 Å / 124°</td></tr>
+<tr data-rxn="rxn47618" data-rev="no" data-search="a0abn1v8i6 rxn47618 l-2,3-diaminopropanoate--citrate ligase sbne prauserella alba sbne acyl_adenylate trembl"><td><strong>118</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABN1V8I6" target="_blank"><code>A0ABN1V8I6</code></a></td><td><code>rxn47618</code></td><td>L-2,3-diaminopropanoate--citrate ligase SbnE (<code>sbnE</code>)<br><span class="muted"><em>Prauserella alba</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">6.79 Å</td><td class="num">92.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn47618" data-rev="no" data-search="a0abn3guq2 rxn47618 l-2,3-diaminopropanoate--citrate ligase sbne saccharopolyspora halophila sbne acyl_adenylate trembl"><td><strong>119</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABN3GUQ2" target="_blank"><code>A0ABN3GUQ2</code></a></td><td><code>rxn47618</code></td><td>L-2,3-diaminopropanoate--citrate ligase SbnE (<code>sbnE</code>)<br><span class="muted"><em>Saccharopolyspora halophila</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">7.49 Å</td><td class="num">100.3°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn45007" data-rev="no" data-search="a0abm9by12 rxn45007 2-[(l-alanin-3-ylcarbamoyl)methyl]-3-(2-aminoethylcarbamoyl)-2-hydroxypropanoate synthase paenibacillus plantiphilus sbnf_1 acyl_adenylate trembl"><td><strong>120</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABM9BY12" target="_blank"><code>A0ABM9BY12</code></a></td><td><code>rxn45007</code></td><td>2-[(L-alanin-3-ylcarbamoyl)methyl]-3-(2-aminoethylcarbamoyl)-2-hy (<code>sbnF_1</code>)<br><span class="muted"><em>Paenibacillus plantiphilus</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">7.67 Å</td><td class="num">81.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn45007" data-rev="no" data-search="a0abm9c099 rxn45007 2-[(l-alanin-3-ylcarbamoyl)methyl]-3-(2-aminoethylcarbamoyl)-2-hydroxypropanoate synthase paenibacillus plantiphilus sbnf_2 acyl_adenylate trembl"><td><strong>121</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0ABM9C099" target="_blank"><code>A0ABM9C099</code></a></td><td><code>rxn45007</code></td><td>2-[(L-alanin-3-ylcarbamoyl)methyl]-3-(2-aminoethylcarbamoyl)-2-hy (<code>sbnF_2</code>)<br><span class="muted"><em>Paenibacillus plantiphilus</em></span></td><td><code>acyl_adenylate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">8.98 Å</td><td class="num">104.7°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="f0jde4 rxn05123 glutamate--putrescine ligase pseudodesulfovibrio mercurii  acyl_phosphate trembl"><td><strong>122</strong></td><td><a href="https://www.uniprot.org/uniprotkb/F0JDE4" target="_blank"><code>F0JDE4</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Pseudodesulfovibrio mercurii</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">12.75 Å</td><td class="num">80.1°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a4r3me26 rxn05123 glutamate--putrescine ligase tepidamorphus gemmatus  acyl_phosphate trembl"><td><strong>123</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A4R3ME26" target="_blank"><code>A0A4R3ME26</code></a></td><td><code>rxn05123</code></td><td>Glutamate--putrescine ligase<br><span class="muted"><em>Tepidamorphus gemmatus</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">14.82 Å</td><td class="num">74.2°</td><td class="num">—</td></tr>
+<tr data-rxn="rxn05123" data-rev="no" data-search="a0a1i6td82 rxn05123 gamma-glutamylputrescine synthase acinetobacter bohemicus  acyl_phosphate trembl"><td><strong>124</strong></td><td><a href="https://www.uniprot.org/uniprotkb/A0A1I6TD82" target="_blank"><code>A0A1I6TD82</code></a></td><td><code>rxn05123</code></td><td>Gamma-glutamylputrescine synthase<br><span class="muted"><em>Acinetobacter bohemicus</em></span></td><td><code>acyl_phosphate</code></td><td class="num"><span class="muted">0.00</span></td><td class="num">0%</td><td class="num">18.83 Å</td><td class="num">89.5°</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout green">
+      <strong>Key Modeling Takeaway:</strong>
+      <strong>10 of the 11 strong dual-stage Boltz-2 hits</strong> (<code>min(Step1_NAF, Step2_NAF) ≥ 0.20</code>, 0 pocket violations, inline attack angles 140–155°)
+      come directly from <strong><code>rxn23366</code> (PylC, 6 hits)</strong> and <strong><code>rxn02096</code> (GMAS, 4 hits)</strong>—both surfaced in the top-7 of the
+      new weight-free <code>enzyme_discovery</code> search. Meanwhile, RimK-superfamily Lal (<code>rxn09897</code>) produced <strong>0/11</strong> strong dual-stage hits
+      (high Step-1 activation, failed Step-2 cadaverine attack), directly validating our chemical prioritization.
+    </div>
+  </section>
+
+  <footer>
+    Generated from <code>enzyme_discovery</code> (weight-free hierarchical gated substrate pipeline) · ModelSEED Biochemistry + UniProt Swiss-Prot/TrEMBL + Boltz-2 Two-Stage Cofolding
+  </footer>
+</div>
+
+<script>
+function filterTable(mode, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#cand-table tbody tr').forEach(row => {
+    let show = true;
+    if (mode === 'adp') show = row.dataset.coupling === 'adp';
+    else if (mode === 'amp') show = row.dataset.coupling === 'amp';
+    else if (mode === 'high') show = row.dataset.priority === 'high';
+    else if (mode === 'modeled') show = row.dataset.modeled === 'yes';
+    row.style.display = show ? '' : 'none';
+  });
+}
+
+function filterTop100() {
+  const q = (document.getElementById('top100-search').value || '').trim().toLowerCase();
+  const rxn = document.getElementById('top100-rxn').value;
+  const spOnly = document.getElementById('top100-sp').checked;
+  let shown = 0;
+  const rows = document.querySelectorAll('#top100-table tbody tr');
+  rows.forEach(row => {
+    const okQ = !q || row.dataset.search.includes(q);
+    const okR = rxn === 'all' || row.dataset.rxn === rxn;
+    const okS = !spOnly || row.dataset.rev === 'yes';
+    const vis = okQ && okR && okS;
+    row.style.display = vis ? '' : 'none';
+    if (vis) shown++;
+  });
+  document.getElementById('top100-count').textContent = 'Showing ' + shown + ' / ' + rows.length;
+}
+
+function filterArch() {
+  const q = (document.getElementById('arch-search').value || '').trim().toLowerCase();
+  const rxn = document.getElementById('arch-rxn').value;
+  const spOnly = document.getElementById('arch-sp').checked;
+  let shown = 0;
+  const rows = document.querySelectorAll('#arch-table tbody tr');
+  rows.forEach(row => {
+    const okQ = !q || row.dataset.search.includes(q);
+    const okR = rxn === 'all' || row.dataset.rxn === rxn;
+    const okS = !spOnly || row.dataset.rev === 'yes';
+    const vis = okQ && okR && okS;
+    row.style.display = vis ? '' : 'none';
+    if (vis) shown++;
+  });
+  document.getElementById('arch-count').textContent = 'Showing ' + shown + ' / ' + rows.length;
+}
+</script>
+</body>
+</html>

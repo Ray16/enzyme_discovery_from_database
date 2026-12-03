@@ -74,15 +74,15 @@ def main() -> None:
     db_path = REPO_ROOT / "data" / "transformation_search.db"
     fp_path = REPO_ROOT / "data" / "fingerprints.npz"
 
+    ATP = "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)(O)OP(=O)(O)OP(=O)(O)O)[C@@H](O)[C@H]1O"
+    ADP = "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)(O)OP(=O)(O)O)[C@@H](O)[C@H]1O"
+    PI = "O=P(O)(O)O"
     all_cases = list(CASES) + [
         {
             "case_id": "EC6_amide_ligase",
-            "title": "Glutarate + cadaverine non-native amide synthesis",
+            "title": "Glutarate + cadaverine non-native amide synthesis (ATP->ADP+Pi)",
             "expected_ec_prefix": "6.3.",
-            "rxn_smiles": "O=C(O)CCCC(=O)O.NCCCCCN>>O=C(O)CCCC(=O)NCCCCCN.O",
-            "energy_coupling": "atp_adp_pi",
-            "exclude_uncoupled_hydrolysis": True,
-            "max_size_expansion": 1.8,
+            "rxn_smiles": f"O=C(O)CCCC(=O)O.NCCCCCN.{ATP}>>O=C(O)CCCC(=O)NCCCCCN.{ADP}.{PI}",
         }
     ]
 
@@ -90,17 +90,19 @@ def main() -> None:
     details = {}
     for c in all_cases:
         pref = c["expected_ec_prefix"]
-        # 1. enzyme_discovery
+        # 1. enzyme_discovery: zero per-case hand-tuned flags, weight-free substrate ranking
         t0 = time.time()
         ed_out = discover_enzymes(
             rxn_smiles=c["rxn_smiles"],
             db_path=db_path,
             fp_path=fp_path,
-            metric="combined",
+            metric="substrate",
             strip_cofactors=True,
-            energy_coupling=c["energy_coupling"],
-            exclude_uncoupled_hydrolysis=c["exclude_uncoupled_hydrolysis"],
-            max_size_expansion=c["max_size_expansion"],
+            energy_coupling="auto",
+            exclude_uncoupled_hydrolysis=None,
+            max_size_expansion=1.8,
+            deduplicate_scaffolds=True,
+            require_mappable=True,
             top_k=10,
         )
         ed_sec = round(time.time() - t0, 2)

@@ -337,8 +337,22 @@ def build_index(
                             flush=True,
                         )
 
-        # 5. Align RXNFP embeddings
+        # 5. Align RXNFP embeddings (preserving existing aligned RXNFP if present)
         rxnfp_unit, rxnfp_mask = load_rxnfp_alignment(ok_rxn_ids, rxnfp_parquet, rxnfp_npy)
+        if int(rxnfp_mask.sum()) == 0 and fp_path.is_file():
+            try:
+                with np.load(fp_path) as old_z:
+                    if (
+                        "rxn_ids" in old_z
+                        and "rxnfp_unit" in old_z
+                        and "rxnfp_mask" in old_z
+                        and len(old_z["rxn_ids"]) == n_ok
+                        and np.array_equal(old_z["rxn_ids"], np.array(ok_rxn_ids, dtype="U16"))
+                    ):
+                        rxnfp_unit = np.array(old_z["rxnfp_unit"], dtype=np.float32)
+                        rxnfp_mask = np.array(old_z["rxnfp_mask"], dtype=bool)
+            except Exception:
+                pass
         n_rxnfp = int(rxnfp_mask.sum())
         print(
             f"Aligned RXNFP embeddings: {n_rxnfp:,}/{n_ok:,} ({100.0 * n_rxnfp / max(1, n_ok):.1f}%)",

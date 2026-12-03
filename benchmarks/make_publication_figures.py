@@ -122,16 +122,16 @@ def make_fig1_ec_free_pfam(pfam_tsv: Path, noec_tsv: Path, out_png: Path) -> Non
         ("3_raw_rxnfp", "RXNFP"),
         ("4_stage1_fg_drfp", "+Stage-1 FG"),
         ("5_stage1_fg_ec_stripped_drfp", "+FG +Coupling +Strip"),
-        ("6_full_pipeline_combined", "Full Pipeline (Ours)"),
+        ("6_gated_substrate_tanimoto", "Gated Substrate (Ours)"),
     ]
     cols = [
-        "All\nPfam P@1", "All\nPfam P@5", "All\nPfam MRR", "All\nSProt@5",
-        "No-EC\nPfam P@1", "No-EC\nPfam P@5", "No-EC\nPfam MRR", "No-EC\nSProt@5",
+        "All\nPfam P@1", "All\nPfam MRR", "All\nSProt@5", "All\nSub. Tan.",
+        "No-EC\nPfam P@1", "No-EC\nPfam MRR", "No-EC\nSProt@5", "No-EC\nSub. Tan.",
     ]
     mat = np.zeros((len(methods), len(cols)), dtype=float)
     for i, (m, _) in enumerate(methods):
-        mat[i, :4] = [df_all.loc[m, c] for c in ("pfam_p1", "pfam_p5", "pfam_mrr", "sprot_hit5")]
-        mat[i, 4:] = [df_noec.loc[m, c] for c in ("pfam_p1", "pfam_p5", "pfam_mrr", "sprot_hit5")]
+        mat[i, :4] = [df_all.loc[m, c] for c in ("pfam_p1", "pfam_mrr", "sprot_hit5", "top1_sub_tan")]
+        mat[i, 4:] = [df_noec.loc[m, c] for c in ("pfam_p1", "pfam_mrr", "sprot_hit5", "top1_sub_tan")]
 
     fig, ax = plt.subplots(figsize=(15.5, 6.8))
     im = _draw_heatmap(
@@ -241,14 +241,14 @@ def make_fig4_ablation(ms_tsv: Path, tecr_tsv: Path, out_png: Path) -> None:
         ("3_raw_rxnfp", "RXNFP"),
         ("4_stage1_fg_drfp", "+Stage-1 FG"),
         ("5_stage1_fg_ec_stripped_drfp", "+FG +Coupling +Strip"),
-        ("6_full_pipeline_combined", "Full Pipeline (Ours)"),
+        ("6_gated_substrate_tanimoto", "Gated Substrate (Ours)"),
     ]
-    cols = ["MS\nEC4 P@1", "MS\nEC4 P@5", "MS\nEC4 MRR", "MS\nCoupling", "TECR\nEC4 P@1", "TECR\nEC4 MRR"]
+    cols = ["MS\nEC4 P@1", "MS\nEC4 MRR", "MS\nSub. Tan.", "MS\nCoupling", "TECR\nEC4 P@1", "TECR\nSub. Tan."]
     mat = np.zeros((len(methods), len(cols)), dtype=float)
     for i, (m, _) in enumerate(methods):
-        mat[i, :4] = [ms.loc[m, c] for c in ("ec4_p1", "ec4_p5", "ec4_mrr", "coupling_acc1")]
+        mat[i, :4] = [ms.loc[m, c] for c in ("ec4_p1", "ec4_mrr", "top1_sub_tan", "coupling_acc1")]
         if tecr is not None and m in tecr.index:
-            mat[i, 4:] = [tecr.loc[m, c] for c in ("ec4_p1", "ec4_mrr")]
+            mat[i, 4:] = [tecr.loc[m, c] for c in ("ec4_p1", "top1_sub_tan")]
 
     fig, ax = plt.subplots(figsize=(13.5, 6.8))
     im = _draw_heatmap(
@@ -274,7 +274,7 @@ def make_fig5_ec1_generalizability(ec1_tsv: Path, out_png: Path) -> None:
         ("3_raw_rxnfp", "RXNFP"),
         ("4_stage1_fg_drfp", "+Stage-1 FG"),
         ("5_stage1_fg_ec_stripped_drfp", "+FG +Coupling +Strip"),
-        ("6_full_pipeline_combined", "Full Pipeline (Ours)"),
+        ("6_gated_substrate_tanimoto", "Gated Substrate (Ours)"),
     ]
     cols = ["EC 1\nOxido.", "EC 2\nTransf.", "EC 3\nHydrol.", "EC 4\nLyase", "EC 5\nIsom.", "EC 6\nLigase"]
     mat = np.zeros((len(methods), 6), dtype=float)
@@ -297,7 +297,7 @@ def make_fig5_ec1_generalizability(ec1_tsv: Path, out_png: Path) -> None:
     plt.close(fig)
 
 
-def make_fig6_and_fig7_selenzyme(sel_tsv: Path, rank_png: Path, time_png: Path) -> None:
+def make_fig6_selenzyme_rank(sel_tsv: Path, rank_png: Path) -> None:
     if not sel_tsv.is_file():
         return
     df = pd.read_csv(sel_tsv, sep="\t")
@@ -316,7 +316,7 @@ def make_fig6_and_fig7_selenzyme(sel_tsv: Path, rank_png: Path, time_png: Path) 
     ed_rk = [float(r) if pd.notna(r) else 11.0 for r in df["ed_best_rank"]]
     sel_rk = [float(r) if pd.notna(r) else 11.0 for r in df["selenzyme_best_rank"]]
 
-    # Fig 6: Rank dumbbell
+    # Fig 6: Rank dumbbell (runtime chart intentionally omitted to avoid local-vs-remote HTTP bias)
     fig, ax = plt.subplots(figsize=(12.0, 7.2))
     for i, (er, sr) in enumerate(zip(ed_rk, sel_rk)):
         ax.plot([er, sr], [i, i], color="#bbbbbb", linewidth=3.0, zorder=1)
@@ -338,26 +338,6 @@ def make_fig6_and_fig7_selenzyme(sel_tsv: Path, rank_png: Path, time_png: Path) 
     fig.savefig(rank_png, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
 
-    # Fig 7: Runtime dumbbell
-    fig, ax = plt.subplots(figsize=(12.0, 7.2))
-    for i, (et, st) in enumerate(zip(df["ed_sec"], df["selenzyme_sec"])):
-        ax.plot([et, st], [i, i], color="#bbbbbb", linewidth=3.0, zorder=1)
-    ax.scatter(df["selenzyme_sec"], y, s=180, color="#3b6fb6", marker="o", label="Selenzyme (mean 14.5s)", zorder=3)
-    ax.scatter(df["ed_sec"], y, s=190, color="#c94c4c", marker="D", label="enzyme_discovery (mean 1.0s)", zorder=4)
-    ax.set_yticks(y)
-    ax.set_yticklabels(labels, fontsize=FONT_PT)
-    ax.invert_yaxis()
-    ax.tick_params(axis="x", labelsize=FONT_PT)
-    ax.set_xlabel("Query Latency (seconds, Left = Faster)", fontsize=FONT_PT)
-    ax.set_title("Query Runtime vs. Selenzyme (~14x Speedup)", fontweight="bold", pad=44, fontsize=FONT_PT)
-    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=FONT_PT)
-    ax.grid(axis="x", alpha=0.25)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    fig.tight_layout()
-    fig.savefig(time_png, dpi=DPI, bbox_inches="tight")
-    plt.close(fig)
-
 
 def make_fig8_orphan335(orphan_tsv: Path, out_png: Path) -> None:
     if not orphan_tsv.is_file():
@@ -366,11 +346,11 @@ def make_fig8_orphan335(orphan_tsv: Path, out_png: Path) -> None:
     methods = [
         ("2_raw_drfp", "Raw DRFP"),
         ("3_raw_ecfp4_diff", "Chiral ECFP4-diff"),
-        ("1_enzymecage_getrsim", "EnzymeCAGE getRSim"),
-        ("4_enzyme_discovery", "enzyme_discovery (Ours)"),
+        ("1_enzymecage_getrsim_prefilter", "EnzymeCAGE getRSim\n(pre-filter)"),
+        ("4_enzyme_discovery_gated_substrate", "Gated Substrate (Ours)"),
     ]
-    cols = ["UniProt\nHit@1", "UniProt\nHit@5", "UniProt\nHit@10", "UniProt\nMRR", "Pfam\nHit@1", "Pfam\nHit@5", "Pfam\nMRR"]
-    src_cols = ["uid_hit1", "uid_hit5", "uid_hit10", "uid_mrr", "pfam_hit1", "pfam_hit5", "pfam_mrr"]
+    cols = ["UniProt\nHit@1", "UniProt\nHit@5", "UniProt\nMRR", "Pfam\nHit@1", "Pfam\nHit@5", "Sub.\nTan.", "pH-7\nCharge"]
+    src_cols = ["uid_hit1", "uid_hit5", "uid_mrr", "pfam_hit1", "pfam_hit5", "top1_sub_tan", "top1_charge_ok"]
     mat = np.zeros((len(methods), len(cols)), dtype=float)
     for i, (m, _) in enumerate(methods):
         mat[i, :] = [df.loc[m, c] for c in src_cols]
@@ -413,16 +393,18 @@ def main() -> None:
         OUT_DIR / "ablation_modelseed_by_ec1.tsv",
         FIG_DIR / "fig5_ec1_to_ec6_generalizability.png",
     )
-    make_fig6_and_fig7_selenzyme(
+    make_fig6_selenzyme_rank(
         OUT_DIR / "selenzyme_head_to_head.tsv",
         FIG_DIR / "fig6_selenzyme_rank.png",
-        FIG_DIR / "fig7_selenzyme_runtime.png",
     )
     make_fig8_orphan335(
         OUT_DIR / "orphan335_enzymecage_comparison.tsv",
         FIG_DIR / "fig8_orphan335_enzymecage.png",
     )
-    print("Generated 8 single-panel figures (18 pt, 300 DPI) in", FIG_DIR)
+    old_fig7 = FIG_DIR / "fig7_selenzyme_runtime.png"
+    if old_fig7.is_file():
+        old_fig7.unlink()
+    print("Generated 7 single-panel figures (18 pt, 300 DPI) in", FIG_DIR)
 
 
 if __name__ == "__main__":

@@ -95,6 +95,40 @@ def test_validation_rejects_bad_inputs(engine):
         engine.search_similar_reactions(rxn_smiles=GLUT_CAD_RXN, max_size_expansion=-1.0)
 
 
+def test_protonation_invariance_and_charge_and_dedup(engine):
+    from enzyme_discovery.retrieval.fingerprints import compute_whole_substrate_similarity
+
+    neutral = "O=C(O)CCCC(=O)O.NCCCCCN>>O=C(O)CCCC(=O)NCCCCCN.O"
+    ph7 = "O=C([O-])CCCC(=O)[O-].[NH3+]CCCCC[NH3+]>>O=C([O-])CCCC(=O)CCCCC[NH3+].O"
+    # Neutral vs pH-7 forms of the same reactant/product must match identically
+    sm_same = compute_whole_substrate_similarity(
+        "O=C(O)CCCC(=O)O.NCCCCCN>>O=C(O)CCCC(=O)NCCCCCN",
+        "O=C([O-])CCCC(=O)[O-].[NH3+]CCCCC[NH3+]>>O=C([O-])CCCC(=O)NCCCCC[NH3+]",
+    )
+    assert sm_same["sp_rms_tanimoto"] == 1.0
+    assert sm_same["charge_compatible"] is True
+
+    # Neutral ketone vs anionic alpha-keto acid must be flagged as charge-incompatible
+    sm_chg = compute_whole_substrate_similarity(
+        "CC(=O)CCc1ccccc1>>C[C@H](O)CCc1ccccc1",
+        "O=C([O-])C(=O)Cc1ccccc1>>O=C([O-])[C@H](O)Cc1ccccc1",
+    )
+    assert sm_chg["charge_compatible"] is False
+    assert sm_chg["max_charge_diff"] >= 1
+
+    # match_charge=True and deduplicate_scaffolds=True
+    res = engine.search_similar_reactions(
+        rxn_smiles="CCCCOC(=O)CCCc1ccccc1.O>>O=C(O)CCCc1ccccc1.CCCCO",
+        metric="substrate",
+        top_k=10,
+        match_charge=True,
+        deduplicate_scaffolds=True,
+    )
+    assert len(res["hits"]) > 0
+    assert all(h["charge_compatible"] is True for h in res["hits"])
+    assert all(h["n_collapsed_variants"] >= 1 for h in res["hits"])
+
+
 def test_http_server_security_headers_and_endpoints():
     if not DB_PATH.is_file() or not FP_PATH.is_file():
         pytest.skip("ModelSEED index not built yet")

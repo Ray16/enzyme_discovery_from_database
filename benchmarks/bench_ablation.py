@@ -31,8 +31,8 @@ from enzyme_discovery.retrieval.engine import TransformationSearchEngine
 from enzyme_discovery.retrieval.fingerprints import (
     compute_whole_substrate_similarity,
     drfp_tanimoto_batch,
-    hybrid_cosine_batch,
 )
+from enzyme_discovery.retrieval.ranking import rank_gated_candidates
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DB = REPO_ROOT / "data" / "transformation_search.db"
@@ -152,7 +152,8 @@ def run_ablation_on_queries(
         "3_raw_rxnfp",
         "4_stage1_fg_drfp",
         "5_stage1_fg_ec_stripped_drfp",
-        "6_full_pipeline_combined",
+        "6_gated_substrate_tanimoto",
+        "7_gated_substrate_min",
     ]
     records: list[dict] = []
 
@@ -209,7 +210,7 @@ def run_ablation_on_queries(
 
         # 4. Stage-1 FG gate + full DRFP
         p4 = by_tid.get(q_tid, np.array([], dtype=np.int32))
-        if len(p4) <= 1:
+        if not np.any(_non_leaky_mask(p4)):
             p4 = exact_idxs
         s4 = drfp_tanimoto_batch(
             eng.drfp_packed[q_idx], int(eng.drfp_popcount[q_idx]),
@@ -219,7 +220,7 @@ def run_ablation_on_queries(
 
         # 5. Stage-1 FG + energy_coupling gate + cofactor-stripped DRFP
         p5 = by_tid_coup.get((q_tid, q_coup), np.array([], dtype=np.int32))
-        if len(p5) <= 1:
+        if not np.any(_non_leaky_mask(p5)):
             p5 = p4
         s5 = drfp_tanimoto_batch(
             eng.stripped_drfp_packed[q_idx], int(eng.stripped_drfp_popcount[q_idx]),
@@ -227,49 +228,84 @@ def run_ablation_on_queries(
         )
         r5 = _top_k_excl(p5, s5)
 
-        # 6. Full pipeline: Stage-1 FG + energy_coupling + Stage-2a/2b combined
-        # Rerank top `rerank_pool` by 0.35*stripped_drfp + 0.25*max(0,stripped_ecfp4_diff) + 0.40*substrate_tanimoto
+        # 6 & 7. Production weight-free hierarchical substrate ranking (NO composite weights!)
         mask5 = _non_leaky_mask(p5)
         p5_f = p5[mask5]
         s5_f = s5[mask5]
         if len(p5_f) == 0:
             r6 = np.array([], dtype=np.int32)
+            r7 = np.array([], dtype=np.int32)
         else:
-            pre_ord = np.argsort(-s5_f, kind="mergesort")[:rerank_pool]
-            cand_idxs = p5_f[pre_ord]
-            cand_drfp = s5_f[pre_ord]
-            if float(eng.stripped_ecfp4_diff_norm[q_idx]) > 0.0:
-                raw_ec = eng.stripped_ecfp4_diff_unit[cand_idxs] @ eng.stripped_ecfp4_diff_unit[q_idx]
-                cand_ecfp = np.where(eng.stripped_ecfp4_diff_norm[cand_idxs] > 0.0, np.maximum(0.0, raw_ec), 0.0)
+            # Evaluate exact substrate similarity on the gated class (cap only very large classes at rerank_pool*4)
+            if len(p5_f) > max(rerank_pool * 4, 320):
+                pre_ord = np.argsort(-s5_f, kind="mergesort")[: max(rerank_pool * 4, 320)]
+                cand_idxs = p5_f[pre_ord]
             else:
-                cand_ecfp = np.zeros(len(cand_idxs), dtype=np.float32)
-            comb = np.zeros(len(cand_idxs), dtype=np.float32)
-            for pos, c_idx in enumerate(cand_idxs):
-                ws = compute_whole_substrate_similarity(q_strip, strip_arr[int(c_idx)])
-                comb[pos] = (
-                    0.35 * float(cand_drfp[pos])
-                    + 0.25 * float(cand_ecfp[pos])
-                    + 0.40 * float(ws["substrate_tanimoto"])
-                )
-            r6 = cand_idxs[np.argsort(-comb, kind="mergesort")[:top_k]]
+                cand_idxs = p5_f
+            scope_m = {int(i): "same_type" for i in cand_idxs.tolist()}
+            fg_m = {int(i): 1.0 for i in cand_idxs.tolist()}
+            r6, _, sub_cache, _ = rank_gated_candidates(
+                cand_idxs=cand_idxs,
+                scope_map=scope_m,
+                fg_jacc_map=fg_m,
+                metric="substrate",
+                top_k=top_k,
+                query_stripped_smi=q_strip,
+                cand_stripped_smiles=strip_arr,
+                q_drfp_packed=eng.stripped_drfp_packed[q_idx],
+                q_drfp_pop=int(eng.stripped_drfp_popcount[q_idx]),
+                drfp_mat=eng.stripped_drfp_packed,
+                drfp_pop_arr=eng.stripped_drfp_popcount,
+                q_ecfp_unit=eng.stripped_ecfp4_diff_unit[q_idx],
+                q_ecfp_norm=float(eng.stripped_ecfp4_diff_norm[q_idx]),
+                ecfp_unit_mat=eng.stripped_ecfp4_diff_unit,
+                ecfp_norm_arr=eng.stripped_ecfp4_diff_norm,
+            )
+            r7, _, _, _ = rank_gated_candidates(
+                cand_idxs=cand_idxs,
+                scope_map=scope_m,
+                fg_jacc_map=fg_m,
+                metric="substrate_min",
+                top_k=top_k,
+                query_stripped_smi=q_strip,
+                cand_stripped_smiles=strip_arr,
+                q_drfp_packed=eng.stripped_drfp_packed[q_idx],
+                q_drfp_pop=int(eng.stripped_drfp_popcount[q_idx]),
+                drfp_mat=eng.stripped_drfp_packed,
+                drfp_pop_arr=eng.stripped_drfp_popcount,
+                q_ecfp_unit=eng.stripped_ecfp4_diff_unit[q_idx],
+                q_ecfp_norm=float(eng.stripped_ecfp4_diff_norm[q_idx]),
+                ecfp_unit_mat=eng.stripped_ecfp4_diff_unit,
+                ecfp_norm_arr=eng.stripped_ecfp4_diff_norm,
+                sub_metrics_cache=sub_cache,
+            )
 
-        for mname, ranked in zip(methods, (r1, r2, r3, r4, r5, r6)):
+        for mname, ranked in zip(methods, (r1, r2, r3, r4, r5, r6, r7)):
             if ranked is None:
                 continue
             ev = eval_ranked_hits(ranked, q_ec4, q_ec3, q_coup, ec4_arr, ec3_arr, coup_arr)
+            if len(ranked) > 0:
+                sm1 = compute_whole_substrate_similarity(q_strip, strip_arr[int(ranked[0])])
+                ev["top1_sub_tan"] = float(sm1["sp_rms_tanimoto"])
+                ev["top1_charge_ok"] = 1.0 if sm1["charge_compatible"] else 0.0
+            else:
+                ev["top1_sub_tan"] = 0.0
+                ev["top1_charge_ok"] = 0.0
             ev["method"] = mname
             ev["ec1"] = q_ec1
             ev["q_idx"] = q_idx
             records.append(ev)
 
     res_df = pd.DataFrame(records)
-    summary = (
-        res_df.groupby("method", as_index=False)[
-            ["ec4_p1", "ec4_p5", "ec4_mrr", "ec3_p1", "coup_acc1"]
-        ]
-        .agg(["mean", "count"])
-    )
-    # Flatten multi-index columns cleanly
+    rng_boot = np.random.default_rng(12345)
+
+    def _boot_ci(vals: np.ndarray, n_boot: int = 500) -> float:
+        if len(vals) < 2:
+            return 0.0
+        idx = rng_boot.integers(0, len(vals), size=(n_boot, len(vals)))
+        means = vals[idx].mean(axis=1)
+        return round(float(1.96 * means.std(ddof=1)), 4)
+
     flat_rows = []
     for m in methods:
         sub = res_df[res_df["method"] == m]
@@ -277,10 +313,13 @@ def run_ablation_on_queries(
             "method": m,
             "n_queries": len(sub),
             "ec4_p1": round(float(sub["ec4_p1"].mean()), 4),
+            "ec4_p1_ci95": _boot_ci(sub["ec4_p1"].values),
             "ec4_p5": round(float(sub["ec4_p5"].mean()), 4),
             "ec4_mrr": round(float(sub["ec4_mrr"].mean()), 4),
             "ec3_p1": round(float(sub["ec3_p1"].mean()), 4),
             "coupling_acc1": round(float(sub["coup_acc1"].mean()), 4),
+            "top1_sub_tan": round(float(sub["top1_sub_tan"].mean()), 4),
+            "top1_charge_ok": round(float(sub["top1_charge_ok"].mean()), 4),
         })
     summary_df = pd.DataFrame(flat_rows)
 
@@ -310,7 +349,8 @@ def make_ablation_figure(summary_df: pd.DataFrame, by_ec1_df: pd.DataFrame, out_
         "3_raw_rxnfp": "RXNFP",
         "4_stage1_fg_drfp": "+Stage-1 FG",
         "5_stage1_fg_ec_stripped_drfp": "+FG +Coupling\n+Strip DRFP",
-        "6_full_pipeline_combined": "Full Pipeline\n(Combined)",
+        "6_gated_substrate_tanimoto": "Gated Substrate\n(sp_rms)",
+        "7_gated_substrate_min": "Gated Substrate\n(min_pair)",
     }
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.3), gridspec_kw={"width_ratios": [1.15, 1.0]})
 
@@ -337,7 +377,7 @@ def make_ablation_figure(summary_df: pd.DataFrame, by_ec1_df: pd.DataFrame, out_
     for offset, m, col, lbl in [
         (-w2, "1_raw_drfp", "#9bb7d4", "Raw DRFP"),
         (0.0, "3_raw_rxnfp", "#6c8ebf", "RXNFP"),
-        (w2, "6_full_pipeline_combined", "#b83b3b", "Full Pipeline"),
+        (w2, "6_gated_substrate_tanimoto", "#b83b3b", "Gated Substrate"),
     ]:
         vals = [
             float(by_ec1_df[(by_ec1_df["ec1"] == e) & (by_ec1_df["method"] == m)]["ec4_p1"].iloc[0])

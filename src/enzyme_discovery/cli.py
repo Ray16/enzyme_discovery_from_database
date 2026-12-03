@@ -41,7 +41,11 @@ def main(argv: list[str] | None = None) -> None:
     p_sch.add_argument("--smiles", default="")
     p_sch.add_argument("--rxn-id", default="")
     p_sch.add_argument("--data-dir", default="data")
-    p_sch.add_argument("--metric", default="combined", choices=("combined", "drfp", "hybrid", "substrate", "rxnfp"))
+    p_sch.add_argument(
+        "--metric",
+        default="substrate",
+        choices=("substrate", "substrate_min", "drfp", "ecfp4_diff", "hybrid", "rxnfp", "combined"),
+    )
     p_sch.add_argument("--top-k", type=int, default=20)
     p_sch.add_argument("--energy-coupling", default="")
     p_sch.add_argument("--same-cofactor", action="store_true")
@@ -72,7 +76,11 @@ def main(argv: list[str] | None = None) -> None:
     p_disc.add_argument("--rxn-id", default="", help="ModelSEED reaction ID seed")
     p_disc.add_argument("--ec", default="", help="EC number/prefix seed (e.g. 6.3.1.2)")
     p_disc.add_argument("--data-dir", default="data")
-    p_disc.add_argument("--metric", default="combined", choices=("combined", "drfp", "hybrid", "substrate", "rxnfp"))
+    p_disc.add_argument(
+        "--metric",
+        default="substrate",
+        choices=("substrate", "substrate_min", "drfp", "ecfp4_diff", "hybrid", "rxnfp", "combined"),
+    )
     p_disc.add_argument("--top-k", type=int, default=20)
     p_disc.add_argument("--energy-coupling", default="")
     p_disc.add_argument("--same-cofactor", action="store_true")

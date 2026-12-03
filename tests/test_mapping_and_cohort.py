@@ -83,3 +83,26 @@ def test_snapshot_client_offline_reads_cached_file(tmp_path):
 
     with pytest.raises(FileNotFoundError):
         client.get("missing.json", "https://example.invalid/api", {"q": "test"})
+
+
+def test_rank_weighted_cohort_favors_top_ranked_reactions():
+    aa = "ACDEFGHIKLMNPQRSTVWY"
+    rows = []
+    for rxn_id in ("rxn1", "rxn2", "rxn3"):
+        for i in range(10):
+            seq = (aa[(i * 3 + len(rxn_id)) % 20 :] + aa[: (i * 3 + len(rxn_id)) % 20]) * 6
+            rows.append({
+                "rxn_id": rxn_id,
+                "accession": f"{rxn_id}_{i:02d}",
+                "reviewed": True,
+                "sequence": seq,
+            })
+    df = pd.DataFrame(rows)
+    sel, _, _ = sample_reviewed_first_cohort(
+        df,
+        total_budget=12,
+        max_per_reaction=10,
+        rxn_ranks={"rxn1": 1, "rxn2": 3, "rxn3": 10},
+    )
+    counts = sel["rxn_id"].value_counts().to_dict()
+    assert counts["rxn1"] > counts["rxn2"] >= counts["rxn3"] >= 1

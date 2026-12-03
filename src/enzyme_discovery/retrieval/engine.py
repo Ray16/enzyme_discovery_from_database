@@ -34,12 +34,15 @@ from enzyme_discovery.retrieval.fingerprints import (
     featurize_single_reaction,
     hybrid_cosine_batch,
 )
+from enzyme_discovery.retrieval.ranking import rank_gated_candidates
 
 MAX_SMILES_LEN = 4000
 MAX_QUERY_LEN = 200
 MAX_LIMIT = 200
 MAX_TOP_K = 100
-VALID_METRICS = frozenset({"drfp", "hybrid", "rxnfp", "substrate", "combined"})
+VALID_METRICS = frozenset(
+    {"substrate", "substrate_min", "drfp", "ecfp4_diff", "hybrid", "rxnfp", "combined"}
+)
 TID_RE = re.compile(r"^T\d{5}$")
 RXN_ID_RE = re.compile(r"^rxn\d{5,6}$")
 EC_PREFIX_RE = re.compile(r"^\d{1,2}(\.\d{1,3}){0,3}$")
@@ -608,22 +611,24 @@ class TransformationSearchEngine:
         self,
         rxn_id: str = "",
         rxn_smiles: str = "",
-        metric: str = "hybrid",
+        metric: str = "substrate",
         top_k: int = 20,
         same_cofactor: bool = False,
         broaden: bool = False,
-        strip_cofactors: bool = False,
+        strip_cofactors: bool = True,
         include_wildcards: bool = False,
         energy_coupling: str = "",
-        exclude_uncoupled_hydrolysis: bool = False,
+        exclude_uncoupled_hydrolysis: bool | None = None,
         min_size_ratio: float = 0.0,
         max_size_expansion: float | None = None,
         exclude_self_condensation: bool = False,
+        match_charge: bool = False,
+        deduplicate_scaffolds: bool = False,
         require_mappable: bool = False,
     ) -> dict[str, Any]:
         rxn_id = (rxn_id or "").strip()
         rxn_smiles = (rxn_smiles or "").strip()
-        metric = (metric or "hybrid").strip().lower()
+        metric = (metric or "substrate").strip().lower()
         energy_coupling = (energy_coupling or "").strip().lower()
         min_size_ratio = max(0.0, min(float(min_size_ratio or 0.0), 1.0))
         max_exp = float(max_size_expansion) if max_size_expansion not in (None, "") else None
@@ -633,18 +638,18 @@ class TransformationSearchEngine:
 
         if metric not in VALID_METRICS:
             raise ValidationError(
-                f"Invalid metric: {metric} (choose drfp, hybrid, rxnfp, substrate, or combined)"
+                f"Invalid metric: {metric} (choose substrate, substrate_min, drfp, ecfp4_diff, hybrid, or rxnfp)"
             )
         if bool(rxn_id) == bool(rxn_smiles):
             raise ValidationError("Provide exactly one of rxn_id or rxn_smiles")
         valid_couplings = {
-            "", "atp", "atp_amp_ppi", "atp_adp_pi", "atp_phospho", "ntp_other",
+            "", "auto", "atp", "atp_amp_ppi", "atp_adp_pi", "atp_phospho", "ntp_other",
             "thioester", "redox", "group_donor", "hydrolysis_uncoupled", "uncoupled",
         }
         if energy_coupling not in valid_couplings:
             raise ValidationError(f"Invalid energy_coupling: {energy_coupling}")
 
-        use_stripped_fp = bool(strip_cofactors or metric == "combined")
+        use_stripped_fp = bool(strip_cofactors or metric in ("substrate", "substrate_min", "combined"))
         drfp_mat = self.stripped_drfp_packed if use_stripped_fp else self.drfp_packed
         drfp_pop_arr = self.stripped_drfp_popcount if use_stripped_fp else self.drfp_popcount
         ecfp_unit_mat = self.stripped_ecfp4_diff_unit if use_stripped_fp else self.ecfp4_diff_unit
@@ -655,6 +660,7 @@ class TransformationSearchEngine:
         seed_rxnfp_vec: np.ndarray | None = None
         seed_has_wildcard = False
         query_stripped_smi = ""
+        seed_coupling = ""
 
         if rxn_id:
             if not RXN_ID_RE.match(rxn_id):
@@ -662,7 +668,7 @@ class TransformationSearchEngine:
             row = conn.execute(
                 """
                 SELECT r.rxn_id, r.status, r.transformation_id, r.written_opposite_to_label,
-                       r.residual, r.cofactor_tags, r.ec, r.name, r.definition,
+                       r.residual, r.cofactor_tags, r.energy_coupling, r.ec, r.name, r.definition,
                        r.rxn_smiles, r.canonical_rxn_smiles, r.has_wildcard, r.fp_idx,
                        t.signature, t.human_label
                 FROM reactions r
@@ -681,6 +687,7 @@ class TransformationSearchEngine:
             fp_idx = int(row["fp_idx"])
             exclude_fp_idx = fp_idx
             seed_has_wildcard = bool(row["has_wildcard"])
+            seed_coupling = row["energy_coupling"] or ""
             query_stripped_smi = self.fp_idx_to_stripped[fp_idx] or (row["canonical_rxn_smiles"] or "")
             q_drfp_packed = drfp_mat[fp_idx]
             q_drfp_pop = int(drfp_pop_arr[fp_idx])
@@ -690,7 +697,7 @@ class TransformationSearchEngine:
             if metric == "rxnfp":
                 if not bool(self.rxnfp_mask[fp_idx]):
                     raise ValidationError(
-                        f"RXNFP embedding is not available for {rxn_id}; use drfp or hybrid"
+                        f"RXNFP embedding is not available for {rxn_id}; use substrate, drfp, or hybrid"
                     )
                 seed_rxnfp_vec = self.rxnfp_unit[fp_idx]
 
@@ -709,6 +716,7 @@ class TransformationSearchEngine:
                 "transformation_id": seed_tid,
                 "signature": row["signature"] or "",
                 "human_label": row["human_label"] or "",
+                "energy_coupling": seed_coupling,
                 "cofactor_tags": sorted(seed_cofactors),
                 "direction_aligned": bool(row["written_opposite_to_label"]),
                 "has_wildcard": seed_has_wildcard,
@@ -719,7 +727,7 @@ class TransformationSearchEngine:
             if metric == "rxnfp":
                 raise ValidationError(
                     "RXNFP cosine is only available for database rxn_id seeds; "
-                    "use drfp or hybrid for custom SMILES queries"
+                    "use substrate, drfp, or hybrid for custom SMILES queries"
                 )
             cls_info = self._classify_smiles_internal(rxn_smiles)
             if cls_info["status"] != "ok":
@@ -728,6 +736,7 @@ class TransformationSearchEngine:
                 )
             seed_tid = cls_info["transformation_id"]
             seed_has_wildcard = bool(cls_info.get("has_wildcard", False))
+            seed_coupling = cls_info.get("energy_coupling", "") or ""
             canon_smi = cls_info["canonical_rxn_smiles"]
             query_stripped_smi = cls_info.get("canonical_stripped_smiles") or canon_smi
             fp_smi = query_stripped_smi if use_stripped_fp else canon_smi
@@ -746,12 +755,26 @@ class TransformationSearchEngine:
                 "transformation_id": seed_tid,
                 "signature": cls_info["signature"],
                 "human_label": cls_info["human_label"],
+                "energy_coupling": seed_coupling,
                 "cofactor_tags": sorted(seed_cofactors),
                 "direction_aligned": bool(cls_info["written_opposite_to_label"]),
                 "has_wildcard": seed_has_wildcard,
                 "canonical_rxn_smiles": canon_smi,
                 "rxnfp_available": False,
             }
+
+        # Resolve auto energy_coupling & smart hydrolysis exclusion
+        resolved_coupling = energy_coupling
+        if resolved_coupling == "auto":
+            resolved_coupling = seed_coupling if seed_coupling not in ("", "uncoupled") else ""
+        if exclude_uncoupled_hydrolysis is None:
+            resolved_excl_hyd = bool(
+                resolved_coupling
+                and resolved_coupling != "hydrolysis_uncoupled"
+                and seed_coupling != "hydrolysis_uncoupled"
+            )
+        else:
+            resolved_excl_hyd = bool(exclude_uncoupled_hydrolysis)
 
         allow_wc = bool(include_wildcards or seed_has_wildcard)
 
@@ -761,27 +784,26 @@ class TransformationSearchEngine:
             if require_mappable and not bool(self.fp_idx_to_mappable[idx]):
                 return False
             ec_c = self.fp_idx_to_coupling[idx]
-            if exclude_uncoupled_hydrolysis and ec_c == "hydrolysis_uncoupled":
+            if resolved_excl_hyd and ec_c == "hydrolysis_uncoupled":
                 return False
-            if energy_coupling:
-                if energy_coupling == "atp":
+            if resolved_coupling:
+                if resolved_coupling == "atp":
                     if ec_c not in ("atp_amp_ppi", "atp_adp_pi", "atp_phospho"):
                         return False
-                elif ec_c != energy_coupling:
+                elif ec_c != resolved_coupling:
                     return False
             return True
 
-        # Select candidate pool (hard thermodynamic/steric/mappable gates via _cand_ok;
-        # soft FG mechanistic similarity in `fg_sim_map` when `broaden=True`).
+        # Stage-1 mechanistic candidate pool (exact class first; broaden only if needed)
         scope_map: dict[int, str] = {}
-        fg_sim_map: dict[int, float] = {}
+        fg_jacc_map: dict[int, float] = {}
         primary_tids: list[str] = [seed_tid] if seed_tid else []
         # If the user wrote a bare dehydration query (A+B>>C+H2O) while requesting
         # an energy-coupled ligase/synthase or excluding hydrolysis, also include
         # the exact H2O-absorbed FG class (where H2O is consumed by ATP->ADP+Pi etc.).
         if (
-            (energy_coupling in ("atp", "atp_adp_pi", "atp_amp_ppi", "ntp_other", "thioester")
-             or exclude_uncoupled_hydrolysis)
+            (resolved_coupling in ("atp", "atp_adp_pi", "atp_amp_ppi", "ntp_other", "thioester")
+             or resolved_excl_hyd)
             and any(t == "sp:H2O" for t, _ in seed_signed_tokens)
         ):
             no_h2o = frozenset((t, s) for t, s in seed_signed_tokens if t != "sp:H2O")
@@ -799,10 +821,10 @@ class TransformationSearchEngine:
             for idx in primary_idxs.tolist():
                 if idx != exclude_fp_idx and _cand_ok(idx):
                     scope_map[idx] = "same_type"
-                    fg_sim_map[idx] = 1.0
+                    fg_jacc_map[idx] = 1.0
 
         broadened = False
-        if broaden and (len(scope_map) < top_k or metric == "combined"):
+        if broaden and len(scope_map) < top_k:
             broadened = True
             # Expand to transformation types sharing signed FG tokens
             # (direction-folded signed Jaccard: max of forward and reversed sign match)
@@ -826,7 +848,7 @@ class TransformationSearchEngine:
                         for idx in self._cofactor_fp_idxs(cand_tid, seed_cofactors).tolist():
                             if idx != exclude_fp_idx and idx not in scope_map and _cand_ok(idx):
                                 scope_map[idx] = "token_overlap"
-                                fg_sim_map[idx] = 0.70 * jacc
+                                fg_jacc_map[idx] = jacc
                         if len(scope_map) >= max(top_k * 5, 250):
                             break
 
@@ -835,7 +857,7 @@ class TransformationSearchEngine:
                         for idx in self.tid_to_fp_idxs.get(cand_tid, ()).tolist():
                             if idx != exclude_fp_idx and idx not in scope_map and _cand_ok(idx):
                                 scope_map[idx] = "token_overlap"
-                                fg_sim_map[idx] = 0.70 * jacc
+                                fg_jacc_map[idx] = jacc
                         if len(scope_map) >= max(top_k * 5, 250):
                             break
 
@@ -849,104 +871,42 @@ class TransformationSearchEngine:
         if metric == "rxnfp" and len(cand_idxs) > 0:
             cand_idxs = cand_idxs[self.rxnfp_mask[cand_idxs]]
 
-        # Stage-2b hard substrate filters (size_ratio, max_size_expansion & self-condensation gate)
-        sub_metrics_cache: dict[int, dict[str, Any]] = {}
-        if len(cand_idxs) > 0 and (
-            min_size_ratio > 0.0 or max_exp is not None or exclude_self_condensation
-        ):
-            kept = []
-            for fp_i in cand_idxs.tolist():
-                sm = compute_whole_substrate_similarity(
-                    query_stripped_smi, self.fp_idx_to_stripped[fp_i]
-                )
-                sub_metrics_cache[fp_i] = sm
-                if min_size_ratio > 0.0 and sm["size_ratio"] < min_size_ratio:
-                    continue
-                if max_exp is not None and sm["size_expansion"] > max_exp:
-                    continue
-                if exclude_self_condensation and sm["is_self_condensation"]:
-                    continue
-                kept.append(fp_i)
-            cand_idxs = np.array(kept, dtype=np.int32)
+        top_fp_idxs, top_scores, sub_metrics_cache, variant_counts = rank_gated_candidates(
+            cand_idxs=cand_idxs,
+            scope_map=scope_map,
+            fg_jacc_map=fg_jacc_map,
+            metric=metric,
+            top_k=top_k,
+            query_stripped_smi=query_stripped_smi,
+            cand_stripped_smiles=self.fp_idx_to_stripped,
+            q_drfp_packed=q_drfp_packed,
+            q_drfp_pop=q_drfp_pop,
+            drfp_mat=drfp_mat,
+            drfp_pop_arr=drfp_pop_arr,
+            q_ecfp_unit=q_ecfp_unit,
+            q_ecfp_norm=q_ecfp_norm,
+            ecfp_unit_mat=ecfp_unit_mat,
+            ecfp_norm_arr=ecfp_norm_arr,
+            seed_rxnfp_vec=seed_rxnfp_vec,
+            rxnfp_unit_mat=self.rxnfp_unit,
+            min_size_ratio=min_size_ratio,
+            max_size_expansion=max_exp,
+            exclude_self_condensation=exclude_self_condensation,
+            match_charge=match_charge,
+            deduplicate_scaffolds=deduplicate_scaffolds,
+        )
 
-        if len(cand_idxs) == 0:
+        if len(top_fp_idxs) == 0:
             return {
                 "seed": seed_info,
                 "metric": metric,
                 "same_cofactor": same_cofactor,
-                "strip_cofactors": strip_cofactors,
+                "strip_cofactors": use_stripped_fp,
                 "include_wildcards": allow_wc,
                 "broadened": broadened,
-                "candidate_pool_size": 0,
+                "candidate_pool_size": int(len(cand_idxs)),
                 "hits": [],
             }
-
-        # Score candidates
-        if metric == "drfp":
-            scores = drfp_tanimoto_batch(
-                q_drfp_packed,
-                q_drfp_pop,
-                drfp_mat[cand_idxs],
-                drfp_pop_arr[cand_idxs],
-            )
-        elif metric == "hybrid":
-            scores = hybrid_cosine_batch(
-                q_ecfp_unit,
-                q_ecfp_norm,
-                q_drfp_packed,
-                q_drfp_pop,
-                ecfp_unit_mat[cand_idxs],
-                ecfp_norm_arr[cand_idxs],
-                drfp_mat[cand_idxs],
-                drfp_pop_arr[cand_idxs],
-            )
-        elif metric == "substrate":
-            sub_arr = np.zeros((len(cand_idxs),), dtype=np.float32)
-            for pos, fp_i in enumerate(cand_idxs.tolist()):
-                sm = sub_metrics_cache.get(fp_i)
-                if sm is None:
-                    sm = compute_whole_substrate_similarity(
-                        query_stripped_smi, self.fp_idx_to_stripped[fp_i]
-                    )
-                    sub_metrics_cache[fp_i] = sm
-                sub_arr[pos] = sm["substrate_score"]
-            scores = sub_arr
-        elif metric == "combined":
-            drfp_sc = drfp_tanimoto_batch(
-                q_drfp_packed,
-                q_drfp_pop,
-                drfp_mat[cand_idxs],
-                drfp_pop_arr[cand_idxs],
-            )
-            ecfp_sc = np.zeros((len(cand_idxs),), dtype=np.float32)
-            if q_ecfp_norm > 0.0:
-                raw_cos = (ecfp_unit_mat[cand_idxs] @ q_ecfp_unit).astype(np.float32)
-                ecfp_sc = np.where(
-                    ecfp_norm_arr[cand_idxs] > 0.0, np.maximum(0.0, raw_cos), 0.0
-                )
-            sub_arr = np.zeros((len(cand_idxs),), dtype=np.float32)
-            for pos, fp_i in enumerate(cand_idxs.tolist()):
-                sm = sub_metrics_cache.get(fp_i)
-                if sm is None:
-                    sm = compute_whole_substrate_similarity(
-                        query_stripped_smi, self.fp_idx_to_stripped[fp_i]
-                    )
-                    sub_metrics_cache[fp_i] = sm
-                sub_arr[pos] = sm["sp_rms_tanimoto"]
-            fg_arr = np.array(
-                [fg_sim_map.get(int(i), 0.0) for i in cand_idxs], dtype=np.float32
-            )
-            # Parameter-free equal-weight mean across the 4 [0, 1] orthogonal views
-            # (zero tuned weights, tie-safe).
-            scores = (0.25 * (sub_arr + drfp_sc + ecfp_sc + fg_arr)).astype(np.float32)
-        else:  # rxnfp
-            scores = (self.rxnfp_unit[cand_idxs] @ seed_rxnfp_vec).astype(np.float32)
-
-        # Also compute complementary DRFP Tanimoto & Hybrid cosine for top-K display
-        k = min(top_k, len(cand_idxs))
-        top_pos = np.argsort(-scores)[:k]
-        top_fp_idxs = cand_idxs[top_pos]
-        top_scores = scores[top_pos]
 
         top_drfp = drfp_tanimoto_batch(
             q_drfp_packed,
@@ -984,6 +944,8 @@ class TransformationSearchEngine:
                     "rank": rank,
                     "rxn_id": rid,
                     "score": round(float(sc), 4),
+                    "sp_rms_tanimoto": sm["sp_rms_tanimoto"],
+                    "min_pair_tanimoto": sm["min_pair_tanimoto"],
                     "drfp_tanimoto": round(float(d_sc), 4),
                     "hybrid_cosine": round(float(h_sc), 4),
                     "substrate_tanimoto": sm["substrate_tanimoto"],
@@ -991,8 +953,10 @@ class TransformationSearchEngine:
                     "product_tanimoto": sm["product_tanimoto"],
                     "size_ratio": sm["size_ratio"],
                     "size_expansion": sm["size_expansion"],
-                    "substrate_score": sm["substrate_score"],
+                    "max_charge_diff": sm["max_charge_diff"],
+                    "charge_compatible": sm["charge_compatible"],
                     "is_self_condensation": sm["is_self_condensation"],
+                    "n_collapsed_variants": int(variant_counts.get(fp_i, 1)),
                     "match_scope": scope_map[fp_i],
                     "transformation_id": rec.get("transformation_id", ""),
                     "signature": rec.get("signature", ""),
@@ -1013,7 +977,7 @@ class TransformationSearchEngine:
             "seed": seed_info,
             "metric": metric,
             "same_cofactor": same_cofactor,
-            "strip_cofactors": strip_cofactors,
+            "strip_cofactors": use_stripped_fp,
             "include_wildcards": allow_wc,
             "broadened": broadened,
             "candidate_pool_size": int(len(cand_idxs)),

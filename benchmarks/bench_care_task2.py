@@ -49,6 +49,7 @@ from enzyme_discovery.retrieval.fingerprints import (
     compute_whole_substrate_similarity,
     drfp_tanimoto_batch,
 )
+from enzyme_discovery.retrieval.ranking import rank_gated_candidates
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CARE_DIR = REPO_ROOT / "benchmarks" / "external" / "care_task2"
@@ -254,41 +255,65 @@ def evaluate_split_from_cache(
         else:
             pool = tr_uid_arr
 
-        # Strict leakage guard: exclude identical reaction SMILES (uid == q_uid)
-        pool_arr = pool[pool != q_uid]
+        # Strict leakage guard: exclude identical raw, canonical, or stripped SMILES
+        q_cf = qrec["canon_full"]
+        q_cs = qrec["canon_strip"]
+        pool_arr = np.array(
+            [
+                int(u) for u in pool.tolist()
+                if int(u) != q_uid
+                and all_recs[int(u)]["canon_full"] != q_cf
+                and all_recs[int(u)]["canon_strip"] != q_cs
+            ],
+            dtype=np.int32,
+        )
         if len(pool_arr) == 0:
-            pool_arr = tr_uid_arr[tr_uid_arr != q_uid]
-
-        s_strip = drfp_tanimoto_batch(
-            drfp_strip[q_uid], int(pop_strip[q_uid]),
-            drfp_strip[pool_arr], pop_strip[pool_arr],
-        )
-        s_full = drfp_tanimoto_batch(
-            drfp_full[q_uid], int(pop_full[q_uid]),
-            drfp_full[pool_arr], pop_full[pool_arr],
-        )
-        pre_score = 0.7 * s_strip + 0.3 * s_full
-        pre_ord = np.argsort(-pre_score, kind="mergesort")[:rerank_pool]
-        cand_uids = pool_arr[pre_ord]
-
-        q_strip = qrec["canon_strip"]
-        q_ecof = qrec["exact_cofactors"]
-        ec_best_score: dict[str, float] = {}
-        for pos, cu in enumerate(cand_uids):
-            c_uid = int(cu)
-            ws = compute_whole_substrate_similarity(q_strip, all_recs[c_uid]["canon_strip"])
-            cof_bonus = 0.05 if (q_ecof and q_ecof == all_recs[c_uid]["exact_cofactors"]) else 0.0
-            final_s = (
-                0.45 * float(s_strip[pre_ord[pos]])
-                + 0.15 * float(s_full[pre_ord[pos]])
-                + 0.40 * float(ws["substrate_tanimoto"])
-                + cof_bonus
+            pool_arr = np.array(
+                [
+                    int(u) for u in tr_uid_arr.tolist()
+                    if int(u) != q_uid
+                    and all_recs[int(u)]["canon_full"] != q_cf
+                    and all_recs[int(u)]["canon_strip"] != q_cs
+                ],
+                dtype=np.int32,
             )
-            for ec in uid_to_ecs[c_uid]:
-                if final_s > ec_best_score.get(ec, -1.0):
-                    ec_best_score[ec] = final_s
 
-        ranked_ecs = [ec for ec, _ in sorted(ec_best_score.items(), key=lambda kv: -kv[1])]
+        # Pre-trim only very large pools (> 320) using stripped DRFP, then apply the exact
+        # production weight-free gated substrate ranking (zero composite weights!)
+        if len(pool_arr) > max(rerank_pool * 4, 320):
+            s_pre = drfp_tanimoto_batch(
+                drfp_strip[q_uid], int(pop_strip[q_uid]),
+                drfp_strip[pool_arr], pop_strip[pool_arr],
+            )
+            cand_uids = pool_arr[np.argsort(-s_pre, kind="mergesort")[: max(rerank_pool * 4, 320)]]
+        else:
+            cand_uids = pool_arr
+
+        scope_m = {int(u): "same_type" for u in cand_uids.tolist()}
+        fg_m = {int(u): 1.0 for u in cand_uids.tolist()}
+        strip_lookup = [r["canon_strip"] for r in all_recs]
+        top_uids, top_scores, _, _ = rank_gated_candidates(
+            cand_idxs=cand_uids,
+            scope_map=scope_m,
+            fg_jacc_map=fg_m,
+            metric="substrate",
+            top_k=min(50, len(cand_uids)),
+            query_stripped_smi=q_cs,
+            cand_stripped_smiles=strip_lookup,
+            q_drfp_packed=drfp_strip[q_uid],
+            q_drfp_pop=int(pop_strip[q_uid]),
+            drfp_mat=drfp_strip,
+            drfp_pop_arr=pop_strip,
+        )
+
+        # Preserve exact ranked order of ECs from the weight-free ranked reactions
+        ranked_ecs: list[str] = []
+        seen_ecs: set[str] = set()
+        for c_uid in top_uids.tolist():
+            for ec in uid_to_ecs[int(c_uid)]:
+                if ec not in seen_ecs:
+                    seen_ecs.add(ec)
+                    ranked_ecs.append(ec)
         top1_preds.append(ranked_ecs[0] if ranked_ecs else "")
         top5_preds.append(ranked_ecs[:5])
 

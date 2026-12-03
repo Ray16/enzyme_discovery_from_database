@@ -74,6 +74,7 @@ def sample_reviewed_first_cohort(
     max_per_reaction: int = 20,
     min_length: int = 80,
     max_length: int = 1200,
+    rxn_ranks: dict[str, int] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """Select a reaction-balanced cohort prioritizing Swiss-Prot reviewed enzymes
     first (`review_tier='reviewed'`), then filling diversity slots via 3-mer
@@ -98,26 +99,51 @@ def sample_reviewed_first_cohort(
 
     vecs = np.vstack([kmer3_unit_vector(s) for s in work["sequence"].astype(str)])
 
-    # Compute per-reaction quota (balanced across reactions, capped at max_per_reaction)
+    # Compute per-reaction quota (rank-weighted when rxn_ranks provided, else balanced)
     rxn_groups = list(work.groupby("rxn_id", sort=True).indices.items())
     n_rxns = len(rxn_groups)
-    base_cap = min(max_per_reaction, max(1, total_budget // max(1, n_rxns)))
-
     quotas: dict[str, int] = {}
     remaining_budget = total_budget
-    # First pass: satisfy small reactions completely
-    for rxn_id, idxs in sorted(rxn_groups, key=lambda kv: len(kv[1])):
-        take = min(len(idxs), base_cap, remaining_budget)
-        quotas[rxn_id] = take
-        remaining_budget -= take
-    # Second pass: distribute leftover budget up to max_per_reaction
-    if remaining_budget > 0:
-        for rxn_id, idxs in sorted(rxn_groups, key=lambda kv: -len(kv[1])):
-            room = min(len(idxs), max_per_reaction) - quotas[rxn_id]
-            if room > 0 and remaining_budget > 0:
-                add = min(room, remaining_budget)
-                quotas[rxn_id] += add
-                remaining_budget -= add
+
+    if rxn_ranks:
+        # Harmonic rank weighting (1 / rank): higher-ranked substrate matches
+        # receive proportionally larger enzyme quotas, with a floor of 1 where budget allows.
+        ranked_groups = sorted(
+            rxn_groups, key=lambda kv: (int(rxn_ranks.get(kv[0], 10**6)), kv[0])
+        )
+        weights = {rid: 1.0 / max(1, int(rxn_ranks.get(rid, n_rxns + 1))) for rid, _ in ranked_groups}
+        w_sum = sum(weights.values()) or 1.0
+        for rxn_id, idxs in ranked_groups:
+            if remaining_budget <= 0:
+                quotas[rxn_id] = 0
+                continue
+            target = max(1, int(round(total_budget * (weights[rxn_id] / w_sum))))
+            take = min(len(idxs), max_per_reaction, target, remaining_budget)
+            quotas[rxn_id] = take
+            remaining_budget -= take
+        # Distribute any remaining budget to top-ranked reactions first
+        if remaining_budget > 0:
+            for rxn_id, idxs in ranked_groups:
+                room = min(len(idxs), max_per_reaction) - quotas[rxn_id]
+                if room > 0 and remaining_budget > 0:
+                    add = min(room, remaining_budget)
+                    quotas[rxn_id] += add
+                    remaining_budget -= add
+    else:
+        base_cap = min(max_per_reaction, max(1, total_budget // max(1, n_rxns)))
+        # First pass: satisfy small reactions completely
+        for rxn_id, idxs in sorted(rxn_groups, key=lambda kv: len(kv[1])):
+            take = min(len(idxs), base_cap, remaining_budget)
+            quotas[rxn_id] = take
+            remaining_budget -= take
+        # Second pass: distribute leftover budget up to max_per_reaction
+        if remaining_budget > 0:
+            for rxn_id, idxs in sorted(rxn_groups, key=lambda kv: -len(kv[1])):
+                room = min(len(idxs), max_per_reaction) - quotas[rxn_id]
+                if room > 0 and remaining_budget > 0:
+                    add = min(room, remaining_budget)
+                    quotas[rxn_id] += add
+                    remaining_budget -= add
 
     selected_rows = []
     nb_rows = []

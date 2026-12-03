@@ -527,47 +527,47 @@
 
   <div class="kpi-grid">
     <div class="kpi">
-      <div class="val">29,221</div>
-      <div class="lbl">Classified ModelSEED reactions (21,459 exact + 7,762 balanced wildcards; of 33,246)</div>
+      <div class="val">29,777</div>
+      <div class="lbl">Classified ModelSEED reactions (21,889 exact + 7,888 balanced wildcards; of 33,664)</div>
     </div>
     <div class="kpi">
       <div class="val">85 + 2 + 40</div>
       <div class="lbl">Curated SMARTS groups + 2 ring counts + 40 small inorganic species tokens</div>
     </div>
     <div class="kpi">
-      <div class="val">632 <span style="font-size:14px;font-weight:500;color:#64748b;">(3,049 total)</span></div>
-      <div class="lbl">Populated classes (&ge;5 reactions), covering 87% of classified reactions</div>
+      <div class="val">651 <span style="font-size:14px;font-weight:500;color:#64748b;">(3,126 total)</span></div>
+      <div class="lbl">Populated classes (&ge;5 reactions), covering 86.9% of classified reactions</div>
     </div>
     <div class="kpi">
-      <div class="val">0.894 / 0.866</div>
-      <div class="lbl">EC3 homogeneity / purity across 13,937 EC3-annotated reactions</div>
+      <div class="val">0.894 / 0.865</div>
+      <div class="lbl">EC3 homogeneity / purity across EC3-annotated reactions</div>
     </div>
   </div>
 
   <!-- 1. Pipeline -->
   <section>
-    <h2>1. Four-Step Encoding Pipeline</h2>
-    <p class="sec-sub">Implemented in <code>fg_panel.py</code> and run across ModelSEED via <code>transformation_signature_census.py</code>.</p>
+    <h2>1. Four-Step Encoding Pipeline (+ Stage-2 Weight-Free Substrate Ranking)</h2>
+    <p class="sec-sub">Implemented in <code>enzyme_discovery.chemistry.fg_panel</code>, <code>census.py</code>, and <code>enzyme_discovery.retrieval.{fingerprints,ranking}.py</code>.</p>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
-        <h3>Standardise Species</h3>
-        <p>Neutralise pH-7 microspecies via RDKit <code>Uncharger</code> (so <code>R-[NH3+]</code> counts as <code>amine_primary</code>, not quaternary N) and rewrite imidic-acid tautomers (<code>HO-C=N</code> &rarr; <code>O=C-NH</code>).</p>
+        <h3>Standardise Species (Stage 1 &amp; 2)</h3>
+        <p>Neutralise pH-7 microspecies via RDKit <code>Uncharger</code> (so <code>R-[NH3+]</code> counts as <code>amine_primary</code>, not quaternary N) and rewrite imidic-acid tautomers (<code>HO-C=N</code> &rarr; <code>O=C-NH</code>). Applied identically before Stage-2 DRFP, ECFP4-diff, and Morgan substrate fingerprints.</p>
       </div>
       <div class="step">
         <div class="step-num">2</div>
-        <h3>Strip Conjugate Cofactor Pairs</h3>
-        <p>Match cofactors by InChIKey connectivity block and remove them <em>only</em> when the conjugate partner sits on the opposite side (e.g. <code>ATP &rarr; ADP + Pi</code>, <code>NAD+ &rarr; NADH</code>), storing them separately in <code>cofactor_tags</code>.</p>
+        <h3>Strip Cofactors &amp; Tag Coupling</h3>
+        <p>Match cofactors by <code>InChIKey-14</code> and remove them <em>only</em> in conjugate pairs across the arrow (e.g. <code>ATP &rarr; ADP + Pi</code>, <code>NAD+ &rarr; NADH</code>), recording <code>exact_cofactor_tags</code> and thermodynamic <code>energy_coupling</code> (9 classes).</p>
       </div>
       <div class="step">
         <div class="step-num">3</div>
         <h3>Count Groups &amp; Take Net Delta</h3>
-        <p>Count mutually exclusive functional groups (anchor-atom deduplicated), ring counts, and inorganic tokens (<code>sp:H2O</code>, <code>sp:CO2</code>, &hellip;) on remaining species, then compute <code>count(RHS) &minus; count(LHS)</code>.</p>
+        <p>Count 85 mutually exclusive functional groups (anchor-atom deduplicated), ring counts, and 40 inorganic tokens (<code>sp:H2O</code>, <code>sp:CO2</code>, &hellip;) on remaining species, then compute <code>count(RHS) &minus; count(LHS)</code>.</p>
       </div>
       <div class="step">
         <div class="step-num">4</div>
-        <h3>Direction-Fold &amp; Sub-Type</h3>
-        <p>Keep the sign (<code>+</code>/<code>&minus;</code>) of each nonzero token and fold forward/reverse equations into one <code>class_id</code>. Reactions with zero net group change are sub-typed (e.g. <code>group_transfer</code>, <code>isomerisation</code>, <code>stereo_only</code>).</p>
+        <h3>Direction-Fold, Sub-Type &amp; Rank</h3>
+        <p>Fold forward/reverse equations into one <code>class_id</code> and deterministically sub-type zero-delta reactions (e.g. <code>group_transfer:thioester&lt;-&gt;thiol</code>). Stage 2 then ranks purely by bipartite substrate Tanimoto (<code>sp_rms_tanimoto</code> / <code>min_pair_tanimoto</code>) with zero composite weights.</p>
       </div>
     </div>
   </section>
@@ -580,13 +580,13 @@
     <div class="worked-box">
       <div class="worked-header">
         <div class="title">rxn05123 &mdash; Glutamate&ndash;putrescine ligase</div>
-        <div class="meta">EC 6.3.1.11 &middot; Primary class: T00023 (193 reactions)</div>
+        <div class="meta">EC 6.3.1.11 &middot; Primary class: T00024 (234 reactions) &middot; Coupling: atp_adp_pi</div>
       </div>
 
       <div class="eq-banner">
         <span class="strike">ATP</span> + L-glutamate + putrescine &nbsp;&xrarr;&nbsp;
         <span class="strike">ADP + P<sub>i</sub></span> + &gamma;-glutamylputrescine
-        <span style="margin-left:8px;"><span class="tok tok-cof">cofactor: NTP&gt;NDP+Pi:+1</span></span>
+        <span style="margin-left:8px;"><span class="tok tok-cof">exact: ATP&gt;ADP+Pi:+1</span> <span class="tok tok-neutral">coupling: atp_adp_pi</span></span>
       </div>
 
       <div class="worked-grid">
@@ -629,7 +629,7 @@
         <div>
           <div style="font-size:12px;color:#475569;margin-bottom:4px;"><strong>Net Delta (RHS &minus; LHS) &rarr; Class Signature</strong></div>
           <div class="tokens">
-            <span class="class-id" style="margin:0 4px 0 0;">T00023</span>
+            <span class="class-id" style="margin:0 4px 0 0;">T00024</span>
             <span class="tok tok-plus">+amide</span>
             <span class="tok tok-minus">-amine_primary</span>
             <span class="tok tok-minus">-carboxylic_acid</span>
@@ -638,7 +638,8 @@
         <div>
           <div style="font-size:12px;color:#475569;margin-bottom:4px;"><strong>Recorded Separately</strong></div>
           <div class="tokens">
-            <span class="tok tok-cof">NTP&gt;NDP+Pi:+1</span>
+            <span class="tok tok-cof">ATP&gt;ADP+Pi:+1</span>
+            <span class="tok tok-neutral">atp_adp_pi</span>
             <span class="tok tok-neutral">written_opposite: 0</span>
           </div>
         </div>
@@ -685,9 +686,9 @@
             <td>
               <div class="rxn-eq">ATP + L-glutamate + putrescine &rarr; ADP + P<sub>i</sub> + &gamma;-glutamylputrescine</div>
             </td>
-            <td><span class="tok tok-cof">NTP&gt;NDP+Pi:+1</span></td>
+            <td><span class="tok tok-cof">ATP&gt;ADP+Pi:+1</span><div class="note"><code>atp_adp_pi</code></div></td>
             <td>
-              <span class="class-id">T00023</span>
+              <span class="class-id">T00024</span>
               <div class="tokens">
                 <span class="tok tok-plus">+amide</span>
                 <span class="tok tok-minus">-amine_primary</span>
@@ -705,15 +706,15 @@
             <td>
               <div class="rxn-eq">ATP + L-glutamate + histamine &rarr; AMP + PP<sub>i</sub> + &gamma;-glutamylhistamine</div>
             </td>
-            <td><span class="tok tok-cof">NTP&gt;NMP+PPi:+1</span></td>
+            <td><span class="tok tok-cof">ATP&gt;AMP+PPi:+1</span><div class="note"><code>atp_amp_ppi</code></div></td>
             <td>
-              <span class="class-id">T00023</span>
+              <span class="class-id">T00024</span>
               <div class="tokens">
                 <span class="tok tok-plus">+amide</span>
                 <span class="tok tok-minus">-amine_primary</span>
                 <span class="tok tok-minus">-carboxylic_acid</span>
               </div>
-              <div class="note">Same organic class as rxn05123; AMP+PP<sub>i</sub> cleavage preserved in cofactor tag.</div>
+              <div class="note">Same organic class as rxn05123; AMP+PP<sub>i</sub> cleavage separated by <code>energy_coupling</code>.</div>
             </td>
           </tr>
 
@@ -725,9 +726,9 @@
             <td>
               <div class="rxn-eq">succinyl-CoA + L-ornithine &rarr; CoA-SH + N-succinylornithine</div>
             </td>
-            <td><span class="tok tok-neutral">none</span></td>
+            <td><span class="tok tok-neutral">thioester</span></td>
             <td>
-              <span class="class-id">T00020</span>
+              <span class="class-id">T00013</span>
               <div class="tokens">
                 <span class="tok tok-plus">+amide</span>
                 <span class="tok tok-minus">-amine_primary</span>
@@ -746,16 +747,16 @@
             <td>
               <div class="rxn-eq">H<sub>2</sub>O + nylon-6 dimer &rarr; 2 &times; 6-aminohexanoate</div>
             </td>
-            <td><span class="tok tok-neutral">none</span></td>
+            <td><span class="tok tok-neutral">hydrolysis_uncoupled</span></td>
             <td>
-              <span class="class-id">T00008</span>
+              <span class="class-id">T00006</span>
               <div class="tokens">
                 <span class="tok tok-minus">-amide</span>
                 <span class="tok tok-plus">+amine_primary</span>
                 <span class="tok tok-plus">+carboxylic_acid</span>
                 <span class="tok tok-sp-minus">-sp:H2O</span>
               </div>
-              <div class="note">Explicit <code>sp:H2O</code> token separates hydrolysis / direct condensation from ATP ligation.</div>
+              <div class="note">Explicit <code>sp:H2O</code> token + <code>hydrolysis_uncoupled</code> separates hydrolases from ATP ligases.</div>
             </td>
           </tr>
 
@@ -767,14 +768,14 @@
             <td>
               <div class="rxn-eq">NADPH + ketone &rarr; NADP<sup>+</sup> + alcohol <em>(written as reduction)</em></div>
             </td>
-            <td><span class="tok tok-cof">NAD(P)H:-1</span></td>
+            <td><span class="tok tok-cof">NADPH:-1</span><div class="note"><code>redox</code></div></td>
             <td>
-              <span class="class-id">T00001</span><span class="flag">written_opposite = 1</span>
+              <span class="class-id">T00002</span><span class="flag">written_opposite = 1</span>
               <div class="tokens">
                 <span class="tok tok-minus">-alcohol</span>
                 <span class="tok tok-plus">+ketone</span>
               </div>
-              <div class="note">DB delta is <code>alcohol:+1; ketone:-1</code>; direction-folded into T00001.</div>
+              <div class="note">DB delta is <code>alcohol:+1; ketone:-1</code>; direction-folded into T00002 (1,319 reactions).</div>
             </td>
           </tr>
 
@@ -786,9 +787,9 @@
             <td>
               <div class="rxn-eq">ITP + D-glucose &rarr; IDP + D-glucose-6-phosphate</div>
             </td>
-            <td><span class="tok tok-cof">NTP&gt;NDP:+1</span></td>
+            <td><span class="tok tok-cof">ITP&gt;IDP:+1</span><div class="note"><code>ntp_other</code></div></td>
             <td>
-              <span class="class-id">T00009</span>
+              <span class="class-id">T00010</span>
               <div class="tokens">
                 <span class="tok tok-plus">+C-O-P_ester</span>
                 <span class="tok tok-minus">-alcohol</span>
@@ -805,7 +806,7 @@
             <td>
               <div class="rxn-eq">L-arginine &rarr; CO<sub>2</sub> + agmatine</div>
             </td>
-            <td><span class="tok tok-neutral">none</span></td>
+            <td><span class="tok tok-neutral">uncoupled</span></td>
             <td>
               <span class="class-id">T00019</span>
               <div class="tokens">
@@ -824,13 +825,13 @@
             <td>
               <div class="rxn-eq">acetyl-CoA + thioethanolamine &rarr; CoA-SH + S-acetylthioethanolamine</div>
             </td>
-            <td><span class="tok tok-neutral">none</span></td>
+            <td><span class="tok tok-neutral">uncoupled</span></td>
             <td>
-              <span class="class-id">T00004</span>
+              <span class="class-id">T00136</span>
               <div class="tokens">
-                <span class="tok tok-neutral">(no FG change: group_transfer)</span>
+                <span class="tok tok-neutral">(no FG change: group_transfer:thioester&lt;-&gt;thiol)</span>
               </div>
-              <div class="note">Thioester &amp; thiol appear on both sides (zero net delta); sub-typed as <code>group_transfer</code>.</div>
+              <div class="note">Zero net delta; deterministically sub-typed by swapped FG motif (<code>thioester&lt;-&gt;thiol</code>).</div>
             </td>
           </tr>
         </tbody>
@@ -842,13 +843,13 @@
   <section>
     <h2>4. Machine-Readable TSV Format</h2>
     <p class="sec-sub">Excerpt from <code>transformation_assignments.tsv</code> (tab-delimited, one row per ModelSEED reaction).</p>
-<pre>rxn_id    ec         status  class_id  class_support  class_signature                                      written_opposite_to_label  residual        cofactor_tags    net_delta_db_direction
-rxn05123  6.3.1.11   ok      T00023    193            +amide, -amine_primary, -carboxylic_acid             0                                          NTP&gt;NDP+Pi:+1    amide:+1;amine_primary:-1;carboxylic_acid:-1
-rxn01553  6.3.2.18   ok      T00023    193            +amide, -amine_primary, -carboxylic_acid             0                                          NTP&gt;NMP+PPi:+1   amide:+1;amine_primary:-1;carboxylic_acid:-1
-rxn24306  2.3.1.109  ok      T00020    222            +amide, -amine_primary, -thioester, +thiol           0                                                           amide:+1;amine_primary:-1;thioester:-1;thiol:+1
-rxn00044  3.5.1.46   ok      T00008    407            -amide, +amine_primary, +carboxylic_acid, -sp:H2O    0                                                           amide:-1;amine_primary:+1;carboxylic_acid:+1;sp:H2O:-1
-rxn14124  1.1.1.213  ok      T00001    1083           -alcohol, +ketone                                    1                                          NAD(P)H:-1       alcohol:+1;ketone:-1
-rxn02607  2.3.1.11   ok      T00004    584            (no FG change: group_transfer)                       0                          group_transfer</pre>
+<pre>rxn_id    ec         status  class_id  n_rxn  class_signature                                      opp  energy_coupling       exact_cofactor_tags  residual
+rxn05123  6.3.1.11   ok      T00024    234    +amide, -amine_primary, -carboxylic_acid             0    atp_adp_pi            ATP&gt;ADP+Pi:+1
+rxn01553  6.3.2.18   ok      T00024    234    +amide, -amine_primary, -carboxylic_acid             0    atp_amp_ppi           ATP&gt;AMP+PPi:+1
+rxn24306  2.3.1.109  ok      T00013    363    +amide, -amine_primary, -thioester, +thiol           0    thioester
+rxn00044  3.5.1.46   ok      T00006    620    -amide, +amine_primary, +carboxylic_acid, -sp:H2O    0    hydrolysis_uncoupled
+rxn14124  1.1.1.213  ok      T00002    1319   -alcohol, +ketone                                    1    redox                 NADPH:-1
+rxn02607  2.3.1.11   ok      T00136    31     (no FG change: group_transfer:thioester&lt;-&gt;thiol)     0    uncoupled                                  group_transfer:thioester&lt;-&gt;thiol</pre>
   </section>
 
   <!-- 5. Design Notes -->
@@ -857,21 +858,21 @@ rxn02607  2.3.1.11   ok      T00004    584            (no FG change: group_trans
     <div class="notes-grid">
       <div class="note-card">
         <h3>Why a Curated Panel Instead of RDKit <code>fr_*</code>?</h3>
-        <p>RDKit's built-in <code>Chem.Fragments</code> are drug-likeness descriptors with overlapping aliases (e.g. counting amide N as amine N, or protonated <code>[NH3+]</code> as quaternary N). The v2 panel defines 64 mutually exclusive biochemical SMARTS.</p>
+        <p>RDKit's built-in <code>Chem.Fragments</code> are drug-likeness descriptors with overlapping aliases (e.g. counting amide N as amine N, or protonated <code>[NH3+]</code> as quaternary N). The v3 panel defines 85 mutually exclusive biochemical SMARTS + 40 inorganic tokens.</p>
       </div>
       <div class="note-card">
         <h3>Why Strip Cofactors Only in Conjugate Pairs?</h3>
         <p>Removing <code>ATP + ADP + P<sub>i</sub></code> only when both sides of the pair are present prevents accidentally erasing substrate-level phosphate chemistry (e.g. a phosphorylase consuming free P<sub>i</sub> still shows <code>-sp:Pi</code>).</p>
       </div>
       <div class="note-card">
-        <h3>Organic vs. Cofactor-Split Views</h3>
-        <p>The primary class groups reactions by organic transformation (<code>T00023</code> merges <code>NTP&gt;NDP+Pi</code> and <code>NTP&gt;NMP+PPi</code> amide ligases), while retaining <code>cofactor_tags</code> so downstream analyses can stratify by energy-coupling mechanism whenever needed.</p>
+        <h3>Weight-Free Stage-2 Substrate Ranking</h3>
+        <p>Stage 1 gates by exact organic transformation (<code>T00024</code>) and <code>energy_coupling</code> (<code>atp_adp_pi</code> vs. <code>atp_amp_ppi</code>). Stage 2 then ranks purely by standardized bipartite whole-substrate Tanimoto (<code>sp_rms_tanimoto</code> or bottleneck <code>min_pair_tanimoto</code>) with pH-7 charge &amp; steric expansion checks and scaffold deduplication—zero composite weights.</p>
       </div>
     </div>
   </section>
 
   <footer>
-    Generated from <code>transformation_classification/</code> (ModelSEED v2 transformation-signature census). Self-contained HTML &mdash; no external assets required.
+    Generated from <code>enzyme_discovery</code> (ModelSEED v3 transformation-signature census &amp; weight-free substrate retrieval). Self-contained HTML &mdash; no external assets required.
   </footer>
 
 </div>

@@ -82,6 +82,7 @@ def map_reactions_to_enzymes(
     total_budget: int = 100,
     max_per_reaction: int = 20,
     per_query_limit: int = 100,
+    rxn_ranks: dict[str, int] | None = None,
     offline: bool = False,
 ) -> dict:
     """Resolve ModelSEED reactions -> Rhea/EC -> UniProt (Swiss-Prot first),
@@ -145,7 +146,10 @@ def map_reactions_to_enzymes(
         raw_df.to_csv(out / "mapped_enzymes.tsv", sep="\t", index=False)
 
     sel_df, nb_df, cohort_summary = sample_reviewed_first_cohort(
-        raw_df, total_budget=total_budget, max_per_reaction=max_per_reaction
+        raw_df,
+        total_budget=total_budget,
+        max_per_reaction=max_per_reaction,
+        rxn_ranks=rxn_ranks,
     )
     sel_df.to_csv(out / "balanced_cohort.tsv", sep="\t", index=False)
     nb_df.to_csv(out / "neighborhood_map.tsv", sep="\t", index=False)

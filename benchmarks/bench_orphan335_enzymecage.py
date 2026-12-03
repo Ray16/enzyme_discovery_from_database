@@ -48,6 +48,7 @@ from enzyme_discovery.retrieval.fingerprints import (
     compute_whole_substrate_similarity,
     drfp_tanimoto_batch,
 )
+from enzyme_discovery.retrieval.ranking import rank_gated_candidates
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ECAGE_DIR = REPO_ROOT / "benchmarks" / "external" / "EnzymeCAGE" / "dataset"
@@ -243,11 +244,12 @@ def main() -> None:
     all_ref_arr = np.arange(n_ref, dtype=np.int32)
 
     methods = [
-        "1_enzymecage_getrsim",
+        "1_enzymecage_getrsim_prefilter",
         "2_raw_drfp",
         "3_raw_ecfp4_diff",
-        "4_enzyme_discovery",
+        "4_enzyme_discovery_gated_substrate",
     ]
+    ref_strip_list = [r["canon_strip"] for r in ref_recs]
     eval_rows = []
     for qi in range(len(q_smis)):
         q_idx = n_ref + qi
@@ -257,14 +259,22 @@ def main() -> None:
         gt_pfams = rhea_pfams.get(str(q_rhea), set())
         q_rec = q_recs[qi]
 
-        # Exclude exact same SMILES if present in 2023 DB
-        valid_mask = np.array([s != q_smi for s in ref_smis], dtype=bool)
+        # Exclude exact same SMILES (raw, canonical, or stripped) if present in 2023 DB
+        q_cf = q_rec["canon_full"]
+        q_cs = q_rec["canon_strip"]
+        valid_mask = np.array(
+            [
+                s != q_smi
+                and ref_recs[i]["canon_full"] != q_cf
+                and ref_recs[i]["canon_strip"] != q_cs
+                for i, s in enumerate(ref_smis)
+            ],
+            dtype=bool,
+        )
         valid_ref = all_ref_arr[valid_mask]
 
-        # 1. EnzymeCAGE retrieve.py getRSim (pre-filter top 200 by DRFP + evaluate exact getRSim,
-        # OR full scan of valid_ref; 10k reactions * 335 queries with BulkTanimoto takes ~25s!)
+        # 1. EnzymeCAGE retrieve.py getRSim (Stage-1 retrieval pre-filter, NOT full 3D GNN)
         q_l, q_r = _side_fps(q_smi)
-        # Fast exact getRSim over all ~10k ref reactions
         s_getrsim = np.array(
             [enzymecage_getrsim(q_l, q_r, ref_side_fps[i][0], ref_side_fps[i][1]) for i in valid_ref],
             dtype=np.float32,
@@ -286,70 +296,84 @@ def main() -> None:
             s_ecfp = np.zeros(len(valid_ref), dtype=np.float32)
         r_ecfp = valid_ref[np.argsort(-s_ecfp, kind="mergesort")[:20]]
 
-        # 4. enzyme_discovery (Soft Stage-1 FG + Coupling Prior over Full Corpus + Direction-Symmetric
-        #    Organic Substrate/Product RMS Tanimoto + Stripped DRFP + Chiral ECFP4-diff)
-        #    Hard gates are applied when requested (e.g. energy_coupling / steric filters),
-        #    while FG signature acts as a soft mechanistic score so promiscuous enzymes differing
-        #    by 1 secondary FG token are never dropped.
-        sd_all = drfp_tanimoto_batch(
-            drfp_strip[q_idx], int(pop_strip[q_idx]),
-            drfp_strip[valid_ref], pop_strip[valid_ref],
-        )
-        if float(secfp_n[q_idx]) > 0.0:
-            raw_ec = secfp_u[valid_ref] @ secfp_u[q_idx]
-            se_all = np.where(secfp_n[valid_ref] > 0.0, np.maximum(0.0, raw_ec), 0.0)
-        else:
-            se_all = np.zeros(len(valid_ref), dtype=np.float32)
-
-        q_sl, q_sr = _side_fps(q_rec["canon_strip"])
-        q_sig = q_rec["canon_sig"]
-        q_coup = q_rec["energy_coupling"]
-        q_toks = q_rec["signed_tokens"]
-        neg_q_toks = frozenset((t, -s) for t, s in q_toks)
-
-        # Precompute soft FG similarity per unique canon_sig
-        sig_fg_sim: dict[tuple, float] = {}
+        # 4. Production enzyme_discovery: Stage-1 mechanistic + coupling gate ->
+        #    weight-free hierarchical pure substrate ranking (ZERO composite weights!)
+        scope_m: dict[int, str] = {}
+        fg_m: dict[int, float] = {}
+        valid_set = set(valid_ref.tolist())
         if q_rec["status"] == "ok":
-            for csig, ctoks in sig_toks.items():
-                if csig == q_sig:
-                    sig_fg_sim[csig] = 1.0
-                elif q_toks and ctoks:
+            q_sig = q_rec["canon_sig"]
+            q_coup = q_rec["energy_coupling"]
+            q_toks = q_rec["signed_tokens"]
+            neg_q_toks = frozenset((t, -s) for t, s in q_toks)
+
+            # Tier 2: exact FG + energy coupling
+            for i in list(by_sc_arr.get((q_sig, q_coup), ())):
+                if i in valid_set:
+                    scope_m[int(i)] = "same_type"
+                    fg_m[int(i)] = 1.0
+            # Fallback within exact FG class if < 20
+            if len(scope_m) < 20:
+                for i in list(by_s_arr.get(q_sig, ())):
+                    if i in valid_set and int(i) not in scope_m:
+                        scope_m[int(i)] = "same_type"
+                        fg_m[int(i)] = 1.0
+            # Tier 1: token_overlap neighbors if < 20
+            if len(scope_m) < 20 and q_toks:
+                scored = []
+                for csig, ctoks in sig_toks.items():
+                    if csig == q_sig or not ctoks:
+                        continue
                     j = max(
                         len(q_toks & ctoks) / len(q_toks | ctoks),
                         len(neg_q_toks & ctoks) / len(neg_q_toks | ctoks),
                     )
-                    sig_fg_sim[csig] = 0.70 * j
-                else:
-                    sig_fg_sim[csig] = 0.0
+                    if j > 0.0:
+                        scored.append((j, csig))
+                scored.sort(key=lambda x: -x[0])
+                for j, csig in scored[:20]:
+                    for i in list(by_s_arr.get(csig, ())):
+                        if i in valid_set and int(i) not in scope_m:
+                            scope_m[int(i)] = "token_overlap"
+                            fg_m[int(i)] = j
+                    if len(scope_m) >= 250:
+                        break
+        # Tier 0: corpus fallback if still < 20
+        if len(scope_m) < 20:
+            sd_all = drfp_tanimoto_batch(
+                drfp_strip[q_idx], int(pop_strip[q_idx]),
+                drfp_strip[valid_ref], pop_strip[valid_ref],
+            )
+            for i in valid_ref[np.argsort(-sd_all, kind="mergesort")[:200]].tolist():
+                if i not in scope_m:
+                    scope_m[i] = "corpus_fallback"
+                    fg_m[i] = 0.0
 
-        # Candidate union: top 120 by getRSim on stripped organic species + top 120 by stripped DRFP
-        # + exact Stage-1 class (keeps runtime fast while guaranteeing 100% recall of top homologs)
-        sp_all = np.array(
-            [
-                enzymecage_getrsim(q_sl, q_sr, ref_strip_fps[i][0], ref_strip_fps[i][1])
-                if (q_sl or q_sr) else s_getrsim[pos]
-                for pos, i in enumerate(valid_ref)
-            ],
-            dtype=np.float32,
+        cand_arr = np.array(sorted(scope_m.keys()), dtype=np.int32)
+        if len(cand_arr) > 400:
+            s_pre = drfp_tanimoto_batch(
+                drfp_strip[q_idx], int(pop_strip[q_idx]),
+                drfp_strip[cand_arr], pop_strip[cand_arr],
+            )
+            cand_arr = cand_arr[np.argsort(-s_pre, kind="mergesort")[:400]]
+
+        r_ed, _, _, _ = rank_gated_candidates(
+            cand_idxs=cand_arr,
+            scope_map=scope_m,
+            fg_jacc_map=fg_m,
+            metric="substrate",
+            top_k=20,
+            query_stripped_smi=q_cs,
+            cand_stripped_smiles=ref_strip_list,
+            q_drfp_packed=drfp_strip[q_idx],
+            q_drfp_pop=int(pop_strip[q_idx]),
+            drfp_mat=drfp_strip[:n_ref],
+            drfp_pop_arr=pop_strip[:n_ref],
+            q_ecfp_unit=secfp_u[q_idx],
+            q_ecfp_norm=float(secfp_n[q_idx]),
+            ecfp_unit_mat=secfp_u[:n_ref],
+            ecfp_norm_arr=secfp_n[:n_ref],
         )
-        fg_all = np.zeros(len(valid_ref), dtype=np.float32)
-        for pos, ci in enumerate(valid_ref):
-            c_idx = int(ci)
-            crec = ref_recs[c_idx]
-            if q_rec["status"] == "ok" and crec["status"] == "ok":
-                if crec["canon_sig"] == q_sig:
-                    fg_s = 1.0 if crec["energy_coupling"] == q_coup else 0.85
-                else:
-                    fg_s = sig_fg_sim.get(crec["canon_sig"], 0.0)
-                    if crec["energy_coupling"] == q_coup and q_coup:
-                        fg_s = min(0.80, fg_s + 0.15)
-            else:
-                fg_s = 0.0
-            fg_all[pos] = fg_s
-
-        # Parameter-free equal-weight mean across the 4 [0, 1] orthogonal views (zero tuned weights)
-        comb = 0.25 * (sp_all + sd_all + se_all + fg_all)
-        r_ed = valid_ref[np.argsort(-comb, kind="mergesort")[:20]]
 
         for mname, ranked in zip(methods, (r_getrsim, r_drfp, r_ecfp, r_ed)):
             uid_hit1 = 1.0 if (gt_uids & ref_uid_sets[int(ranked[0])]) else 0.0
@@ -374,6 +398,7 @@ def main() -> None:
                         pf_mrr = 1.0 / rk
                         break
 
+            sm1 = compute_whole_substrate_similarity(q_cs, ref_strip_list[int(ranked[0])])
             eval_rows.append({
                 "method": mname,
                 "uid_hit1": uid_hit1,
@@ -384,9 +409,19 @@ def main() -> None:
                 "pfam_hit1": pf_hit1,
                 "pfam_hit5": pf_hit5,
                 "pfam_mrr": pf_mrr,
+                "top1_sub_tan": float(sm1["sp_rms_tanimoto"]),
+                "top1_charge_ok": 1.0 if sm1["charge_compatible"] else 0.0,
             })
 
     res_df = pd.DataFrame(eval_rows)
+    rng_boot = np.random.default_rng(12345)
+
+    def _boot_ci(vals: np.ndarray, n_boot: int = 500) -> float:
+        if len(vals) < 2:
+            return 0.0
+        idx = rng_boot.integers(0, len(vals), size=(n_boot, len(vals)))
+        return round(float(1.96 * vals[idx].mean(axis=1).std(ddof=1)), 4)
+
     out_rows = []
     for m in methods:
         sub = res_df[res_df["method"] == m]
@@ -394,6 +429,7 @@ def main() -> None:
             "method": m,
             "n_orphan": len(sub),
             "uid_hit1": round(float(sub["uid_hit1"].mean()), 4),
+            "uid_hit1_ci95": _boot_ci(sub["uid_hit1"].values),
             "uid_hit5": round(float(sub["uid_hit5"].mean()), 4),
             "uid_hit10": round(float(sub["uid_hit10"].mean()), 4),
             "uid_hit20": round(float(sub["uid_hit20"].mean()), 4),
@@ -401,6 +437,8 @@ def main() -> None:
             "pfam_hit1": round(float(sub["pfam_hit1"].dropna().mean()), 4),
             "pfam_hit5": round(float(sub["pfam_hit5"].dropna().mean()), 4),
             "pfam_mrr": round(float(sub["pfam_mrr"].dropna().mean()), 4),
+            "top1_sub_tan": round(float(sub["top1_sub_tan"].mean()), 4),
+            "top1_charge_ok": round(float(sub["top1_charge_ok"].mean()), 4),
         })
     sum_df = pd.DataFrame(out_rows)
     sum_df.to_csv(OUT_DIR / "orphan335_enzymecage_comparison.tsv", sep="\t", index=False)

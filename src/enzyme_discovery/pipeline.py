@@ -118,17 +118,19 @@ class EnzymeDiscoveryPipeline:
         substrates: list[str] | None = None,
         products: list[str] | None = None,
         ec: str = "",
-        metric: str = "combined",
+        metric: str = "substrate",
         top_k: int = 20,
         energy_coupling: str = "",
         same_cofactor: bool = False,
         strip_cofactors: bool = True,
         broaden: bool = True,
         include_wildcards: bool = False,
-        exclude_uncoupled_hydrolysis: bool = True,
+        exclude_uncoupled_hydrolysis: bool | None = None,
         min_size_ratio: float = 0.0,
         max_size_expansion: float | None = 1.8,
         exclude_self_condensation: bool = False,
+        match_charge: bool = False,
+        deduplicate_scaffolds: bool = True,
         require_mappable: bool = False,
         map_enzymes: bool = False,
         total_budget: int = 60,
@@ -194,6 +196,8 @@ class EnzymeDiscoveryPipeline:
                 min_size_ratio=min_size_ratio,
                 max_size_expansion=max_size_expansion,
                 exclude_self_condensation=exclude_self_condensation,
+                match_charge=match_charge,
+                deduplicate_scaffolds=deduplicate_scaffolds,
                 require_mappable=require_mappable,
             )
 
@@ -211,11 +215,16 @@ class EnzymeDiscoveryPipeline:
                         if row["rxn_id"] in wanted:
                             meta[row["rxn_id"]] = row
             rxns = [meta.get(h["rxn_id"], h) for h in hits]
+            rxn_ranks = {
+                h["rxn_id"]: int(h.get("rank", i + 1))
+                for i, h in enumerate(hits)
+            }
             out["enzyme_mapping"] = map_reactions_to_enzymes(
                 rxns,
                 Path(out_dir) / "enzymes",
                 total_budget=total_budget,
                 max_per_reaction=max_per_reaction,
+                rxn_ranks=rxn_ranks,
                 offline=offline,
             )
 
