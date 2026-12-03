@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 OUT_DIR = Path(__file__).resolve().parent / "outputs"
+FIG_DIR = Path(__file__).resolve().parent.parent / "figures"
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
@@ -34,9 +35,9 @@ def make_fig1_care(care_tsv: Path, out_png: Path) -> None:
         return
     df = pd.read_csv(care_tsv, sep="\t")
     splits = [
-        ("easy", "A. CARE Easy (Seen EC4)", "ec4_top1", "ec3_top1", "EC4", "EC3"),
-        ("medium", "B. CARE Medium (Unseen EC4)", "ec3_top1", "ec2_top1", "EC3", "EC2"),
-        ("hard", "C. CARE Hard (Unseen EC3)", "ec2_top1", "ec1_top1", "EC2", "EC1"),
+        ("easy", "A. CARE Easy (Seen 4-digit EC)", "ec4_top1", "ec3_top1", "Level 4 (X.X.X.X)", "Level 3 (X.X.X.-)"),
+        ("medium", "B. CARE Medium (Unseen 4-digit EC)", "ec3_top1", "ec2_top1", "Level 3 (X.X.X.-)", "Level 2 (X.X.-.-)"),
+        ("hard", "C. CARE Hard (Unseen 3-digit EC)", "ec2_top1", "ec1_top1", "Level 2 (X.X.-.-)", "Level 1 (X.-.-.-)"),
     ]
     methods = [
         ("random", "Random", "#b0b8c1"),
@@ -222,15 +223,16 @@ def make_fig3_selenzyme(sel_tsv: Path, out_png: Path) -> None:
 
 
 def main() -> None:
-    make_fig1_care(OUT_DIR / "care_task2_comparison.tsv", OUT_DIR / "fig1_care_sota_benchmark.png")
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    make_fig1_care(OUT_DIR / "care_task2_comparison.tsv", FIG_DIR / "fig1_care_sota_benchmark.png")
     make_fig2_ablation(
         OUT_DIR / "ablation_modelseed_summary.tsv",
         OUT_DIR / "ablation_modelseed_by_ec1.tsv",
         OUT_DIR / "ablation_tecrdb_summary.tsv",
-        OUT_DIR / "fig2_multi_ec_ablation.png",
+        FIG_DIR / "fig2_multi_ec_ablation.png",
     )
-    make_fig3_selenzyme(OUT_DIR / "selenzyme_head_to_head.tsv", OUT_DIR / "fig3_selenzyme_multifamily.png")
-    print("Generated publication figures in", OUT_DIR)
+    make_fig3_selenzyme(OUT_DIR / "selenzyme_head_to_head.tsv", FIG_DIR / "fig3_selenzyme_multifamily.png")
+    print("Generated publication figures in", FIG_DIR)
 
 
 if __name__ == "__main__":

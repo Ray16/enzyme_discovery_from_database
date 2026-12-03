@@ -13,5 +13,4 @@ data/transformation_assignments.tsv
 benchmarks/external/
 data/raw_snapshots/
 benchmarks/outputs/*
-!benchmarks/outputs/fig*.png
 !benchmarks/outputs/*.tsv

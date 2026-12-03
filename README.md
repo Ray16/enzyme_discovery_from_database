@@ -100,11 +100,11 @@ enzdisc serve --host 127.0.0.1 --port 8765
 
 Evaluated strictly on the official CARE Task 2 splits (Yang et al., NeurIPS 2024; `jsunn-y/CARE`) using **only** each split's `*_reaction_train.csv` (zero external data, zero test leakage, SMILES-only with no neural training or text descriptions):
 
-![CARE Task 2 Benchmark](benchmarks/outputs/fig1_care_sota_benchmark.png)
+![CARE Task 2 Benchmark](figures/fig1_care_sota_benchmark.png)
 
-| Split | Method | EC4 Top-1 | EC4 Top-5 | EC3 Top-1 | EC2 Top-1 | EC1 Top-1 |
+| Split | Method | Level 4 (`X.X.X.X`) | Level 4 Top-5 | Level 3 (`X.X.X.-`) | Level 2 (`X.X.-.-`) | Level 1 (`X.-.-.-`) |
 |---|---|---:|---:|---:|---:|---:|
-| **Easy** *(n=393, seen EC4)* | Random | 0.0000 | 0.0025 | 0.0102 | 0.0458 | 0.2290 |
+| **Easy** *(n=393, seen 4-digit EC)* | Random | 0.0000 | 0.0025 | 0.0102 | 0.0458 | 0.2290 |
 | | ChatGPT | 0.0483 | 0.0483 | 0.2265 | 0.4351 | 0.7099 |
 | | CLIPZyme (3D protein + 2D rxn) | 0.1221 | 0.3588 | 0.3995 | 0.6183 | 0.7990 |
 | | CREEP (ProtT5 + RXNFP) | 0.3944 | 0.7786 | 0.6641 | 0.7990 | 0.9288 |
@@ -128,7 +128,7 @@ Evaluated strictly on the official CARE Task 2 splits (Yang et al., NeurIPS 2024
 
 All benchmarks in `benchmarks/bench_ablation.py` exclude not only the query `rxn_id` but also **any distinct ModelSEED reaction sharing an identical canonical or cofactor-stripped reaction SMILES** with the query.
 
-![ModelSEED Ablation and TECRDB](benchmarks/outputs/fig2_multi_ec_ablation.png)
+![ModelSEED Ablation and TECRDB](figures/fig2_multi_ec_ablation.png)
 
 | Benchmark | Method | EC4 P@1 | EC4 P@5 | EC4 MRR | EC3 P@1 | Coupling Acc@1 |
 |---|---|---:|---:|---:|---:|---:|
@@ -147,7 +147,7 @@ All benchmarks in `benchmarks/bench_ablation.py` exclude not only the query `rxn
 
 Tested on 8 novel, non-native reactions absent from ModelSEED (`benchmarks/bench_selenzyme.py`):
 
-![Selenzyme Head-to-Head](benchmarks/outputs/fig3_selenzyme_multifamily.png)
+![Selenzyme Head-to-Head](figures/fig3_selenzyme_multifamily.png)
 
 | Target Reaction | Expected EC | `enzyme_discovery` Rank (Latency) | Selenzyme Rank (Latency) |
 |---|---|---:|---:|
