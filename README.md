@@ -100,7 +100,7 @@ enzdisc serve --host 127.0.0.1 --port 8765
 
 Because EC numbers are absent for non-native reactions and missing for >50% of ModelSEED reactions, our primary evaluation uses **zero EC numbers** in either retrieval or evaluation. Ground truth is built directly from `ModelSEED → Rhea → UniProt Swiss-Prot → Pfam` (`236,489` reviewed Swiss-Prot entries mapped to `6,922` exact ModelSEED reactions, including `3,291` reactions with **no EC annotation in ModelSEED**), plus a 12-reaction **wet-lab non-native biocatalysis panel** (`benchmarks/bench_ec_free_pfam.py`, `benchmarks/bench_nonnative_wetlab.py`).
 
-![EC-Free Protein Retrieval](figures/fig4_ec_free_protein_retrieval.png)
+![EC-Free Protein Retrieval](figures/fig1_ec_free_pfam_retrieval.png)
 
 | EC-Free Benchmark | Method | Pfam P@1 | Pfam P@5 | Pfam MRR | Swiss-Prot Hit@5 | Coupling Acc@1 |
 |---|---|---:|---:|---:|---:|---:|
@@ -116,11 +116,13 @@ Because EC numbers are absent for non-native reactions and missing for >50% of M
 
 On the **12 published wet-lab non-native biocatalysis reactions** (ketoreductases, ω-transaminases, SAM O/N-methyltransferases, carboxylesterases, decarboxylases, aldolases, racemases, acyl-CoA and amide ligases), `enzyme_discovery` improves EC-free Pfam **Rank #1 rate from 25% → 42%** and **Pfam MRR from 0.4115 → 0.5496** over Raw DRFP.
 
+![Wet-Lab Non-Native Pfam Rank](figures/fig2_wetlab_nonnative_pfam.png)
+
 ### 2. Tier-1 Standardized SOTA Comparison: Official CARE Task 2 (Reaction → EC)
 
 Evaluated strictly on the official CARE Task 2 splits (Yang et al., NeurIPS 2024; `jsunn-y/CARE`) using **only** each split's `*_reaction_train.csv` (zero external data, zero test leakage, SMILES-only with no neural training or text descriptions):
 
-![CARE Task 2 Benchmark](figures/fig1_care_sota_benchmark.png)
+![CARE Task 2 Benchmark](figures/fig3_care_task2_sota.png)
 
 | Split | Method | Level 4 (`X.X.X.X`) | Level 4 Top-5 | Level 3 (`X.X.X.-`) | Level 2 (`X.X.-.-`) | Level 1 (`X.-.-.-`) |
 |---|---|---:|---:|---:|---:|---:|
@@ -148,7 +150,9 @@ Evaluated strictly on the official CARE Task 2 splits (Yang et al., NeurIPS 2024
 
 All benchmarks in `benchmarks/bench_ablation.py` exclude not only the query `rxn_id` but also **any distinct ModelSEED reaction sharing an identical canonical or cofactor-stripped reaction SMILES** with the query.
 
-![ModelSEED Ablation and TECRDB](figures/fig2_multi_ec_ablation.png)
+![ModelSEED Ablation and TECRDB](figures/fig4_modelseed_tecrdb_ablation.png)
+
+![EC 1-6 Generalizability](figures/fig5_ec1_to_ec6_generalizability.png)
 
 | Benchmark | Method | EC4 P@1 | EC4 P@5 | EC4 MRR | EC3 P@1 | Coupling Acc@1 |
 |---|---|---:|---:|---:|---:|---:|
@@ -167,7 +171,9 @@ All benchmarks in `benchmarks/bench_ablation.py` exclude not only the query `rxn
 
 Tested on 8 novel, non-native reactions absent from ModelSEED (`benchmarks/bench_selenzyme.py`):
 
-![Selenzyme Head-to-Head](figures/fig3_selenzyme_multifamily.png)
+![Selenzyme Rank Comparison](figures/fig6_selenzyme_rank.png)
+
+![Selenzyme Runtime Comparison](figures/fig7_selenzyme_runtime.png)
 
 | Target Reaction | Expected EC | `enzyme_discovery` Rank (Latency) | Selenzyme Rank (Latency) |
 |---|---|---:|---:|
