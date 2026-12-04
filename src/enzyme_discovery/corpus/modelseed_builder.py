@@ -29,7 +29,7 @@ def default_modelseed_dir() -> Path:
         cand = parent / "ModelSEEDDatabase" / "Biochemistry"
         if cand.is_dir():
             return cand
-    return Path("/nfs/lambda_stor_01/homes/rzhu/ModelSEED_FAISS/ModelSEEDDatabase/Biochemistry")
+    return Path("ModelSEEDDatabase/Biochemistry")
 
 
 def _sha256_file(path: Path) -> str:

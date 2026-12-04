@@ -232,7 +232,7 @@ def build_index(
             rxn_smiles = meta.get("rxn_smiles", "")
             aliases = meta.get("aliases", "")
             has_xref = int(
-                bool(ec.strip())
+                bool(re.search(r"\d+\.\d+\.\d+\.\d+", ec))
                 or any(tok in aliases for tok in ("Rhea:", "MetaCyc:", "KEGG:"))
             )
 

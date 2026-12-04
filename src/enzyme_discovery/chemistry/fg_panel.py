@@ -153,8 +153,8 @@ PANEL = [
     ("ammonium_quaternary", "[NX4+;H0]", (0,), "permanent R4N+"),
     ("aryl_amine", f"[NX3;!a;{_AMINE_N}]c", (0,), "aromatic C-NH2/NHR/NR2"),
     ("enamine", f"[NX3;!a;{_AMINE_N};!$(Na)][CX3]=[CX3]", (0,), "enamine C=C-NR2"),
-    ("imine", "[CX3;!$(C(~[#7])~[#7]);!$(C[OX2,SX2])]=[NX2;!a;!$(N[#7,#8])]", (1,),
-     "C=N imine / Schiff base (excludes amidine/oxime/hydrazone)"),
+    ("imine", "[CX3;!$(C(~[#7])~[#7]);!$(C[OX2,SX2])]=[NX2;!a;!$(N~[#7,#8])]", (1,),
+     "C=N imine / Schiff base (excludes amidine/oxime/hydrazone/diazo)"),
     ("iminium", "[CX3;!$(C(~[#7])~[#7])]=[NX3+;!a;!$(N~[OX1-])]", (1,),
      "C=N+R2 iminium that cannot be neutralised (tertiary)"),
     ("amidine", f"{_ACYL_C}(=[NX2;!$(N[#7,#8])])[NX3]", (0,), "amidine C"),
@@ -212,6 +212,16 @@ PANEL = [
     ("organoarsenic", "[#6][As]", (1,), "C-As organoarsenic"),
     ("alkene", "[CX3]=[CX3]", (0, 1), "non-aromatic C=C (enol C=C included)"),
     ("alkyne", "[CX2]#[CX2]", (0, 1), "C#C"),
+    # ---- non-native / synthetic biocatalysis groups ---------------------
+    ("azide", "[$([NX2]=[NX2+]=[NX1-]),$([NX2-]=[NX2+]=[NX1]),$([NX2]#[NX2+]-[NX1-])]", (0,),
+     "organic azide R-N3 (nitrene-transfer / click chemistry)"),
+    ("diazo", "[CX3;!$(C=O)]=[NX2+]=[NX1-]", (0, 1, 2),
+     "diazo C=N+=N- (carbene-transfer / cyclopropanation)"),
+    ("isocyanide", "[NX2+]#[CX1-]", (0, 1), "isocyanide R-N+#C-"),
+    ("boronic_acid", "[BX3]([OX2H1,OX1-])[OX2H1,OX1-]", (0,), "boronic acid / boronate B(OH)2"),
+    ("boronate_ester", "[BX3]([OX2][#6])[OX2][#6]", (0,), "boronate ester B(OR)2"),
+    ("phosphorothioate", "[PX4]=[SX1]", (0, 1), "phosphorothioate P=S"),
+    ("sulfinamide", "[SX3](=[OX1])([#6])[NX3]", (0,), "sulfinamide R-S(=O)-NR2"),
 ]
 SKELETON = [("ring", "SSSR ring count"), ("arom_ring", "aromatic ring count")]
 
@@ -295,6 +305,10 @@ COFACTOR_IDS.update({
     "cpd00050": ("R", "FMN", 1), "cpd01270": ("R", "FMN", 0),
     "cpd00335": ("R", "ASC", 1), "cpd00059": ("R", "ASC", 0),
     "cpd00649": ("R", "F420", 1), "cpd00792": ("R", "F420", 0),
+    "cpd00097": ("R", "PQQ", 1), "cpd00986": ("R", "PQQ", 0),
+    "cpd00231": ("R", "BH4", 1), "cpd01895": ("R", "BH4", 1),
+    "cpd00233": ("R", "BH4", 0),
+    "cpd00213": ("R", "LIPO", 1), "cpd00449": ("R", "LIPO", 0),
     "cpd00017": ("M", "SAM", 1), "cpd00019": ("M", "SAM", 0),
     "cpd00044": ("S", "PAPS", 1), "cpd00045": ("S", "PAPS", 0),
     "cpd00087": ("C1", "THF", 0),
@@ -316,7 +330,8 @@ _QUINONE_RE = re.compile(
 
 TAG_NAMES = {
     "NAD": "NAD(P)H", "NADP": "NAD(P)H", "FAD": "FADH2", "FMN": "FMNH2",
-    "ASC": "ascorbate", "F420": "F420H2",
+    "ASC": "ascorbate", "F420": "F420H2", "PQQ": "PQQH2",
+    "BH4": "BH4", "LIPO": "dihydrolipoamide",
     "Q": "quinol", "SAM": "SAM>SAH", "PAPS": "PAPS>PAP",
 }
 _THF_LEVEL_TAGS = {
@@ -612,7 +627,8 @@ def _try_pair(a_side, b_side, a_pred, b_pred, extra, table):
 
 _EXACT_REDOX_TAGS = {
     "NAD": "NADH", "NADP": "NADPH", "FAD": "FADH2", "FMN": "FMNH2",
-    "ASC": "ascorbate", "F420": "F420H2", "Q": "quinol",
+    "ASC": "ascorbate", "F420": "F420H2", "PQQ": "PQQH2",
+    "BH4": "BH4", "LIPO": "dihydrolipoamide", "Q": "quinol",
     "SAM": "SAM>SAH", "PAPS": "PAPS>PAP",
 }
 
@@ -675,7 +691,10 @@ def remove_cofactor_pairs(L, R, table):
     return L2, R2, tags
 
 
-_REDOX_GENERIC = frozenset({"NAD(P)H", "FADH2", "FMNH2", "quinol", "ascorbate", "F420H2"})
+_REDOX_GENERIC = frozenset({
+    "NAD(P)H", "FADH2", "FMNH2", "quinol", "ascorbate", "F420H2",
+    "PQQH2", "BH4", "dihydrolipoamide",
+})
 
 
 def classify_energy_coupling(delta, cofactor, exact_cofactor):

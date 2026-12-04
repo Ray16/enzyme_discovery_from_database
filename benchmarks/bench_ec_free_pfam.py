@@ -335,7 +335,7 @@ def eval_ec_free_queries(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run EC-free Pfam & Swiss-Prot retrieval benchmark")
-    ap.add_argument("--n-queries", type=int, default=800)
+    ap.add_argument("--n-queries", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
@@ -378,7 +378,7 @@ def main() -> None:
     print(df_main.to_string(index=False))
 
     if len(eligible_no_ec) >= 20:
-        q_no_ec = rng.choice(eligible_no_ec, size=min(300, len(eligible_no_ec)), replace=False).tolist()
+        q_no_ec = rng.choice(eligible_no_ec, size=min(1000, len(eligible_no_ec)), replace=False).tolist()
         print(f"\nRunning EC-Unannotated ModelSEED subset ({len(q_no_ec)} reactions with NO EC)...", flush=True)
         df_noec = eval_ec_free_queries(eng, meta, q_no_ec)
         df_noec.to_csv(OUT_DIR / "ec_free_pfam_no_ec_subset.tsv", sep="\t", index=False)

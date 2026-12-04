@@ -12,7 +12,7 @@ medium	Similarity	393	0.0	0.0	0.402	0.5573	0.7328
 medium	CLIPZyme	393	0.0204	0.0916	0.2595	0.4656	0.6896
 medium	CREEP	393	0.0407	0.2137	0.4427	0.631	0.8651
 medium	CREEP_text	393	0.0738	0.2901	0.5954	0.7557	0.9211
-medium	enzyme_discovery	393	0.0	0.0	0.4962	0.7048	0.8575
+medium	enzyme_discovery	393	0.0	0.0	0.4911	0.7048	0.8575
 hard	random	460	0.0	0.0	0.0087	0.0152	0.1826
 hard	ChatGPT	460	0.037	0.037	0.263	0.3174	0.5696
 hard	Similarity	460	0.0	0.0	0.0	0.1348	0.4196

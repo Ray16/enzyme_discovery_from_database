@@ -235,7 +235,7 @@ def main() -> None:
     eng = TransformationSearchEngine(db_path=DB_PATH, fp_path=FP_PATH, read_only=True)
     all_rows: list[dict] = []
 
-    # 1. ModelSEED LORO (seed=42, 120 per EC1 -> 720) & TECRDB (202)
+    # 1. ModelSEED LORO (seed=42, 300 per EC1 -> up to 1,800) & TECRDB (202)
     meta_ec = load_corpus_metadata(DB_PATH)
     exact_df = meta_ec[meta_ec["has_wildcard"] == 0]
     ec4_counts = collections.Counter(e for s in exact_df["ec4_set"] for e in s)
@@ -247,7 +247,7 @@ def main() -> None:
     q_ms = []
     for ec1 in sorted(eligible_by_ec1):
         pool = eligible_by_ec1[ec1]
-        q_ms.extend(rng.choice(pool, size=min(120, len(pool)), replace=False).tolist())
+        q_ms.extend(rng.choice(pool, size=min(300, len(pool)), replace=False).tolist())
     all_rows.extend(_run_paired_ec(eng, meta_ec, q_ms, "ModelSEED_LORO_EC4"))
 
     if TECRDB_PQ.is_file():
@@ -263,7 +263,7 @@ def main() -> None:
                     seen.add(fp_i)
         all_rows.extend(_run_paired_ec(eng, meta_ec, q_tecr, "TECRDB_EC4"))
 
-    # 2. EC-Free Rhea -> Pfam (seed=42, n=800)
+    # 2. EC-Free Rhea -> Pfam (seed=42, n=2000)
     meta_pf = load_corpus_with_pfam(DB_PATH, CORPUS_TSV, RHEA_PFAM)
     exact_pf = meta_pf[(meta_pf["has_wildcard"] == 0) & (meta_pf["pfam_set"].map(len) > 0)]
     pf_to_canon = collections.defaultdict(set)
@@ -273,7 +273,7 @@ def main() -> None:
             pf_to_canon[pf].add(key)
     elig_pf = [int(r.fp_idx) for r in exact_pf.itertuples(index=False) if any(len(pf_to_canon[pf]) >= 2 for pf in r.pfam_set)]
     rng_pf = np.random.default_rng(42)
-    q_pf = rng_pf.choice(elig_pf, size=min(800, len(elig_pf)), replace=False).tolist()
+    q_pf = rng_pf.choice(elig_pf, size=min(2000, len(elig_pf)), replace=False).tolist()
     all_rows.extend(_run_paired_pfam(eng, meta_pf, q_pf, "EC_Free_Rhea_Pfam"))
 
     eng.close()

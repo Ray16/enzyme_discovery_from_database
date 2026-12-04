@@ -133,11 +133,13 @@ def make_fig1_ec_free_pfam(pfam_tsv: Path, noec_tsv: Path, out_png: Path) -> Non
         mat[i, :4] = [df_all.loc[m, c] for c in ("pfam_p1", "pfam_mrr", "sprot_hit5", "top1_sub_tan")]
         mat[i, 4:] = [df_noec.loc[m, c] for c in ("pfam_p1", "pfam_mrr", "sprot_hit5", "top1_sub_tan")]
 
+    n_all = int(df_all.loc["6_gated_substrate_tanimoto", "n_queries"])
+    n_noec = int(df_noec.loc["6_gated_substrate_tanimoto", "n_queries"])
     fig, ax = plt.subplots(figsize=(15.5, 6.8))
     im = _draw_heatmap(
         ax, mat, [lbl for _, lbl in methods], cols,
-        "EC-Free Rhea -> Pfam & Swiss-Prot Retrieval (n=800 All | n=300 No-EC) (%)",
-        vmin=0.50, vmax=0.84, fmt=".1%", group_splits=[4],
+        f"EC-Free Rhea -> Pfam & Swiss-Prot Retrieval (n={n_all:,} All | n={n_noec:,} No-EC) (%)",
+        vmin=0.50, vmax=0.86, fmt=".1%", group_splits=[4],
     )
     cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.025)
     cb.set_label("Score", fontsize=FONT_PT)
@@ -151,12 +153,33 @@ def make_fig2_wetlab_nonnative(wetlab_tsv: Path, out_png: Path) -> None:
     if not wetlab_tsv.is_file():
         return
     df = pd.read_csv(wetlab_tsv, sep="\t")
-    short_names = [
-        "KRED (Ph-butanone)", "KRED (Cl-ketoester)", "ω-TA (Acetophenone)",
-        "ω-TA (Ph-butanone)", "O-MT (Pr-catechol)", "N-MT (Phenethylamine)",
-        "Esterase (Bu-PhBut)", "Decarb. (2-Oxohex.)", "Aldolase (DERA)",
-        "Racemase (Norleucine)", "Acyl-CoA (Heptanoate)", "Amide (Glut.+Cadav.)",
-    ]
+    pretty_map = {
+        "KRED_phenylbutanone": "EC 1 KRED (Ph-butanone)",
+        "KRED_chloroketoester": "EC 1 KRED (Cl-ketoester)",
+        "KRED_chloroacetophenone": "EC 1 KRED (Cl-acetophen.)",
+        "ERED_ketoisophorone": "EC 1 ERED (Ketoisophorone)",
+        "TA_phenylbutanone": "EC 2 ω-TA (Ph-butanone)",
+        "TA_fluoroacetophenone": "EC 2 ω-TA (F-acetophen.)",
+        "OMT_propylcatechol": "EC 2 O-MT (Pr-catechol)",
+        "NMT_phenethylamine": "EC 2 N-MT (Phenethylamine)",
+        "EST_butyl_phenylbutanoate": "EC 3 Esterase (Bu-PhBut)",
+        "EST_ethyl_chloropropanoate": "EC 3 Lipase (Et-ClProp)",
+        "EH_chlorostyrene_oxide": "EC 3 Epox. Hydr. (Cl-SO)",
+        "AMIDASE_phenylpropionamide": "EC 3 Amidase (Ph-prop.)",
+        "DC_2oxohexanoate": "EC 4 Decarb. (2-Oxohex.)",
+        "ALD_dera_propanal": "EC 4 Aldolase (DERA)",
+        "PAL_fluorophenylalanine": "EC 4 PAL (4-F-Phe)",
+        "HNL_fluorobenzaldehyde": "EC 4 HNL (4-F-Benzald.)",
+        "RAC_2aminobutyrate": "EC 5 Racemase (2-ABA)",
+        "RAC_homophenylalanine": "EC 5 Racemase (HomoPhe)",
+        "MR_chloromandelate": "EC 5 Mand. Rac. (4-Cl)",
+        "ISO_5fluoroxylose": "EC 5 Isom. (5-F-Xylose)",
+        "ACS_5hexenoate": "EC 6 Acyl-CoA (5-Hexen.)",
+        "ACS_3fluorobenzoate": "EC 6 Aryl-CoA (3-F-Benz.)",
+        "AMIDE_glutarate_cadaverine": "EC 6 Amide (Glut.+Cadav.)",
+        "LAL_ala_phe": "EC 6 Dipept. (Ala-Phe)",
+    }
+    row_labels = [pretty_map.get(cid, cid) for cid in df["case_id"]]
     n = len(df)
     mat = np.zeros((n, 2), dtype=float)
     txts = []
@@ -172,13 +195,22 @@ def make_fig2_wetlab_nonnative(wetlab_tsv: Path, out_png: Path) -> None:
 
     mrr_raw = float(mat[:, 0].mean())
     mrr_ed = float(mat[:, 1].mean())
-    fig, ax = plt.subplots(figsize=(9.2, 9.2))
+    hit_raw = int(df["raw_drfp_best_rank"].notna().sum())
+    hit_ed = int(df["ed_best_rank"].notna().sum())
+    fig, ax = plt.subplots(figsize=(10.4, max(9.2, 0.58 * n + 1.8)))
     im = _draw_heatmap(
-        ax, mat, short_names[:n], [f"Raw DRFP\n(MRR {mrr_raw:.2f})", f"Ours\n(MRR {mrr_ed:.2f})"],
-        "Wet-Lab Non-Native Biocatalysis: Pfam Rank",
+        ax, mat, row_labels,
+        [f"Raw DRFP\n({hit_raw}/{n}, MRR {mrr_raw:.2f})", f"Ours\n({hit_ed}/{n}, MRR {mrr_ed:.2f})"],
+        f"Wet-Lab Non-Native Biocatalysis ({n} Strictly Absent Cases, EC 1–6)",
         vmin=0.0, vmax=1.0, cell_texts=txts, bold_col_max=False, highlight_last_row=False,
     )
-    cb = fig.colorbar(im, ax=ax, fraction=0.055, pad=0.04)
+    if "ec1" in df.columns:
+        prev = None
+        for idx, ec_val in enumerate(df["ec1"]):
+            if prev is not None and ec_val != prev:
+                ax.axhline(idx - 0.5, color="#111111", linewidth=2.0)
+            prev = ec_val
+    cb = fig.colorbar(im, ax=ax, fraction=0.05, pad=0.04)
     cb.set_label("Reciprocal Rank (1/Rank)", fontsize=FONT_PT)
     cb.ax.tick_params(labelsize=FONT_PT)
     fig.tight_layout()
@@ -250,10 +282,12 @@ def make_fig4_ablation(ms_tsv: Path, tecr_tsv: Path, out_png: Path) -> None:
         if tecr is not None and m in tecr.index:
             mat[i, 4:] = [tecr.loc[m, c] for c in ("ec4_p1", "top1_sub_tan")]
 
+    n_ms = int(ms.loc["6_gated_substrate_tanimoto", "n_queries"])
+    n_tecr = int(tecr.loc["6_gated_substrate_tanimoto", "n_queries"]) if tecr is not None else 0
     fig, ax = plt.subplots(figsize=(13.5, 6.8))
     im = _draw_heatmap(
         ax, mat, [lbl for _, lbl in methods], cols,
-        "ModelSEED LORO (n=720) & External TECRDB (n=202) Ablation (%)",
+        f"ModelSEED LORO (n={n_ms:,}) & External TECRDB (n={n_tecr:,}) Ablation (%)",
         vmin=0.15, vmax=0.98, fmt=".1%", group_splits=[4],
     )
     cb = fig.colorbar(im, ax=ax, fraction=0.032, pad=0.03)

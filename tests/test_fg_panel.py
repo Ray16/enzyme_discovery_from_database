@@ -86,3 +86,30 @@ def test_balanced_wildcard_classification():
     assert res_wc["status"] == "ok"
     assert res_wc["has_wildcard"] is True
     assert "+amide" in res_wc["signature"]
+
+
+def test_nonnative_biocatalysis_smarts_and_extended_cofactors():
+    probes = [
+        ("CCN=[N+]=[N-]", {"azide": 1}, {"amine_primary", "imine", "azo"}),
+        ("CCOC(=O)C=[N+]=[N-]", {"diazo": 1, "ester": 1}, {"azide", "imine"}),
+        ("OB(O)c1ccccc1", {"boronic_acid": 1, "ring": 1, "arom_ring": 1}, {"boronate_ester", "phenol"}),
+        ("COB(OC)c1ccccc1", {"boronate_ester": 1}, {"boronic_acid"}),
+        ("CCOP(=S)(O)OCC", {"phosphorothioate": 1}, set()),
+    ]
+    for smi, expected_pos, expected_absent in probes:
+        mol = F.fix_imidic_acids(F._UNCHARGER.uncharge(Chem.MolFromSmiles(smi)))
+        cnts = F.count_groups(mol)
+        for k, v in expected_pos.items():
+            assert cnts.get(k) == v, f"{smi}: expected {k}={v}, got {cnts}"
+        for k in expected_absent:
+            assert k not in cnts, f"{smi}: unexpected {k} in {cnts}"
+
+    tbl = F.load_cofactor_table(None)
+    fams = {v[1] for v in tbl.values()}
+    assert {"PQQ", "BH4", "LIPO"}.issubset(fams)
+
+    # Verify refined pH-7 charge estimation (monoester -2, diester -1, tetrazole -1)
+    from enzyme_discovery.retrieval.fingerprints import _estimate_ph7_charge, standardize_species_smiles
+    assert _estimate_ph7_charge(Chem.MolFromSmiles(standardize_species_smiles("CCOP(=O)(O)O"))) == -2
+    assert _estimate_ph7_charge(Chem.MolFromSmiles(standardize_species_smiles("CCOP(=O)(O)OCC"))) == -1
+    assert _estimate_ph7_charge(Chem.MolFromSmiles(standardize_species_smiles("c1ccc(c2nnn[nH]2)cc1"))) == -1

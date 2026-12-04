@@ -1,0 +1,5 @@
+method	n_queries	aurc	ece	acc_at_50pct_cov	acc_at_80pct_cov	acc_at_100pct_cov
+1_raw_drfp	1000	0.2007	0.104	0.808	0.715	0.654
+2_raw_ecfp4_diff	1000	0.2315	0.2115	0.79	0.7125	0.663
+3_raw_rxnfp	984	0.2246	0.3258	0.813	0.7357	0.6443
+4_enzyme_discovery_gated_substrate	1000	0.1907	0.1087	0.852	0.7738	0.714

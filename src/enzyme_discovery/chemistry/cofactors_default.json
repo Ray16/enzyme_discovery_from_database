@@ -90,6 +90,20 @@
     "cpd15291",
     "Ubiquinol-6"
   ],
+  "FCCDDURTIIUXBY": [
+    "R",
+    "LIPO",
+    1,
+    "cpd00213",
+    "Lipoamide"
+  ],
+  "FEMXZDUTFRTWPE": [
+    "R",
+    "BH4",
+    1,
+    "cpd01895",
+    "7,8-Dihydrobiopterin"
+  ],
   "FGYPGICSXJEKCG": [
     "R",
     "Q",
@@ -103,6 +117,13 @@
     1,
     "cpd27797",
     "PLASTOQUINONE"
+  ],
+  "FNKQXYHWGSIFBK": [
+    "R",
+    "BH4",
+    0,
+    "cpd00233",
+    "Tetrahydrobiopterin"
   ],
   "FOSIMHLUJWEQBO": [
     "R",
@@ -201,6 +222,13 @@
     1,
     "cpd00126",
     "GMP"
+  ],
+  "HKCYZTKHPLJZDR": [
+    "R",
+    "BH4",
+    1,
+    "cpd01895",
+    "7,8-Dihydrobiopterin"
   ],
   "HPLHHICRCJYRHY": [
     "R",
@@ -327,6 +355,13 @@
     1,
     "cpd00017",
     "S-Adenosyl-L-methionine"
+  ],
+  "MMXZSJMASHPLLR": [
+    "R",
+    "PQQ",
+    1,
+    "cpd00097",
+    "Pyrroloquinoline-quinone"
   ],
   "MSTNYGQPCMXVAQ": [
     "C1",
@@ -460,6 +495,13 @@
     2,
     "cpd00125",
     "5-10-Methylenetetrahydrofolate"
+  ],
+  "QZMUBZJJJKIXKV": [
+    "R",
+    "PQQ",
+    0,
+    "cpd00986",
+    "PQQH2"
   ],
   "RAKQPZMEYJZGPI": [
     "R",
@@ -601,6 +643,13 @@
     "cpd16487",
     "Plastoquinone-1"
   ],
+  "VLYUGYAKYZETRF": [
+    "R",
+    "LIPO",
+    0,
+    "cpd00449",
+    "Dihydrolipoamide"
+  ],
   "VVIAGPKUTFNRDU": [
     "C1",
     "THF",
@@ -726,6 +775,13 @@
     0,
     "cpd01270",
     "FMNH2"
+  ],
+  "ZHQJVZLJDXWFFX": [
+    "R",
+    "BH4",
+    1,
+    "cpd00231",
+    "Dihydrobiopterin"
   ],
   "ZJUKTBDSGOFHSH": [
     "M",

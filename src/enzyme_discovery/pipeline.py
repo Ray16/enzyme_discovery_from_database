@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import json
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -207,17 +208,51 @@ class EnzymeDiscoveryPipeline:
         if map_enzymes and hits:
             if out_dir is None:
                 raise ValueError("out_dir must be provided when map_enzymes=True")
-            wanted = {h["rxn_id"] for h in hits}
+            wanted: set[str] = set()
+            for h in hits:
+                wanted.add(h["rxn_id"])
+                for mrid in h.get("merged_rxn_ids", ()):
+                    wanted.add(mrid)
             meta: dict[str, dict] = {}
             if self.reactions_tsv.is_file():
                 with open(self.reactions_tsv, newline="") as fh:
                     for row in csv.DictReader(fh, delimiter="\t"):
                         if row["rxn_id"] in wanted:
                             meta[row["rxn_id"]] = row
-            rxns = [meta.get(h["rxn_id"], h) for h in hits]
+            else:
+                warnings.warn(
+                    f"reactions_tsv not found at {self.reactions_tsv}; "
+                    "Rhea/MetaCyc/KEGG alias resolution will be skipped (EC-only fallback).",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+            rxns: list[dict] = []
+            for h in hits:
+                rid = h["rxn_id"]
+                base = dict(meta.get(rid, h))
+                # Harvest aliases/ECs from scaffold-collapsed variants (e.g. NADP+/enantiomers)
+                merged = [m for m in h.get("merged_rxn_ids", (rid,)) if m != rid and m in meta]
+                if merged:
+                    alias_parts = [base.get("aliases", "") or ""] + [
+                        meta[m].get("aliases", "") or "" for m in merged
+                    ]
+                    ec_parts = [base.get("ec", "") or ""] + [
+                        meta[m].get("ec", "") or "" for m in merged
+                    ]
+                    base["aliases"] = "|".join(p for p in alias_parts if p)
+                    base["ec"] = ";".join(p for p in ec_parts if p)
+                rxns.append(base)
             rxn_ranks = {
                 h["rxn_id"]: int(h.get("rank", i + 1))
                 for i, h in enumerate(hits)
+            }
+            rxn_scores = {
+                h["rxn_id"]: float(h.get("sp_rms_tanimoto", h.get("score", 1.0)))
+                for h in hits
+            }
+            rxn_scopes = {
+                h["rxn_id"]: str(h.get("match_scope", "same_type"))
+                for h in hits
             }
             out["enzyme_mapping"] = map_reactions_to_enzymes(
                 rxns,
@@ -225,6 +260,8 @@ class EnzymeDiscoveryPipeline:
                 total_budget=total_budget,
                 max_per_reaction=max_per_reaction,
                 rxn_ranks=rxn_ranks,
+                rxn_scores=rxn_scores,
+                rxn_scopes=rxn_scopes,
                 offline=offline,
             )
 

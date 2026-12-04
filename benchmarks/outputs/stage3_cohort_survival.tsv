@@ -1,0 +1,25 @@
+ec1	case_id	pool_rows	pool_unique_sprot	raw_cross_rxn_dup_rate	hit_at_5	prec_at_5	dups_at_5	hit_at_15	prec_at_15	dups_at_15	hit_at_50	prec_at_50	dups_at_50
+EC 1	KRED_phenylbutanone	14	13	0.0714	1	0.2	0	1	0.1538	0	1	0.1538	0
+EC 1	KRED_chloroketoester	40	40	0.0	1	0.2	0	1	0.4	0	1	0.35	0
+EC 1	KRED_chloroacetophenone	22	20	0.0909	1	0.4	0	1	0.6923	0	1	0.8	0
+EC 1	ERED_ketoisophorone	7	7	0.0	1	0.8	0	1	0.8571	0	1	0.8571	0
+EC 2	TA_phenylbutanone	9	8	0.1111	1	0.6	0	1	0.375	0	1	0.375	0
+EC 2	TA_fluoroacetophenone	9	8	0.1111	1	0.6	0	1	0.375	0	1	0.375	0
+EC 2	OMT_propylcatechol	7	7	0.0	1	0.8	0	1	0.8571	0	1	0.8571	0
+EC 2	NMT_phenethylamine	20	20	0.0	1	0.4	0	1	0.4	0	1	0.3	0
+EC 3	EST_butyl_phenylbutanoate	16	13	0.1875	1	0.6	0	1	0.625	0	1	0.6923	0
+EC 3	EST_ethyl_chloropropanoate	72	72	0.0	1	0.8	0	1	0.7333	0	1	0.74	0
+EC 3	EH_chlorostyrene_oxide	9	9	0.0	1	1.0	0	1	1.0	0	1	1.0	0
+EC 3	AMIDASE_phenylpropionamide	2427	2425	0.0008	1	0.6	0	1	0.4	0	1	0.2	0
+EC 4	DC_2oxohexanoate	42	30	0.2857	1	1.0	0	1	1.0	0	1	1.0	0
+EC 4	ALD_dera_propanal	250	226	0.096	0	0.0	0	1	0.0667	0	1	0.04	0
+EC 4	PAL_fluorophenylalanine	303	298	0.0165	1	1.0	0	1	0.8	0	1	0.92	0
+EC 4	HNL_fluorobenzaldehyde	21	20	0.0476	1	0.6	0	1	0.6	0	1	0.55	0
+EC 5	RAC_2aminobutyrate	394	375	0.0482	1	0.4	0	1	0.6	0	1	0.6	0
+EC 5	RAC_homophenylalanine	806	786	0.0248	1	0.6	0	1	0.4667	0	1	0.36	0
+EC 5	MR_chloromandelate	17	15	0.1176	1	0.4	0	1	0.3571	0	1	0.3571	0
+EC 5	ISO_5fluoroxylose	256	256	0.0	1	0.4	0	1	0.2667	0	1	0.32	0
+EC 6	ACS_5hexenoate	138	104	0.2464	1	0.8	0	1	0.6	0	1	0.52	0
+EC 6	ACS_3fluorobenzoate	23	20	0.1304	1	0.8	0	1	0.9333	0	1	0.9474	0
+EC 6	AMIDE_glutarate_cadaverine	13	13	0.0	1	0.8	0	1	0.3846	0	1	0.3846	0
+EC 6	LAL_ala_phe	595	594	0.0017	1	1.0	0	1	0.9286	0	1	0.9062	0

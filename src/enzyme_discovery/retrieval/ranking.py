@@ -162,6 +162,7 @@ def rank_gated_candidates(
     primary = np.zeros((n,), dtype=np.float32)
     tie1 = np.zeros((n,), dtype=np.float32)
     tie2 = np.zeros((n,), dtype=np.float32)
+    tie3 = np.zeros((n,), dtype=np.float32)
 
     if resolved_metric in ("substrate", "substrate_min"):
         for pos, fp_i in enumerate(cand_idxs.tolist()):
@@ -174,7 +175,9 @@ def rank_gated_candidates(
             else:
                 primary[pos] = min_pair
                 tie1[pos] = sp_rms
-            tie2[pos] = float(drfp_sc[pos])
+            # Chiral ECFP4-diff cosine breaks 2D enantiomer/diastereomer ties cleanly
+            tie2[pos] = float(ecfp_sc[pos])
+            tie3[pos] = float(drfp_sc[pos])
     elif resolved_metric == "drfp":
         primary = drfp_sc
         tie1 = ecfp_sc
@@ -223,6 +226,7 @@ def rank_gated_candidates(
                 -float(primary[pos]),
                 -float(tie1[pos]),
                 -float(tie2[pos]),
+                -float(tie3[pos]),
                 -fg_tie,
                 fp_i,
             )
@@ -230,30 +234,42 @@ def rank_gated_candidates(
 
     sorted_pos = sorted(range(n), key=lambda p: order_keys[p])
 
-    # 4. Optional scaffold deduplication (collapse NAD+/NADP+/stereoisomer duplicates)
+    # 4. Optional scaffold deduplication (collapse NAD+/NADP+/stereoisomer duplicates
+    #    while preserving merged_fp_idxs so Stage 2 can still harvest their UniProt links)
     if deduplicate_scaffolds:
         selected_pos: list[int] = []
         key_to_rep_idx: dict[str, int] = {}
         variant_counts: dict[int, int] = {}
+        merged_map: dict[int, list[int]] = {}
         for p in sorted_pos:
             fp_i = int(cand_idxs[p])
             skey = canonical_scaffold_key(str(cand_stripped_smiles[fp_i]))
             if skey in key_to_rep_idx:
                 rep_i = key_to_rep_idx[skey]
                 variant_counts[rep_i] += 1
+                merged_map[rep_i].append(fp_i)
                 continue
             key_to_rep_idx[skey] = fp_i
             variant_counts[fp_i] = 1
+            merged_map[fp_i] = [fp_i]
             if len(selected_pos) < top_k:
                 selected_pos.append(p)
         top_pos = np.array(selected_pos, dtype=np.int32)
         top_fp_idxs = cand_idxs[top_pos]
         top_scores = primary[top_pos]
         out_variants = {int(i): variant_counts.get(int(i), 1) for i in top_fp_idxs.tolist()}
+        for rep_i in top_fp_idxs.tolist():
+            rep_i_int = int(rep_i)
+            sm_rec = _get_sub(rep_i_int)
+            sm_rec["merged_fp_idxs"] = merged_map.get(rep_i_int, [rep_i_int])
     else:
         top_pos = np.array(sorted_pos[:top_k], dtype=np.int32)
         top_fp_idxs = cand_idxs[top_pos]
         top_scores = primary[top_pos]
         out_variants = {int(i): 1 for i in top_fp_idxs.tolist()}
+        for rep_i in top_fp_idxs.tolist():
+            rep_i_int = int(rep_i)
+            if rep_i_int in cache:
+                cache[rep_i_int]["merged_fp_idxs"] = [rep_i_int]
 
     return top_fp_idxs, top_scores, cache, out_variants

@@ -32,18 +32,21 @@ _MORGAN = fpg.GetMorganGenerator(radius=2, fpSize=FP_DIM, includeChirality=True)
 _UNCHARGER = rdMolStandardize.Uncharger(canonicalOrder=True)
 _POPCOUNT_LUT = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
 
-# Simple pH-7 ionizable group SMARTS evaluated on standardized (uncharged) molecules
+# pH-7 ionizable group SMARTS evaluated on standardized (uncharged) molecules
 # so neutral user queries and ModelSEED pH-7 microspecies get identical charge profiles.
+# Each entry is (compiled_smarts, charge_magnitude) for chemically accurate pH-7 net charge.
 _ACIDIC_SMARTS = (
-    Chem.MolFromSmarts("[CX3](=O)[OX2H1]"),          # carboxylic acid
-    Chem.MolFromSmarts("[SX4](=O)(=O)[OX2H1]"),      # sulfonic / sulfate acid
-    Chem.MolFromSmarts("[PX4](=O)([OX2H1])[OX2H1]"), # phosphate monoester / phosphonate (-1/-2)
-    Chem.MolFromSmarts("[PX4](=O)([OX2H1])[OX2][#6,#15]"),  # phosphate diester (-1)
+    (Chem.MolFromSmarts("[CX3](=O)[OX2H1]"), 1),                             # carboxylic acid (-1)
+    (Chem.MolFromSmarts("[SX4](=O)(=O)[OX2H1]"), 1),                         # sulfonic / sulfate acid (-1)
+    (Chem.MolFromSmarts("[PX4](=O)([OX2H1])[OX2H1]"), 2),                    # phosphate monoester / phosphonate (-2 at pH 7)
+    (Chem.MolFromSmarts("[PX4;D4](=O)([OX2H1])([OX2][#6,#15])[OX2][#6,#15]"), 1),  # phosphate diester (-1)
+    (Chem.MolFromSmarts("c1nnn[nH]1"), 1),                                   # tetrazole bioisostere (-1)
+    (Chem.MolFromSmarts("[CX3](=O)[NX3H1][SX4](=O)=O"), 1),                  # acylsulfonamide (-1)
 )
 _BASIC_SMARTS = (
-    Chem.MolFromSmarts("[NX3;H2,H1,H0;!$(N[#6]=[O,S,N]);!$(N[#7,#8,#15,#16]);!$(Nc);!a][CX4]"),  # aliphatic amine
-    Chem.MolFromSmarts("[NX3][CX3](=[NX2])[NX3]"),   # guanidine
-    Chem.MolFromSmarts("[CX3](=[NX2])[NX3]"),        # amidine
+    Chem.MolFromSmarts("[NX3;H2,H1,H0;!$(N[#6]=[O,S,N]);!$(N[#7,#8,#15,#16]);!$(Nc);!a][CX4]"),  # aliphatic amine (+1)
+    Chem.MolFromSmarts("[NX3][CX3](=[NX2])[NX3]"),                 # guanidine (+1)
+    Chem.MolFromSmarts("[CX3;!$(C([NX3])[NX3])](=[NX2])[NX3]"),    # amidine (+1, excludes guanidine)
 )
 _PERM_POS_SMARTS = Chem.MolFromSmarts("[#7+;H0],[#16+;H0]")
 
@@ -88,9 +91,9 @@ def standardize_species_smiles(smi: str) -> str:
 def _estimate_ph7_charge(mol: Chem.Mol) -> int:
     """Estimate net physiological (pH 7) charge on an already-standardized molecule."""
     neg = 0
-    for pat in _ACIDIC_SMARTS:
+    for pat, weight in _ACIDIC_SMARTS:
         if pat is not None:
-            neg += len(mol.GetSubstructMatches(pat))
+            neg += weight * len(mol.GetSubstructMatches(pat))
     pos = 0
     for pat in _BASIC_SMARTS:
         if pat is not None:

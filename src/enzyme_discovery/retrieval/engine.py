@@ -730,38 +730,75 @@ class TransformationSearchEngine:
                     "use substrate, drfp, or hybrid for custom SMILES queries"
                 )
             cls_info = self._classify_smiles_internal(rxn_smiles)
+            query_unbalanced = False
             if cls_info["status"] != "ok":
-                raise ValidationError(
-                    f"Seed reaction could not be classified (status={cls_info['status']})"
-                )
-            seed_tid = cls_info["transformation_id"]
-            seed_has_wildcard = bool(cls_info.get("has_wildcard", False))
-            seed_coupling = cls_info.get("energy_coupling", "") or ""
-            canon_smi = cls_info["canonical_rxn_smiles"]
-            query_stripped_smi = cls_info.get("canonical_stripped_smiles") or canon_smi
-            fp_smi = query_stripped_smi if use_stripped_fp else canon_smi
-            fp = featurize_single_reaction(fp_smi)
-            q_drfp_packed = fp["drfp_packed"]
-            q_drfp_pop = int(fp["drfp_popcount"])
-            q_ecfp_unit = fp["ecfp4_diff_unit"]
-            q_ecfp_norm = float(fp["ecfp4_diff_norm"])
-            seed_cofactors = set(cls_info["cofactor_tags"].keys())
-            seed_signed_tokens = frozenset((t["token"], int(t["sign"])) for t in cls_info["tokens"])
-            seed_info = {
-                "source": "custom_smiles",
-                "rxn_id": None,
-                "name": "Custom query reaction",
-                "ec": "",
-                "transformation_id": seed_tid,
-                "signature": cls_info["signature"],
-                "human_label": cls_info["human_label"],
-                "energy_coupling": seed_coupling,
-                "cofactor_tags": sorted(seed_cofactors),
-                "direction_aligned": bool(cls_info["written_opposite_to_label"]),
-                "has_wildcard": seed_has_wildcard,
-                "canonical_rxn_smiles": canon_smi,
-                "rxnfp_available": False,
-            }
+                if cls_info["status"] == "unbalanced" and broaden and ">>" in rxn_smiles:
+                    # Graceful degradation for slightly unbalanced custom queries:
+                    # fall back to corpus-level substrate/DRFP ranking with an explicit flag.
+                    query_unbalanced = True
+                    seed_tid = None
+                    seed_has_wildcard = "*" in rxn_smiles
+                    seed_coupling = ""
+                    canon_smi = rxn_smiles.strip()
+                    query_stripped_smi = canon_smi
+                    fp_smi = canon_smi
+                    fp = featurize_single_reaction(fp_smi)
+                    q_drfp_packed = fp["drfp_packed"]
+                    q_drfp_pop = int(fp["drfp_popcount"])
+                    q_ecfp_unit = fp["ecfp4_diff_unit"]
+                    q_ecfp_norm = float(fp["ecfp4_diff_norm"])
+                    seed_cofactors = set()
+                    seed_signed_tokens = frozenset()
+                    seed_info = {
+                        "source": "custom_smiles",
+                        "rxn_id": None,
+                        "name": "Custom query reaction (unbalanced fallback)",
+                        "ec": "",
+                        "transformation_id": None,
+                        "signature": "",
+                        "human_label": "unbalanced_fallback",
+                        "energy_coupling": "",
+                        "cofactor_tags": [],
+                        "direction_aligned": False,
+                        "has_wildcard": seed_has_wildcard,
+                        "query_unbalanced": True,
+                        "canonical_rxn_smiles": canon_smi,
+                        "rxnfp_available": False,
+                    }
+                else:
+                    raise ValidationError(
+                        f"Seed reaction could not be classified (status={cls_info['status']})"
+                    )
+            else:
+                seed_tid = cls_info["transformation_id"]
+                seed_has_wildcard = bool(cls_info.get("has_wildcard", False))
+                seed_coupling = cls_info.get("energy_coupling", "") or ""
+                canon_smi = cls_info["canonical_rxn_smiles"]
+                query_stripped_smi = cls_info.get("canonical_stripped_smiles") or canon_smi
+                fp_smi = query_stripped_smi if use_stripped_fp else canon_smi
+                fp = featurize_single_reaction(fp_smi)
+                q_drfp_packed = fp["drfp_packed"]
+                q_drfp_pop = int(fp["drfp_popcount"])
+                q_ecfp_unit = fp["ecfp4_diff_unit"]
+                q_ecfp_norm = float(fp["ecfp4_diff_norm"])
+                seed_cofactors = set(cls_info["cofactor_tags"].keys())
+                seed_signed_tokens = frozenset((t["token"], int(t["sign"])) for t in cls_info["tokens"])
+                seed_info = {
+                    "source": "custom_smiles",
+                    "rxn_id": None,
+                    "name": "Custom query reaction",
+                    "ec": "",
+                    "transformation_id": seed_tid,
+                    "signature": cls_info["signature"],
+                    "human_label": cls_info["human_label"],
+                    "energy_coupling": seed_coupling,
+                    "cofactor_tags": sorted(seed_cofactors),
+                    "direction_aligned": bool(cls_info["written_opposite_to_label"]),
+                    "has_wildcard": seed_has_wildcard,
+                    "query_unbalanced": False,
+                    "canonical_rxn_smiles": canon_smi,
+                    "rxnfp_available": False,
+                }
 
         # Resolve auto energy_coupling & smart hydrolysis exclusion
         resolved_coupling = energy_coupling
@@ -861,11 +898,25 @@ class TransformationSearchEngine:
                         if len(scope_map) >= max(top_k * 5, 250):
                             break
 
-            # Final fallback: unconstrained corpus if still fewer than top_k
+            # Final fallback: top-400 by DRFP over valid corpus if still fewer than top_k
             if len(scope_map) < top_k:
-                for idx in range(len(self.rxn_ids)):
-                    if idx != exclude_fp_idx and idx not in scope_map and _cand_ok(idx):
-                        scope_map[idx] = "corpus_fallback"
+                valid_fb = np.array(
+                    [
+                        idx for idx in range(len(self.rxn_ids))
+                        if idx != exclude_fp_idx and idx not in scope_map and _cand_ok(idx)
+                    ],
+                    dtype=np.int32,
+                )
+                if len(valid_fb) > 400:
+                    fb_sc = drfp_tanimoto_batch(
+                        q_drfp_packed,
+                        q_drfp_pop,
+                        drfp_mat[valid_fb],
+                        drfp_pop_arr[valid_fb],
+                    )
+                    valid_fb = valid_fb[np.argsort(-fb_sc, kind="mergesort")[:400]]
+                for idx in valid_fb.tolist():
+                    scope_map[int(idx)] = "corpus_fallback"
 
         cand_idxs = np.array(sorted(scope_map.keys()), dtype=np.int32)
         if metric == "rxnfp" and len(cand_idxs) > 0:
@@ -957,6 +1008,9 @@ class TransformationSearchEngine:
                     "charge_compatible": sm["charge_compatible"],
                     "is_self_condensation": sm["is_self_condensation"],
                     "n_collapsed_variants": int(variant_counts.get(fp_i, 1)),
+                    "merged_rxn_ids": [
+                        str(self.rxn_ids[m]) for m in sm.get("merged_fp_idxs", [fp_i])
+                    ],
                     "match_scope": scope_map[fp_i],
                     "transformation_id": rec.get("transformation_id", ""),
                     "signature": rec.get("signature", ""),

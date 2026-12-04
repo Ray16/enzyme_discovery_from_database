@@ -54,9 +54,6 @@ def test_no_hardcoded_local_filesystem_paths_in_source():
         text = py_file.read_text(encoding="utf-8", errors="replace")
         for line_no, line in enumerate(text.splitlines(), start=1):
             if "/nfs/lambda_stor" in line or "/homes/rzhu" in line:
-                # Allow only inside default_modelseed_dir() fallback probe list
-                if py_file.name == "modelseed_builder.py":
-                    continue
                 violations.append(
                     f"{py_file.relative_to(SRC_ROOT)}:{line_no}: hardcoded local path: {line.strip()}"
                 )

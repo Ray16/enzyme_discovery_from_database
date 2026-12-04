@@ -1,13 +1,25 @@
-case_id	class	ref_enzyme	ed_pfam_hits_top20	ed_best_rank	ed_top_rxn	ed_top1_sub_tan	ed_top1_charge_ok	raw_drfp_hits_top20	raw_drfp_best_rank	raw_top1_sub_tan	raw_top1_charge_ok
-KRED_phenylbutanone	Ketoreductase (SDR/ADH)	L. kefiri ADH (Q6WVP7)	3	5	rxn42907	0.4337	True	6	2.0	0.4091	True
-KRED_chloroketoester	Ketoreductase (beta-keto ester)	S. cerevisiae Gre2 (Q12068)	4	7	rxn00992	0.6293	True	2	3.0	0.0404	False
-TA_acetophenone	omega-Transaminase	V. fluvialis omega-TA (F2XBU9)	6	1	rxn55647	1.0	True	11	1.0	1.0	True
-TA_phenylbutanone	omega-Transaminase	C. violaceum omega-TA (Q7NWG4)	6	2	rxn55647	0.7919	False	7	2.0	0.5	True
-OMT_propylcatechol	SAM O-Methyltransferase	R. norvegicus COMT (P22734)	5	5	rxn43486	0.6769	False	4	6.0	0.505	True
-NMT_phenethylamine	SAM N-Methyltransferase	H. sapiens PNMT (P11086)	6	3	rxn02833	0.5734	True	3	5.0	0.5734	True
-EST_butyl_phenylbutanoate	Carboxylesterase / Lipase	alpha/beta-Hydrolase (P22862/P41365)	7	10	rxn50796	0.4051	False	3	1.0	0.1345	True
-DC_2oxohexanoate	2-Oxo-acid Decarboxylase	S. cerevisiae Aro10 (Q06408)	14	1	rxn44504	0.7511	True	6	1.0	0.7511	True
-ALD_dera_propanal	Deoxyribose-P Aldolase	E. coli DERA (P0A6L0)	1	3	rxn00540	0.4903	False	0		0.5326	True
-RAC_norleucine	Amino-Acid Racemase	G. stearothermophilus AlaR (P10724)	17	1	rxn54660	1.0	True	13	1.0	1.0	True
-ACS_heptanoate	Acyl-CoA Synthetase	P. putida FadD (Q88G35)	15	1	rxn05736	1.0	True	17	1.0	1.0	True
-AMIDE_glutarate_cadaverine	ATP-Dependent Amide Ligase	PuuA (P78061) / GlnA3 (Q9X8N1) / PylC	4	1	rxn05123	0.6004	False	1	6.0	0.4529	False
+ec1	case_id	class	ref_enzyme	citation	citation_check	ed_pfam_hits_top20	ed_best_rank	ed_top_rxn	ed_top1_sub_tan	ed_top1_charge_ok	raw_drfp_hits_top20	raw_drfp_best_rank	raw_top1_sub_tan	raw_top1_charge_ok
+EC 1	KRED_phenylbutanone	Ketoreductase (SDR/ADH)	L. kefiri ADH (Q6WVP7) / A. aromaticum S-PED (Q5P5I4)	Hoffken et al., Biochemistry 2006 (PMID:16388583); Borowiecki et al., Adv. Synth. Catal. 2020 (DOI:10.1002/adsc.201901483)	ok	3	5	rxn42907	0.4337	True	6	2.0	0.4091	True
+EC 1	KRED_chloroketoester	Ketoreductase (beta-keto ester)	S. cerevisiae Gre2 (Q12068)	Kaluzna et al., J. Am. Chem. Soc. 2004 (DOI:10.1021/ja0469479, PMID:15469278)	fixed	4	6	rxn00992	0.6293	True	2	3.0	0.0404	False
+EC 1	KRED_chloroacetophenone	Ketoreductase (aryl ketone)	L. kefiri ADH (Q6WVP7)	NO VALID SOURCE: PMID:19082766 describes a different (S)-specific ADH, not the (R)-specific L. kefiri ADH named here	no_valid_source	5	3	rxn42907	0.5909	True	0		0.5909	True
+EC 1	ERED_ketoisophorone	Enoate Reductase (OYE)	B. subtilis YqjM (P54550) / S. pastorianus OYE1 (Q02899)	Fitzpatrick et al., J. Biol. Chem. 2003 (PMID:12660247); Shi et al., Appl. Microbiol. Biotechnol. 2020 (PMID:32830294)	ok	8	3	rxn39716	0.2107	True	0		0.0597	True
+EC 2	TA_phenylbutanone	omega-Transaminase	C. violaceum omega-TA (Q7NWG4) / C. crescentus AptA (Q9A3Q9)	Hwang et al., J. Microbiol. Biotechnol. 2008 (PMID:18239415)	ok	6	2	rxn55647	0.7919	False	7	2.0	0.5	True
+EC 2	TA_fluoroacetophenone	omega-Transaminase (halo-aryl ketone)	V. fluvialis omega-TA (F2XBU9) / C. violaceum omega-TA (Q7NWG4)	NO VALID SOURCE: former DOI:10.1039/c9qo00018f is an unrelated Pd-hydrogenation paper	no_valid_source	6	1	rxn55647	0.7727	True	11	1.0	0.7727	True
+EC 2	OMT_propylcatechol	SAM O-Methyltransferase	R. norvegicus COMT (P22734) / N. koreensis NkCOMT (G8T6H8)	Lee et al., J. Agric. Food Chem. 2021 (DOI:10.1021/acs.jafc.0c07621, PMID:33596655)	ok	5	5	rxn43486	0.6769	False	4	7.0	0.505	True
+EC 2	NMT_phenethylamine	SAM N-Methyltransferase	H. sapiens PNMT (P11086)	Grunewald et al., Mol. Pharmacol. 1989 (PMID:2913486); Drinkwater et al., Biochem. J. 2009 (DOI:10.1042/BJ20090702, PMID:19570037)	fixed	6	3	rxn02833	0.5734	True	5	5.0	0.5734	True
+EC 3	EST_butyl_phenylbutanoate	Carboxylesterase / Lipase	alpha/beta-Hydrolase (P22862 / P41365)	Bornscheuer, FEMS Microbiol. Rev. 2002 (DOI:10.1111/j.1574-6976.2002.tb00599.x, PMID:12007643)	ok	7	10	rxn50796	0.4051	False	3	1.0	0.1345	True
+EC 3	EST_ethyl_chloropropanoate	Esterase / Lipase (alpha-haloester)	C. rugosa Lipase (P20261) / Microbial Esterase	NO VALID SOURCE: former PMID:11333306 and DOI:10.1007/s40242-019-9057-y do not resolve to a relevant paper	no_valid_source	3	1	rxn40993	0.5775	True	2	1.0	0.5775	True
+EC 3	EH_chlorostyrene_oxide	Epoxide Hydrolase	A. niger AnEH (Q9UR30) / A. radiobacter EchA (O31243)	Zou et al., Structure 2000 (PMID:10673439, DOI:10.1016/S0969-2126(00)00087-3)	fixed	1	3	rxn07444	0.5743	True	1	14.0	0.5743	True
+EC 3	AMIDASE_phenylpropionamide	Enantioselective Amidase	R. erythropolis MP50 Amidase (UniProt accession not identified)	Hirrlinger et al., J. Bacteriol. 1996 (PMID:8655547, DOI:10.1128/jb.178.12.3501-3507.1996)	fixed	9	1	rxn04033	0.5596	True	3	2.0	0.3617	False
+EC 4	DC_2oxohexanoate	2-Oxo-acid Decarboxylase	S. cerevisiae Aro10 (Q06408)	Vuralhan et al., Appl. Environ. Microbiol. 2005 (PMID:15933030); Romagnoli et al., AEM 2012 (PMID:22904058)	fixed	14	1	rxn44504	0.7511	True	6	1.0	0.7511	True
+EC 4	ALD_dera_propanal	Deoxyribose-P Aldolase	E. coli DERA (P0A6L0)	Gijsen & Wong, J. Am. Chem. Soc. 1994 (DOI:10.1021/ja00097a082)	ok	1	3	rxn00540	0.4903	False	0		0.5326	True
+EC 4	PAL_fluorophenylalanine	Phenylalanine Ammonia-Lyase	A. variabilis AvPAL (Q3M5Z3) / R. graminis PAL	Weise et al., Sci. Rep. 2020 (PMID:33116226, DOI:10.1038/s41598-020-75474-y)	ok	3	1	rxn00530	0.672	True	5	1.0	0.6596	True
+EC 4	HNL_fluorobenzaldehyde	Hydroxynitrile Lyase	A. thaliana AtHNL (Q9LFT6) / H. brasiliensis HNL (P52704)	van der Helm et al., Catal. Sci. Technol. 2022 (DOI:10.1039/d2cy00054g)	fixed	3	1	rxn01935	0.7036	True	2	1.0	0.6792	True
+EC 5	RAC_2aminobutyrate	Amino-Acid Racemase (aliphatic)	V. cholerae BsrV (Q9KSE5) / B. subtilis RacX (P32960)	Espaillat et al., Comput. Struct. Biotechnol. J. 2021 (DOI:10.1016/j.csbj.2021.01.031)	fixed	16	1	rxn54660	0.5652	True	14	1.0	0.5	True
+EC 5	RAC_homophenylalanine	Amino-Acid Racemase (aryl-alkyl)	P. putida Broad-Spectrum Racemase Alr (Q88GJ9)	Radkov & Moe, J. Bacteriol. 2013 (PMID:23995642, DOI:10.1128/JB.00761-13); Front. Microbiol. 2018 (PMID:30008699)	fixed	16	1	rxn54734	0.6429	True	14	1.0	0.4333	True
+EC 5	MR_chloromandelate	Mandelate Racemase	P. putida Mandelate Racemase (P11444)	Bearne et al., Biochemistry 2020 (PMID:32786399, DOI:10.1021/acs.biochem.0c00478)	ok	3	2	rxn02688	0.64	True	1	1.0	0.625	True
+EC 5	ISO_5fluoroxylose	Aldose-Ketose Isomerase (fluorosugar)	S. rubiginosus Xylose/Glucose Isomerase (P24300)	Berger et al., Tetrahedron Lett. 1992 (DOI:10.1016/S0040-4039(00)60853-5); Ebner & Stutz, Carbohydr. Res. 1997 (DOI:10.1016/S0008-6215(97)00206-1)	ok	5	3	rxn53440	0.5493	False	1	8.0	0.3828	False
+EC 6	ACS_5hexenoate	Acyl-CoA Synthetase (alkene fatty acid)	E. coli / Halomonas FadD (P69451)	Yu et al., Metab. Eng. 2020 (PMID:32119929, DOI:10.1016/j.ymben.2020.02.005)	ok	15	1	rxn51875	0.9322	True	16	1.0	0.7893	True
+EC 6	ACS_3fluorobenzoate	Aryl-CoA Ligase (halobenzoate)	R. palustris BadA (Q6NC13) / T. aromatica BclA	Geissler et al., J. Bacteriol. 1988 (PMID:3350788)	fixed	9	2	rxn16432	0.872	False	8	1.0	0.828	True
+EC 6	AMIDE_glutarate_cadaverine	ATP-Dependent Amide Ligase	E. coli PuuA (P78061) / S. coelicolor GlnA3 (Q9KZC7)	Kurihara et al., J. Biol. Chem. 2005 (PMID:15590624); Krysenko et al., Front. Microbiol. 2017 (PMID:28487688)	fixed	4	1	rxn05123	0.6004	False	1	6.0	0.4529	False
+EC 6	LAL_ala_phe	L-Amino Acid Dipeptide Ligase (ATP-grasp)	B. subtilis YwfE / BacD (P39641)	Tabata et al., J. Bacteriol. 2005 (PMID:16030213); Okuda et al., Protein Sci. 2012 (DOI:10.1002/pro.2058)	ok	6	1	rxn16437	0.6453	True	2	2.0	0.6355	True

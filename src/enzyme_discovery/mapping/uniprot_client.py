@@ -12,7 +12,8 @@ import requests
 
 UNIPROT_FIELDS = (
     "accession,id,reviewed,protein_name,gene_names,organism_name,organism_id,"
-    "length,sequence,ec,cc_catalytic_activity,fragment,protein_existence,rhea"
+    "length,sequence,ec,cc_catalytic_activity,fragment,protein_existence,rhea,"
+    "xref_pfam,cc_subunit,ft_transmem,ft_signal,ft_act_site"
 )
 
 
@@ -41,7 +42,10 @@ class SnapshotClient:
             path = path.with_name(f"{path.stem}_{h}{path.suffix}")
             meta_path = path.with_suffix(path.suffix + ".meta.json")
             if path.exists() and meta_path.exists():
-                return path.read_text(), json.loads(meta_path.read_text())
+                meta2 = json.loads(meta_path.read_text())
+                if hashlib.sha256(path.read_bytes()).hexdigest() != meta2.get("sha256"):
+                    raise ValueError(f"Cached snapshot corrupted: {path}")
+                return path.read_text(), meta2
 
         if self.offline:
             raise FileNotFoundError(f"Offline snapshot missing: {path}")

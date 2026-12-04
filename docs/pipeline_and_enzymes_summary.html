@@ -253,7 +253,7 @@
     </p>
     <div class="pill-row">
       <span class="pill">29,777 Classified ModelSEED Reactions</span>
-      <span class="pill">3,126 FG Transformation Classes</span>
+      <span class="pill">3,123 FG Transformation Classes</span>
       <span class="pill">Zero Composite Weights</span>
       <span class="pill">Protonation-Invariant Stage 2</span>
       <span class="pill">23/23 Unit Tests Passing</span>
@@ -276,7 +276,7 @@
         <div class="stage-title">Corpus &amp; Standardized Store</div>
         <ul>
           <li>Builds <code>33,664</code> canonical ModelSEED reactions with SHA-256 manifests.</li>
-          <li><code>29,777</code> classified (<code>'ok'</code>) across <code>3,126</code> FG classes.</li>
+          <li><code>29,777</code> classified (<code>'ok'</code>) across <code>3,123</code> FG classes.</li>
           <li>Rebuilt <code>fingerprints.npz</code> on <strong>standardized</strong> species (uncharged + imidic-acid fixed) while preserving <code>28,741</code> RXNFP vectors.</li>
         </ul>
       </div>
@@ -339,9 +339,9 @@
         </thead>
         <tbody>
           <tr>
-            <td><strong>ModelSEED LORO</strong><br><span class="muted">n=720, EC 1–6</span></td>
+            <td><strong>ModelSEED LORO</strong><br><span class="muted">n=1,533, EC 1–6</span></td>
             <td>Raw DRFP: EC4 P@1 0.4250 · MRR 0.5383<br>RXNFP: EC4 P@1 0.5275 · MRR 0.6027</td>
-            <td><strong>EC4 P@1 0.5819 (±0.038) · MRR 0.6658</strong><br><span class="muted">Coupling Acc@1: 0.9681</span></td>
+            <td><strong>EC4 P@1 0.5753 (±0.026) · MRR 0.6599</strong><br><span class="muted">Coupling Acc@1: 0.9628 · Sub. Tan.: 0.8617</span></td>
             <td class="num"><strong>0.8525</strong><br><span class="muted">vs 0.7295 DRFP</span></td>
             <td class="num"><strong>86.5%</strong><br><span class="muted">vs 72.8% DRFP</span></td>
           </tr>
@@ -353,16 +353,16 @@
             <td class="num"><strong>88.1%</strong><br><span class="muted">vs 67.3% DRFP</span></td>
           </tr>
           <tr>
-            <td><strong>EC-Free Rhea → Pfam</strong><br><span class="muted">n=800 (zero EC used)</span></td>
+            <td><strong>EC-Free Rhea → Pfam</strong><br><span class="muted">n=2,000 (zero EC used)</span></td>
             <td>Raw DRFP: Pfam P@1 0.6575 · SProt@5 0.5775<br>RXNFP: Pfam P@1 0.6455 · SProt@5 0.5362</td>
-            <td><strong>Pfam P@1 0.7425 (±0.030) · MRR 0.7967</strong><br><span class="muted">Swiss-Prot Hit@5: 0.6200 (EC-unannotated: 0.7300)</span></td>
+            <td><strong>Pfam P@1 0.7215 (±0.019) · MRR 0.7811</strong><br><span class="muted">Swiss-Prot Hit@5: 0.5830 (EC-unannotated n=1,000: 0.7430)</span></td>
             <td class="num"><strong>0.7741</strong><br><span class="muted">vs 0.6755 DRFP</span></td>
             <td class="num"><strong>79.6%</strong><br><span class="muted">vs 71.4% DRFP</span></td>
           </tr>
           <tr>
             <td><strong>Wet-Lab 12 Non-Native</strong><br><span class="muted">Zero per-case flags</span></td>
             <td>Global Raw DRFP (fair mappable pool):<br>11/12 Hit@20 · MRR 0.5722</td>
-            <td><strong>12/12 Hit@20 · MRR 0.5675</strong><br><span class="muted">Recovered KRED chloroketoester (0 → 4 hits)</span></td>
+            <td><strong>24/24 Hit@20 (22/24 Hit@5) · MRR 0.6319</strong><br><span class="muted">4 per EC 1–6, strictly absent · Sub. Tan. 0.6192 vs. 0.5154</span></td>
             <td class="num"><strong>0.6960</strong><br><span class="muted">vs 0.5749 DRFP</span></td>
             <td class="num">58.3%<br><span class="muted">(optional <code>match_charge=True</code>)</span></td>
           </tr>

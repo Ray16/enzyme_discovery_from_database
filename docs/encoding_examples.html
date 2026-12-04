@@ -531,11 +531,11 @@
       <div class="lbl">Classified ModelSEED reactions (21,889 exact + 7,888 balanced wildcards; of 33,664)</div>
     </div>
     <div class="kpi">
-      <div class="val">85 + 2 + 40</div>
+      <div class="val">92 + 2 + 40</div>
       <div class="lbl">Curated SMARTS groups + 2 ring counts + 40 small inorganic species tokens</div>
     </div>
     <div class="kpi">
-      <div class="val">651 <span style="font-size:14px;font-weight:500;color:#64748b;">(3,126 total)</span></div>
+      <div class="val">646 <span style="font-size:14px;font-weight:500;color:#64748b;">(3,123 total)</span></div>
       <div class="lbl">Populated classes (&ge;5 reactions), covering 86.9% of classified reactions</div>
     </div>
     <div class="kpi">
@@ -562,7 +562,7 @@
       <div class="step">
         <div class="step-num">3</div>
         <h3>Count Groups &amp; Take Net Delta</h3>
-        <p>Count 85 mutually exclusive functional groups (anchor-atom deduplicated), ring counts, and 40 inorganic tokens (<code>sp:H2O</code>, <code>sp:CO2</code>, &hellip;) on remaining species, then compute <code>count(RHS) &minus; count(LHS)</code>.</p>
+        <p>Count 92 mutually exclusive functional groups (anchor-atom deduplicated), ring counts, and 40 inorganic tokens (<code>sp:H2O</code>, <code>sp:CO2</code>, &hellip;) on remaining species, then compute <code>count(RHS) &minus; count(LHS)</code>.</p>
       </div>
       <div class="step">
         <div class="step-num">4</div>
@@ -858,7 +858,7 @@ rxn02607  2.3.1.11   ok      T00136    31     (no FG change: group_transfer:thio
     <div class="notes-grid">
       <div class="note-card">
         <h3>Why a Curated Panel Instead of RDKit <code>fr_*</code>?</h3>
-        <p>RDKit's built-in <code>Chem.Fragments</code> are drug-likeness descriptors with overlapping aliases (e.g. counting amide N as amine N, or protonated <code>[NH3+]</code> as quaternary N). The v3 panel defines 85 mutually exclusive biochemical SMARTS + 40 inorganic tokens.</p>
+        <p>RDKit's built-in <code>Chem.Fragments</code> are drug-likeness descriptors with overlapping aliases (e.g. counting amide N as amine N, or protonated <code>[NH3+]</code> as quaternary N). The v3 panel defines 92 mutually exclusive biochemical SMARTS + 40 inorganic tokens.</p>
       </div>
       <div class="note-card">
         <h3>Why Strip Cofactors Only in Conjugate Pairs?</h3>

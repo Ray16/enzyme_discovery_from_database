@@ -175,3 +175,43 @@ def test_http_server_security_headers_and_endpoints():
         srv.shutdown()
         srv.server_close()
         srv.engine.close()
+
+
+def test_ph7_charge_guanidine_and_ionizable_groups():
+    from rdkit import Chem
+    from enzyme_discovery.retrieval.fingerprints import _estimate_ph7_charge, standardize_species_smiles
+
+    cases = [
+        ("N[C@@H](CCCNC(=N)N)C(=O)O", 1),          # L-arginine (guanidine +1, amine +1, COOH -1 -> +1)
+        ("NC(=N)c1ccccc1", 1),                      # benzamidine (+1)
+        ("NCCCC[C@H](N)C(=O)O", 1),                 # L-lysine (+1)
+        ("N[C@@H](CCC(=O)O)C(=O)O", -1),            # L-glutamate (-1)
+        ("Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)(O)O)[C@H](O)[C@@H]1O", -2),  # AMP (-2)
+    ]
+    for smi, expected in cases:
+        mol = Chem.MolFromSmiles(standardize_species_smiles(smi))
+        assert _estimate_ph7_charge(mol) == expected, f"{smi}: expected {expected}"
+
+
+def test_unbalanced_query_fallback_and_merged_rxn_ids(engine):
+    # Slightly unbalanced query (missing H2O) degrades gracefully when broaden=True
+    res = engine.search_similar_reactions(
+        rxn_smiles="CCCCOC(=O)CCCc1ccccc1>>O=C(O)CCCc1ccccc1.CCCCO",
+        metric="substrate",
+        top_k=5,
+        broaden=True,
+        deduplicate_scaffolds=True,
+    )
+    assert res["seed"]["query_unbalanced"] is True
+    assert len(res["hits"]) == 5
+    for h in res["hits"]:
+        assert "merged_rxn_ids" in h
+        assert len(h["merged_rxn_ids"]) == h["n_collapsed_variants"]
+        assert h["rxn_id"] in h["merged_rxn_ids"]
+
+    # With broaden=False, unbalanced query still raises ValidationError
+    with pytest.raises(ValidationError):
+        engine.search_similar_reactions(
+            rxn_smiles="CCCCOC(=O)CCCc1ccccc1>>O=C(O)CCCc1ccccc1.CCCCO",
+            broaden=False,
+        )

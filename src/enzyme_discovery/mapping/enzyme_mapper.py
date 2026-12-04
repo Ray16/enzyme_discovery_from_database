@@ -6,7 +6,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from typing import Iterable
+from typing import Any, Iterable
 
 import pandas as pd
 
@@ -27,7 +27,9 @@ def resolve_rhea_ids(client: SnapshotClient, rxn_id: str, alias_str: str) -> lis
     refs = parse_aliases(alias_str)
     rhea_ids = set(refs.get("Rhea", []))
     for src in ("MetaCyc", "KEGG"):
-        for term in refs.get(src, [])[:3]:
+        for term in refs.get(src, [])[:8]:
+            if len(rhea_ids) >= 12:
+                break
             safe = re.sub(r"[^A-Za-z0-9_-]", "_", term)
             body, _ = client.get(
                 f"rhea_{src}_{safe}.tsv",
@@ -41,6 +43,19 @@ def resolve_rhea_ids(client: SnapshotClient, rxn_id: str, alias_str: str) -> lis
     return sorted(rhea_ids)
 
 
+_HETEROMER_RE = re.compile(
+    r"\b(heterodimer|heterotetramer|heteromer|heterohexamer|heterooctamer|heterotrimer|"
+    r"complex with|alpha subunit|beta subunit|gamma subunit|small subunit|large subunit|"
+    r"regulatory subunit)\b",
+    re.IGNORECASE,
+)
+
+
+def _parse_protein_existence(val: Any) -> int:
+    m = re.match(r"^\s*(\d)", str(val or ""))
+    return int(m.group(1)) if m else 5
+
+
 def _extract_uniprot_rows(data: dict, rxn_id: str, evidence: str) -> list[dict]:
     rows = []
     for entry in data.get("results", []):
@@ -49,17 +64,43 @@ def _extract_uniprot_rows(data: dict, rxn_id: str, evidence: str) -> list[dict]:
         if not acc or not seq:
             continue
         reviewed = entry.get("entryType", "") == "UniProtKB reviewed (Swiss-Prot)"
-        pname = (
-            ((entry.get("proteinDescription") or {}).get("recommendedName") or {})
-            .get("fullName", {})
-            .get("value", "")
-        )
+        rec_name = (entry.get("proteinDescription") or {}).get("recommendedName") or {}
+        pname = (rec_name.get("fullName") or {}).get("value", "")
+        ec_list = [
+            e.get("value", "")
+            for e in (rec_name.get("ecNumbers") or [])
+            if e.get("value")
+        ]
         genes = [
             g.get("geneName", {}).get("value", "")
             for g in (entry.get("genes") or [])
             if g.get("geneName", {}).get("value")
         ]
-        org = (entry.get("organism") or {}).get("scientificName", "")
+        org_obj = entry.get("organism") or {}
+        org = org_obj.get("scientificName", "")
+        org_id = org_obj.get("taxonId", "")
+        pe_level = _parse_protein_existence(entry.get("proteinExistence", ""))
+
+        pfams = sorted({
+            xr.get("id", "")
+            for xr in (entry.get("uniProtKBCrossReferences") or [])
+            if xr.get("database") == "Pfam" and xr.get("id")
+        })
+        feats = entry.get("features") or []
+        n_transmem = sum(1 for f in feats if f.get("type") == "Transmembrane")
+        has_signal = any(f.get("type") == "Signal" for f in feats)
+        has_act_site = any(f.get("type") == "Active site" for f in feats)
+
+        subunit_texts = [
+            t.get("value", "")
+            for c in (entry.get("comments") or [])
+            if c.get("commentType") == "SUBUNIT"
+            for t in (c.get("texts") or [])
+        ]
+        is_heteromeric = bool(
+            _HETEROMER_RE.search(" ".join(subunit_texts)) or _HETEROMER_RE.search(pname)
+        )
+
         rows.append({
             "rxn_id": rxn_id,
             "accession": acc,
@@ -67,6 +108,14 @@ def _extract_uniprot_rows(data: dict, rxn_id: str, evidence: str) -> list[dict]:
             "protein_name": pname,
             "gene_names": ";".join(genes),
             "organism": org,
+            "organism_id": org_id,
+            "ec_numbers": ";".join(ec_list),
+            "protein_existence": pe_level,
+            "pfam": ";".join(pfams),
+            "n_transmem": n_transmem,
+            "has_signal_peptide": has_signal,
+            "has_active_site_annot": has_act_site,
+            "is_heteromeric": is_heteromeric,
             "length": len(seq),
             "sequence": seq,
             "sequence_sha256": hashlib.sha256(seq.encode()).hexdigest(),
@@ -83,6 +132,8 @@ def map_reactions_to_enzymes(
     max_per_reaction: int = 20,
     per_query_limit: int = 100,
     rxn_ranks: dict[str, int] | None = None,
+    rxn_scores: dict[str, float] | None = None,
+    rxn_scopes: dict[str, str] | None = None,
     offline: bool = False,
 ) -> dict:
     """Resolve ModelSEED reactions -> Rhea/EC -> UniProt (Swiss-Prot first),
@@ -116,15 +167,17 @@ def map_reactions_to_enzymes(
                     rxn_hits.append(r)
 
         if rhea_ids:
-            rhea_q = "(" + " OR ".join(f"rhea:{x}" for x in rhea_ids[:8]) + ")"
+            rhea_q = "(" + " OR ".join(f"rhea:{x}" for x in rhea_ids[:12]) + ")"
             _query_uniprot(f"{rhea_q} AND reviewed:true AND fragment:false", "rhea_rev", "rhea_reviewed")
             if len(rxn_hits) < max_per_reaction:
                 _query_uniprot(f"{rhea_q} AND fragment:false", "rhea_all", "rhea_uniprot")
-        elif ecs:
-            ec_q = "(" + " OR ".join(f"ec:{e}" for e in ecs[:4]) + ")"
-            _query_uniprot(f"{ec_q} AND reviewed:true AND fragment:false", "ec_rev", "ec_reviewed")
+        # Fall back to 4-digit EC if no Rhea IDs exist OR if Rhea queries returned 0 hits
+        if not rxn_hits and ecs:
+            ev_prefix = "ec_fallback" if rhea_ids else "ec"
+            ec_q = "(" + " OR ".join(f"ec:{e}" for e in ecs[:6]) + ")"
+            _query_uniprot(f"{ec_q} AND reviewed:true AND fragment:false", "ec_rev", f"{ev_prefix}_reviewed")
             if len(rxn_hits) < max_per_reaction:
-                _query_uniprot(f"{ec_q} AND fragment:false", "ec_all", "ec_uniprot")
+                _query_uniprot(f"{ec_q} AND fragment:false", "ec_all", f"{ev_prefix}_uniprot")
 
         all_rows.extend(rxn_hits)
         per_rxn_stats.append({
@@ -150,6 +203,8 @@ def map_reactions_to_enzymes(
         total_budget=total_budget,
         max_per_reaction=max_per_reaction,
         rxn_ranks=rxn_ranks,
+        rxn_scores=rxn_scores,
+        rxn_scopes=rxn_scopes,
     )
     sel_df.to_csv(out / "balanced_cohort.tsv", sep="\t", index=False)
     nb_df.to_csv(out / "neighborhood_map.tsv", sep="\t", index=False)
