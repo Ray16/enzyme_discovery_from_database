@@ -1,0 +1,16 @@
+accession	protein_name	organism	ec_numbers	matched_rxn	rxn_score	n_samples	nac_pass_rate	min_cat_dist	median_cat_dist	atp_act_dist	amide_dist	bd_angle	mean_pair_iptm	confidence_gate_pass	nac_rank_score
+Q8TUC0	3-methyl-D-ornithine--L-lysine ligase	Methanosarcina acetivorans (strain ATCC 35395 / DSM 2834 / JCM 12185 / C2A)	6.3.2.59		0.0	5	1.0	3.588	4.055	4.18	2.997	76.6	0.6578	True	0.3918
+A0A2U3Z618	Carnosine synthase 1	Leptonychotes weddellii	6.3.2.11		0.0	5	0.4	3.388	4.047	3.902	2.875	120.2	0.4697	True	-0.207
+Q8PWY3	3-methyl-D-ornithine--L-lysine ligase	Methanosarcina mazei (strain ATCC BAA-159 / DSM 3647 / Goe1 / Go1 / JCM 11833 / OCM 88)	6.3.2.59		0.0	5	0.4	3.863	4.144	4.716	3.01	106.9	0.6031	True	-0.2216
+P18204	Indoleacetate--lysine synthetase	Pseudomonas savastanoi	6.3.2.20		0.0	5	0.2	4.276	5.465	3.89	4.663	89.7	0.4176	True	-0.6198
+A0A0F7RJ52	Spermidine-citrate ligase	Bacillus anthracis	6.3.2.-		0.0	5	0.2	3.676	7.131	4.012	3.34	103.2	0.4605	True	-0.8697
+A2SAF0	Pantothenate synthetase	Burkholderia mallei (strain NCTC 10229)	6.3.2.1		0.0	5	0.0	6.958	7.113	3.548	10.368	136.6	0.5248	True	-1.067
+Q9RDS6	Gamma-glutamylpolyamine synthetase GlnA2	Streptomyces coelicolor (strain ATCC BAA-471 / A3(2) / M145)	6.3.1.-		0.0	5	0.0	8.393	10.198	9.475	7.312	114.5	0.351	True	-1.5297
+Q46E79	3-methyl-D-ornithine--L-lysine ligase	Methanosarcina barkeri (strain Fusaro / DSM 804)	6.3.2.59		0.0	5	0.2	4.333	14.386	4.697	3.97	92.0	0.6023	True	-1.9579
+Q9KZC7	Gamma-glutamylpolyamine synthetase GlnA3	Streptomyces coelicolor (strain ATCC BAA-471 / A3(2) / M145)	6.3.1.-		0.0	5	0.2	3.989	17.234	4.015	3.963	82.1	0.3705	True	-2.05
+A0A6P3H286	Carnosine synthase 1	Bison bison bison	6.3.2.11		0.0	5	0.6	3.285	3.741	3.361	3.209	104.1	0.2879	False	-4.9611
+P78061	Gamma-glutamylputrescine synthetase PuuA	Escherichia coli (strain K12)	6.3.1.11		0.0	5	0.2	3.604	18.799	4.024	3.184	94.0	0.306	False	-7.05
+I3R584	Gamma-glutamylputrescine synthetase	Haloferax mediterranei (strain ATCC 33500 / DSM 1411 / JCM 8866 / NBRC 14739 / NCIMB 2177 / R-4)	6.3.1.11		0.0	5	0.0	4.845	21.73	5.483	4.208	91.6	0.263	False	-7.25
+A9ZPH9	Glutamate--methylamine ligase	Methylovorus mays	6.3.4.12		0.0	5	0.0	5.752	25.474	6.045	5.458	117.0	0.2445	False	-7.25
+Q7UZR6	Bifunctional pantoate ligase/cytidylate kinase	Prochlorococcus marinus subsp. pastoris (strain CCMP1986 / NIES-2087 / MED4)			0.0	5	0.0	12.246	25.388	4.049	20.444	104.2	0.3302	False	-7.25
+Q2FW70	D-ornithine--citrate ligase	Staphylococcus aureus (strain NCTC 8325 / PS 47)	6.3.2.58		0.0	5	0.0	15.153	16.094	3.669	26.637	100.2	0.3218	False	-7.25

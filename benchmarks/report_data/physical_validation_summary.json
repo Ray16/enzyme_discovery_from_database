@@ -1,0 +1,120 @@
+{
+  "rdkit_version": "2026.03.5",
+  "validator_sha256": "4cebdf188e1535d240991ef3cde56dd9b47eb2affcec84994c1221d53ad3a0c1",
+  "samples": 2375,
+  "status_counts": {
+    "ec1_halogenase": {
+      "fail": 500
+    },
+    "ec2_glycosyltransferase": {
+      "unverified": 283,
+      "fail": 217
+    },
+    "ec3a_phosphatase": {
+      "unverified": 185,
+      "fail": 315
+    },
+    "ec3b_esterase": {
+      "unverified": 397,
+      "fail": 103
+    },
+    "ec4_terpene_synthase": {
+      "unverified": 95,
+      "fail": 205
+    },
+    "ec6_demo": {
+      "unverified": 69,
+      "fail": 6
+    }
+  },
+  "issue_counts": {
+    "ec1_halogenase": {
+      "reaction_element_imbalance": 500,
+      "ligand_identity_evidence_missing": 500,
+      "distance_contract_missing": 500,
+      "expected_charge_missing": 500,
+      "ligand_state_unreviewed": 500,
+      "reaction_mapping_missing": 500,
+      "severe_cross_chain_clash": 48,
+      "protein_identity_evidence_missing": 500,
+      "reactive_roles_missing": 500,
+      "ligand_stereochemistry_unassigned": 200,
+      "heteroatom_stereo_requires_review": 183,
+      "pose_stereochemistry_mismatch": 22,
+      "implausible_covalent_bond": 2
+    },
+    "ec2_glycosyltransferase": {
+      "ligand_identity_evidence_missing": 500,
+      "distance_contract_missing": 500,
+      "reaction_mapping_missing": 500,
+      "expected_charge_missing": 500,
+      "ligand_state_unreviewed": 500,
+      "heteroatom_stereo_requires_review": 492,
+      "protein_identity_evidence_missing": 500,
+      "reactive_roles_missing": 500,
+      "reaction_element_imbalance": 100,
+      "pose_stereochemistry_mismatch": 127,
+      "severe_cross_chain_clash": 8,
+      "ligand_stereochemistry_unassigned": 100,
+      "implausible_covalent_bond": 1
+    },
+    "ec3a_phosphatase": {
+      "ligand_identity_evidence_missing": 500,
+      "distance_contract_missing": 500,
+      "reaction_mapping_missing": 500,
+      "expected_charge_missing": 500,
+      "ligand_state_unreviewed": 500,
+      "metal_coordination_contract_missing": 500,
+      "protein_identity_evidence_missing": 500,
+      "reactive_roles_missing": 500,
+      "ligand_stereochemistry_unassigned": 200,
+      "pose_stereochemistry_mismatch": 286,
+      "severe_cross_chain_clash": 42,
+      "implausible_covalent_bond": 4,
+      "heteroatom_stereo_requires_review": 100
+    },
+    "ec3b_esterase": {
+      "ligand_identity_evidence_missing": 500,
+      "ligand_stereochemistry_unassigned": 200,
+      "distance_contract_missing": 500,
+      "expected_charge_missing": 500,
+      "ligand_state_unreviewed": 500,
+      "reaction_mapping_missing": 500,
+      "protein_identity_evidence_missing": 500,
+      "reactive_roles_missing": 500,
+      "severe_cross_chain_clash": 13,
+      "pose_stereochemistry_mismatch": 100
+    },
+    "ec4_terpene_synthase": {
+      "ligand_identity_evidence_missing": 300,
+      "distance_contract_missing": 300,
+      "expected_charge_missing": 300,
+      "ligand_state_unreviewed": 300,
+      "reaction_mapping_missing": 300,
+      "heteroatom_stereo_requires_review": 300,
+      "metal_coordination_contract_missing": 300,
+      "protein_identity_evidence_missing": 300,
+      "reactive_roles_missing": 300,
+      "reaction_element_imbalance": 200,
+      "pose_bond_stereochemistry_mismatch": 115,
+      "severe_cross_chain_clash": 9,
+      "implausible_covalent_bond": 2
+    },
+    "ec6_demo": {
+      "ligand_identity_evidence_missing": 75,
+      "distance_contract_missing": 75,
+      "reaction_missing": 75,
+      "expected_charge_missing": 75,
+      "ligand_state_unreviewed": 75,
+      "heteroatom_stereo_requires_review": 48,
+      "metal_coordination_contract_missing": 75,
+      "protein_identity_evidence_missing": 75,
+      "reactive_roles_missing": 75,
+      "severe_cross_chain_clash": 5,
+      "implausible_covalent_bond": 1
+    }
+  },
+  "scope": "All saved diffusion samples; absent reviewed contracts remain unverified",
+  "thresholds": "Covalent bond screen: 0.65\u20131.35 summed covalent radii; gross nonmetal clash: <0.65 summed vdW radii. Screening heuristics, not energy minimization.",
+  "gpu_work": false
+}

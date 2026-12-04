@@ -1,0 +1,49 @@
+{
+  "inputs": [
+    {
+      "case": "ec1_halogenase",
+      "path": "benchmarks/report_data/ec1_halogenase_scores.tsv",
+      "sha256": "0ae17fe7cf55ebd8cdf64f1902869feb508b9e6166d2923e06f6844c48de7556",
+      "complexes": 100,
+      "reactions": 5,
+      "samples_per_complex": 5
+    },
+    {
+      "case": "ec2_glycosyltransferase",
+      "path": "benchmarks/report_data/ec2_glycosyltransferase_scores.tsv",
+      "sha256": "8f9f08faa99bda47838275b72022aa006f443e0d0efe8ae94c19ad6145d8285f",
+      "complexes": 100,
+      "reactions": 5,
+      "samples_per_complex": 5
+    },
+    {
+      "case": "ec3a_phosphatase",
+      "path": "benchmarks/report_data/ec3a_phosphatase_scores.tsv",
+      "sha256": "97d441acf212343bc93a0fe3133852a3b0b28c8710e118f36911a28164f12783",
+      "complexes": 100,
+      "reactions": 5,
+      "samples_per_complex": 5
+    },
+    {
+      "case": "ec3b_esterase",
+      "path": "benchmarks/report_data/ec3b_esterase_scores.tsv",
+      "sha256": "b9ad68aa9c75c53cacd601f56bdac74403b0f00e5f38e6f5f16063b75cdb51d2",
+      "complexes": 100,
+      "reactions": 5,
+      "samples_per_complex": 5
+    },
+    {
+      "case": "ec4_terpene_synthase",
+      "path": "benchmarks/report_data/ec4_terpene_synthase_scores.tsv",
+      "sha256": "116589574664124b482d8f9710316a3ea83126dd0ea2419197157e5f41422f56",
+      "complexes": 60,
+      "reactions": 3,
+      "samples_per_complex": 5
+    }
+  ],
+  "plot_script": "benchmarks/plot_ec_cases.py",
+  "aggregation": "Unweighted mean of within-reaction metrics; expected Precision/Hit@5 for score ties",
+  "pareto": "Confidence composite + negative distance; no confidence gate; average percentile tie ranks",
+  "pocket_metric": "Custom PAE proxy, not published ipSAE; historical column name mean_pocket_ipsae retained",
+  "status": "Not report-ready: reaction errors in EC2/EC4; legacy geometry requires strict-selector rescoring"
+}

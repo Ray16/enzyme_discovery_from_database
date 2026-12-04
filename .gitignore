@@ -15,3 +15,6 @@ data/raw_snapshots/
 benchmarks/outputs/*
 !benchmarks/outputs/*.tsv
 !benchmarks/outputs/*_manifest.json
+
+# Verbose regenerable per-pose physical validation diagnostics
+benchmarks/report_data/physical_validation.jsonl
