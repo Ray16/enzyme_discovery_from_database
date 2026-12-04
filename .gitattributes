@@ -1,0 +1,2 @@
+# A terminal tab encodes a missing final field in TSV benchmark records.
+*.tsv whitespace=-blank-at-eol
