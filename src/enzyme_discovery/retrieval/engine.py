@@ -625,6 +625,8 @@ class TransformationSearchEngine:
         match_charge: bool = False,
         deduplicate_scaffolds: bool = False,
         require_mappable: bool = False,
+        allowed_rxn_ids: set[str] | None = None,
+        exclude_rxn_ids: set[str] | None = None,
     ) -> dict[str, Any]:
         rxn_id = (rxn_id or "").strip()
         rxn_smiles = (rxn_smiles or "").strip()
@@ -814,8 +816,16 @@ class TransformationSearchEngine:
             resolved_excl_hyd = bool(exclude_uncoupled_hydrolysis)
 
         allow_wc = bool(include_wildcards or seed_has_wildcard)
+        # Apply benchmark/collection restrictions before broadening, pre-trimming,
+        # ranking and scaffold merging. Filtering final hits can leak variants or
+        # leave an artificially depleted shortlist.
+        allowed_ids = None if allowed_rxn_ids is None else frozenset(allowed_rxn_ids)
+        excluded_ids = frozenset(exclude_rxn_ids or ())
 
         def _cand_ok(idx: int) -> bool:
+            rid = str(self.rxn_ids[idx])
+            if rid in excluded_ids or (allowed_ids is not None and rid not in allowed_ids):
+                return False
             if not allow_wc and bool(self.has_wildcard[idx]):
                 return False
             if require_mappable and not bool(self.fp_idx_to_mappable[idx]):

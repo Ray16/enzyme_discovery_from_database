@@ -1,0 +1,57 @@
+{
+  "git_revision": "ea4705de3fc1135b44cb750bed0394a1945a995a",
+  "inputs": {
+    "benchmarks/external/rhea_sprot_pfam.tsv.gz": "236a9f9b12ac7a35f732996c3687bd60f0e9d4723f18f1349a6db3566ab75233",
+    "benchmarks/external/uniprot_seq_cache.tsv": "d31960c4643009bafbacce04c006d52495f7fbf0b315ad56f67057814ee4cefe",
+    "data/fingerprints.npz": "352a62b659d869abcb94f9d0b9a30255316dbb5de752a1cc922841d11717306c",
+    "data/modelseed_reactions.tsv": "11cf12c0966c558bf85e17ba34457e9227e5f054427046caaa7561a460e35d79",
+    "data/transformation_search.db": "d581c91b4c455ef6587063ea7a43859b114ec61bbe37d172e8ec99acd554c635"
+  },
+  "limitations": [
+    "Development evaluation, not a newly collected untouched test set",
+    "Pfam overlap is a family proxy, not measured catalysis",
+    "Reaction-group split is not sequence/family/template holdout",
+    "Content hashes do not establish historical database release dates"
+  ],
+  "outputs": {
+    "benchmarks/outputs/stage3_cohort_survival.tsv": "5a7e657cde0d6d4c481753b7cbca5acf2dd352a579175011c86519d20bdef6a1"
+  },
+  "parameters": {
+    "allow_sequence_fetch": false,
+    "budgets": [
+      5,
+      15,
+      50
+    ],
+    "label": "target Pfam overlap; TrEMBL and exact activity not evaluated",
+    "pool": "offline Rhea to Swiss-Prot mapping, not live production mapper"
+  },
+  "schema_version": 1,
+  "sources": {
+    "benchmarks/bench_nonnative_wetlab.py": "6d604dffcf2503310b72789d0f255e7a47b961488092543281627560241f4a6a",
+    "benchmarks/bench_stage3_cohort_survival.py": "97cbed11ed918b976d1811891d13771c2b76badaba0cb3b7f96a897a01515d7e",
+    "benchmarks/evaluation_utils.py": "6266dd4185889794fc50d8b35726c9b0f88ef4ac57bdf7ebeac7604e7bdee216",
+    "benchmarks/uniprot_utils.py": "6d5e37cb44ae87be51f83eab4ca1561831b474eec671397de89b474391a52786",
+    "src/enzyme_discovery/__init__.py": "e805cb79c6c63b15c4d9468de79caf3369085394985a89bacee5f80e0fbd07f8",
+    "src/enzyme_discovery/chemistry/__init__.py": "9e1ed7c67c30ffc60c65adc0a75a9173e12cbc233facdc656fbabd59a774113b",
+    "src/enzyme_discovery/chemistry/census.py": "c0f597ca4b6abdde7749650c6900b1b649ace662316c978884240437a16a9e59",
+    "src/enzyme_discovery/chemistry/cofactors_default.json": "1ca05bf33cf07d3e0d0db63693c3427f1fa630e8e2b2f756b9d1bded62c6538b",
+    "src/enzyme_discovery/chemistry/curated_labels.py": "188564dcd8abc6a07233170bf65a48b4ec03da87a6b0aaa31b33cd1c633b4db3",
+    "src/enzyme_discovery/chemistry/fg_panel.py": "c60f3159835b7f92062f45e242f4e84da3a07457e5361430375fb583da3d65f9",
+    "src/enzyme_discovery/cli.py": "c2eefb6493fd3583ae4b37abdda239e5c7e95511b362074cf7cc40cebfcd1a4f",
+    "src/enzyme_discovery/corpus/__init__.py": "143662164e57a7d7433872d561ff788d8f3776b8bb91e29dece16f595b69c28c",
+    "src/enzyme_discovery/corpus/modelseed_builder.py": "4e0e888e01304b5478f3ff3bf50f3c078f47a960c3c00ca8aaf1d76b5a341427",
+    "src/enzyme_discovery/mapping/__init__.py": "4f708dfb86f0a42f9407f09285df571f4187c6d5f0db955101a435cba8a9e21f",
+    "src/enzyme_discovery/mapping/cohort_sampler.py": "4925b77b4d394aefa37cf28fdde11a97f49161bc91699ccca79eac2104079ce2",
+    "src/enzyme_discovery/mapping/enzyme_mapper.py": "b763334371b1098798eb8c067280e68502348955015a4c9c4f08d6afa68a3b3d",
+    "src/enzyme_discovery/mapping/uniprot_client.py": "b856a09b38b0df075981e6f65cad0f8dfbc3e5d6bdfb023ac72ca95ea508a577",
+    "src/enzyme_discovery/pipeline.py": "00bcf3ab95c71291f71671d62db48e33c37fdbfff6ed63da946ccf52cd83a206",
+    "src/enzyme_discovery/retrieval/__init__.py": "950192853cacafcc54bba403cc022bde4d79176f2fd805b47940d8e7fc2091ad",
+    "src/enzyme_discovery/retrieval/engine.py": "ae20affdc5af07b33b57b497019199a9d245a93f48f0a26e9179935b8c783e75",
+    "src/enzyme_discovery/retrieval/fingerprints.py": "4f5b4cb170e0d57d0fffda365290de1b876369c16344fc7a0184ab68a605566d",
+    "src/enzyme_discovery/retrieval/index_builder.py": "406e270273eb311d934b389a1a6836d790de1938dde0fa5f5d725e3fa442ab4c",
+    "src/enzyme_discovery/retrieval/ranking.py": "7b8b2ab5efa1df01fcb403f8905306359b1f8ca3367b27ef26462093a2d6ad91",
+    "src/enzyme_discovery/web/__init__.py": "1d259d32853111a52210fd1423f25561a97cf63142dcdcf1add50f2b3909d700",
+    "src/enzyme_discovery/web/server.py": "0796a852f58de8984a78319778f19aefb493a26bb700e271a549d5540a5d4015"
+  }
+}

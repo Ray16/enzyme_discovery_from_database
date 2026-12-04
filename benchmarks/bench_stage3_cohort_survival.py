@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-"""End-to-End Stage-3 Cohort Survival & Contamination Audit.
+"""Stage-3 Pfam-proxy survival in an offline Swiss-Prot-only pool.
 
-Evaluates whether true target catalysts survive Stage 1 -> Stage 2 -> Stage 3
+Evaluates whether target Pfam annotations survive Stage 1 -> Stage 2 -> Stage 3
 into the final screening cohort at actionable wet-lab / Boltz-2 budgets
 B in {5, 15, 50}, measuring:
   1. Cross-reaction duplicate removal (0% duplicate waste in final cohort).
@@ -15,6 +15,7 @@ Outputs `benchmarks/outputs/stage3_cohort_survival.tsv`.
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import csv
 import gzip
@@ -25,7 +26,8 @@ import numpy as np
 import pandas as pd
 
 from bench_nonnative_wetlab import WETLAB_CASES
-from uniprot_utils import fetch_sequences
+from uniprot_utils import CACHE, fetch_sequences
+from evaluation_utils import write_manifest
 from enzyme_discovery.mapping.cohort_sampler import sample_reviewed_first_cohort
 from enzyme_discovery.mapping.enzyme_mapper import parse_aliases
 from enzyme_discovery.retrieval.engine import TransformationSearchEngine
@@ -56,7 +58,7 @@ def load_rhea_sprot_entries(gz_path: Path) -> dict[str, list[tuple[str, frozense
     return out
 
 
-def main() -> None:
+def main(*, allow_sequence_fetch: bool = False) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rhea_entries = load_rhea_sprot_entries(RHEA_PFAM_GZ)
 
@@ -113,10 +115,12 @@ def main() -> None:
     eng.close()
 
     # Real UniProt sequences + protein-existence level (cached); no surrogates.
-    seqs = fetch_sequences({r["accession"] for _, pr, *_ in pools for r in pr}).set_index("accession")
+    seqs = fetch_sequences({r["accession"] for _, pr, *_ in pools for r in pr},
+                           offline=not allow_sequence_fetch).set_index("accession")
 
     rows = []
     for c, prot_rows, rxn_ranks, rxn_scores, rxn_scopes in pools:
+        n_missing_sequences = sum(r["accession"] not in seqs.index for r in prot_rows)
         prot_rows = [
             {**r, "sequence": seqs.at[r["accession"], "sequence"],
              "protein_existence": int(seqs.at[r["accession"], "protein_existence"])}
@@ -134,6 +138,8 @@ def main() -> None:
             "pool_rows": n_raw_rows,
             "pool_unique_sprot": n_unique_accs,
             "raw_cross_rxn_dup_rate": round(raw_dup_rate, 4),
+            "missing_sequence_rows": n_missing_sequences,
+            "label_scope": "target_Pfam_overlap_not_measured_activity",
         }
         for B in (5, 15, 50):
             sel, _, summ = sample_reviewed_first_cohort(
@@ -152,12 +158,25 @@ def main() -> None:
                     if set(str(pf_str).split(";")) & target_pf:
                         n_pf_hits += 1
             rec[f"hit_at_{B}"] = int(n_pf_hits > 0)
+            rec[f"n_selected_at_{B}"] = n_sel
+            rec[f"n_pfam_matches_at_{B}"] = n_pf_hits
             rec[f"prec_at_{B}"] = round(n_pf_hits / max(1, n_sel), 4)
             rec[f"dups_at_{B}"] = int(n_dups_in_sel)
         rows.append(rec)
 
     df = pd.DataFrame(rows)
     df.to_csv(OUT_DIR / "stage3_cohort_survival.tsv", sep="\t", index=False)
+    write_manifest(OUT_DIR / "stage3_cohort_manifest.json", REPO_ROOT,
+                   [DB_PATH, FP_PATH, CORPUS_TSV, RHEA_PFAM_GZ, CACHE],
+                   list((REPO_ROOT / "src/enzyme_discovery").rglob("*.py")) +
+                   list((REPO_ROOT / "src/enzyme_discovery").rglob("*.json")) +
+                   [Path(__file__), REPO_ROOT / "benchmarks/uniprot_utils.py",
+                    REPO_ROOT / "benchmarks/evaluation_utils.py",
+                    REPO_ROOT / "benchmarks/bench_nonnative_wetlab.py"],
+                   {"allow_sequence_fetch": allow_sequence_fetch, "budgets": [5, 15, 50],
+                    "pool": "offline Rhea to Swiss-Prot mapping, not live production mapper",
+                    "label": "target Pfam overlap; TrEMBL and exact activity not evaluated"},
+                   [OUT_DIR / "stage3_cohort_survival.tsv"])
     print(df[["ec1", "case_id", "pool_unique_sprot", "raw_cross_rxn_dup_rate", "hit_at_5", "prec_at_5", "hit_at_15", "prec_at_15", "hit_at_50", "dups_at_50"]].to_string(index=False))
     n = len(df)
     print(f"\nStage-3 Cohort Survival Summary ({n} strictly-absent wet-lab targets, EC 1-6):")
@@ -171,4 +190,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--allow-sequence-fetch", action="store_true",
+                        help="Explicitly allow updating the sequence snapshot over the network")
+    main(allow_sequence_fetch=parser.parse_args().allow_sequence_fetch)

@@ -96,7 +96,7 @@ enzdisc serve --host 127.0.0.1 --port 8765
 
 ## Benchmarks vs. SOTA Methods (Unified Weight-Free Ranker, Zero Leakage)
 
-All benchmarks below evaluate the **exact same frozen, weight-free ranking implementation** (`enzyme_discovery.retrieval.ranking.rank_gated_candidates`, `metric="substrate"` — zero composite weighted scores, zero per-benchmark tuning), with canonical + stripped SMILES deduplication, bootstrap 95% CIs, and paired McNemar / Wilcoxon significance tests (`benchmarks/outputs/significance_tests.tsv`).
+The reaction-ranking benchmarks below use the shared weight-free ranking implementation (`enzyme_discovery.retrieval.ranking.rank_gated_candidates`, `metric="substrate"`), with dataset-specific candidate and exclusion protocols. Their historical summaries include bootstrap intervals and paired tests (`benchmarks/outputs/significance_tests.tsv`). The revised production-engine evaluation in Section 7 adds shared candidates, stronger equivalent-reaction exclusions, and held-out probability calibration; the legacy Pfam-proxy decoy probe uses an approximate tier score and is explicitly exploratory.
 
 ### 1. Tier-2 EC-Free Validation: Direct Protein-Family (Pfam) & Swiss-Prot Enzyme Retrieval
 
@@ -219,19 +219,26 @@ Running `discover_enzymes(..., map_enzymes=True, metric="substrate", energy_coup
 | **EC 5** | L-2-Aminobutyrate → D-2-aminobutyrate | `rxn54660` / `rxn00425` (`0.565`) | 28 (15) | `Q9KSE5` (*V. cholerae* `bsrV`) / `P32960` (*B. subtilis* `racX`) | *Close analog*: broad-specificity amino-acid racemases; 2-aminobutyrate not confirmed from the cited abstracts (Espaillat et al. *Acta Cryst. F* 2014, PMID `24419381`; *CSBJ* 2021, DOI `10.1016/j.csbj.2021.01.031`) |
 | **EC 6** | 5-Hexenoate + CoA + ATP → 5-hexenoyl-CoA + AMP + PPi | `rxn51875` / `rxn02296` (`0.932`) | 45 (15) | `B6HQT0` (*P. rubens* `aclA`) | *Close analog*: AclA activates adipate, saturated C6–C10 fatty acids and cinnamate; 5-hexenoate itself is not reported (Koetsier et al. *Fungal Genet. Biol.* 2010, PMID `19833221`) |
 
-### 7. Hard-Negative Discrimination, Selective Calibration (AURC/ECE) & Stage-3 Cohort Survival
+### 7. Production validation, calibrated family confidence, and cohort retention
 
-To evaluate beyond positive-only reaction recall, `benchmarks/bench_hard_negatives_and_calibration.py` and `benchmarks/bench_stage3_cohort_survival.py` test mechanism-shifted hard negatives (`10,857` pairs: `6,030` positives vs. `4,827` high-substrate-similarity `sp_rms ≥ 0.50` disjoint-Pfam decoys), selective prediction / abstention (`n=1,000` EC-free Rhea → Pfam), and end-to-end Stage 1 → 3 cohort survival at actionable screening budgets ($B \in \{5, 15, 50\}$):
+The revised development benchmark calls the **production search engine**, uses the same RXNFP-complete, Pfam-annotated candidate universe for all four methods, and excludes all direction-, charge- and stereo-equivalent query variants **before retrieval**. It samples one query per reaction group without requiring a recoverable family member. Of 1,000 groups, **300 fit a fixed-bin probability calibrator and 700 evaluate it**. This is a held-out calibration evaluation on existing development data, not a new independent activity test or a sequence/family holdout.
 
-| Evaluation | Method | Primary Metric | Calibration / Precision |
-|---|---|---|---|
-| **Mechanism-Shifted Hard Negatives** *(n=10,857 pairs)* | Raw DRFP / Chiral ECFP4-diff / RXNFP | FPR@90%TPR: `0.8299` / `0.6936` / `0.7376` | AUPRC: `0.6493` / `0.7001` / `0.7251` |
-| | **`enzyme_discovery` (3-tier gated)** | **FPR@90%TPR: `0.6658`** *(lowest)* | AUPRC: `0.7049` (zero neural training) |
-| **Selective Calibration** *(n=1,000 EC-Free Pfam)* | Raw DRFP / Chiral ECFP4-diff / RXNFP | AURC: `0.2007` / `0.2315` / `0.2246` | Acc@50% cov: `80.8%` / `79.0%` / `81.3%` · ECE: `0.104` / `0.212` / `0.326` |
-| | **`enzyme_discovery` (Gated Substrate)** | **AURC: `0.1907`** *(lowest)* | **Acc@50% cov: `85.2%`** · **ECE: `0.109`** *(3× better than RXNFP)* |
-| **Stage-3 Cohort Survival** *(24 wet-lab targets, EC 1–6)* | `sample_reviewed_first_cohort` | **Pfam Hit@5 / @15 / @50: `23/24` / `24/24` / `24/24`** | **Precision@5: `61.7%`** · **0** cross-rxn duplicates *(6.6% eliminated)* · real UniProt sequences, Swiss-Prot pool only |
+| Method | Pfam P@1 | Pfam MRR@20 | Shared Swiss-Prot Hit@20 | AURC ↓ | Calibrated ECE ↓ | Brier ↓ |
+|---|---:|---:|---:|---:|---:|---:|
+| Raw DRFP | 0.6329 | 0.6931 | **0.6071** | 0.2151 | 0.0604 | 0.2048 |
+| Chiral ECFP4-diff | 0.6200 | 0.6872 | 0.5857 | 0.2448 | 0.0527 | 0.2068 |
+| RXNFP | 0.6043 | 0.6701 | 0.5443 | 0.2056 | **0.0232** | 0.2264 |
+| Production gated retrieval | **0.6714** | **0.7365** | 0.6000 | **0.1663** | 0.0603 | **0.1849** |
 
-> **Scope limit:** Stage 3 filters and diversifies enzymes within a retrieved reaction. It does **not** predict which ortholog best fits a non-native substrate (active-site fit); that still needs docking, Boltz-2 cofolding or experiment. A sequence/annotation reranker (reaction similarity, 3-mer homology to analog enzymes, protein-existence level) was prototyped and removed: on the 13 of 24 wet-lab cases whose named enzyme is in the retrieved pool, homology-based reranking ranked the literature enzyme worse than random and the combined score was no better than reaction-similarity order. Protein-existence level alone looked better (Wilcoxon p = 0.03, uncorrected for 5 comparisons) but is confounded by popularity bias, so nothing was adopted. A fair test needs substrate-scope panels with measured negatives.
+These results support improved family-level retrieval and selective accuracy, not superiority on every outcome: Raw DRFP has slightly higher shared-accession Hit@20, and RXNFP has lower ECE. Pfam overlap is a broad domain proxy; a shared accession is annotation recovery, not a new activity measurement. Query-level rankings, split membership, fitted probabilities, descriptive paired bootstrap intervals and SHA-256 manifests are saved in `benchmarks/outputs/production_validation_*`. See [the evaluation protocol](benchmarks/README.md) for exact settings and limitations.
+
+The older `hard_negative_discrimination.tsv` is an **exploratory Pfam-proxy decoy probe**: shared-Pfam pairs versus disjoint-Pfam neighbors selected by DRFP. Disjoint Pfam does not establish inactivity or a different reaction mechanism. After fixing score-tie handling, gated proxy FPR@90%TPR is `0.6658` and average precision is `0.7040`; these are not measured activity-discrimination results. The legacy selective-retrieval output no longer reports raw-score ECE as probability calibration.
+
+The Swiss-Prot-only cohort test retains a target Pfam for **23/24 cases at budget 5** and **24/24 at budgets 15 and 50**, with **61.7% mean Pfam precision at budget 5** and zero duplicate accessions. It uses real cached sequences and now runs offline by default. It does not evaluate TrEMBL selection, the live mapping service, exact catalyst survival or experimental activity. Actual cohort sizes and Pfam-match counts are included in its output.
+
+`benchmarks/evaluate_activity_panels.py` provides an evaluator for externally curated exact enzyme–substrate assays. It reports screening-budget recovery and measurement coverage, keeps unmeasured pairs and expression failures separate from inactivity, and penalizes missing query shortlists. **No new experimental panel or activity benchmark result is claimed.**
+
+> **Scope limit:** Stage 3 filters and diversifies enzymes within retrieved reactions. It does not predict which ortholog best fits a non-native substrate. Active-site or protein–reaction reranking must demonstrate incremental benefit on independently held-out measured activity panels before adoption. Docking poses, cofolding confidence and binding-affinity predictions are not catalytic-activity measurements.
 
 > External SOTA models and datasets (**CARE Task 2**, **EnzymeCAGE**, **ReactZyme**, and **UniProt Rhea→Pfam**) are configured locally in gitignored `benchmarks/external/` via `bash benchmarks/setup_external_benchmarks.sh` and are never pushed to GitHub.
 

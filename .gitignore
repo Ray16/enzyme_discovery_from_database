@@ -14,3 +14,4 @@ benchmarks/external/
 data/raw_snapshots/
 benchmarks/outputs/*
 !benchmarks/outputs/*.tsv
+!benchmarks/outputs/*_manifest.json

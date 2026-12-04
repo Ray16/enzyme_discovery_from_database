@@ -259,6 +259,20 @@
       <span class="pill">23/23 Unit Tests Passing</span>
     </div>
   </header>
+<section aria-label="Evidence scope">
+<h2>What the pipeline validates</h2>
+<p>The package retrieves chemically relevant reactions and selects enzyme cohorts.
+It does not yet predict which ortholog has the best active-site fit or catalytic
+activity on a non-native substrate. Pfam overlap measures family retention;
+cofolding confidence and binding affinity do not measure catalytic activity.</p>
+<p>A revised production-engine benchmark uses a shared candidate universe,
+excludes equivalent reaction variants before retrieval, and separates 300
+calibration queries from 700 evaluation queries. Production retrieval improves
+family P@1 (0.6714 versus 0.6329 for Raw DRFP), while shared Swiss-Prot Hit@20
+is 0.6000 versus 0.6071. These are development annotation-recovery results.
+See the <a href="../benchmarks/README.md">evaluation protocol</a> for
+snapshot hashes, calibrated family probabilities and activity-panel requirements.</p>
+</section>
 
   <!-- SECTION 1: PIPELINE ARCHITECTURE -->
   <section>

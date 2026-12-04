@@ -1,0 +1,27 @@
+{
+  "git_revision": "ea4705de3fc1135b44cb750bed0394a1945a995a",
+  "inputs": {
+    "benchmarks/outputs/production_validation_manifest.json": "bd39ef33f8310088225e295fffeae4d6a8f534ad2b5cbdaad8e0567b73bdc2cb",
+    "benchmarks/outputs/production_validation_queries.tsv": "36137a4643525e57e6fcce40cd34e1c29abd5d18bf566822be1763eb32419497"
+  },
+  "limitations": [
+    "Development evaluation, not a newly collected untouched test set",
+    "Pfam overlap is a family proxy, not measured catalysis",
+    "Reaction-group split is not sequence/family/template holdout",
+    "Content hashes do not establish historical database release dates"
+  ],
+  "outputs": {
+    "benchmarks/outputs/production_validation_paired.tsv": "c89bede3f3059ba484b2d914dda1e4781ea4fbf8d9f0590ced489344162e6a59"
+  },
+  "parameters": {
+    "interval": "unadjusted 95% descriptive",
+    "n_bootstrap": 10000,
+    "resampling_unit": "direction/charge/stereo-invariant reaction group",
+    "seed": 20261203
+  },
+  "schema_version": 1,
+  "sources": {
+    "benchmarks/analyze_paired_validation.py": "eeb928ff77bedbb0b999bcd43f6639d8ec953f59ee236627d9cdfe53345db3eb",
+    "benchmarks/evaluation_utils.py": "6266dd4185889794fc50d8b35726c9b0f88ef4ac57bdf7ebeac7604e7bdee216"
+  }
+}

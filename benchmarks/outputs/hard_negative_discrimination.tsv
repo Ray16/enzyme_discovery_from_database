@@ -1,5 +1,5 @@
-method	n_pairs	n_pos	n_hard_neg	auroc	auprc	fpr_at_90tpr
-1_raw_drfp	10857	6030	4827	0.6026	0.6493	0.8299
-2_raw_ecfp4_diff	10857	6030	4827	0.6964	0.7001	0.6936
-3_raw_rxnfp	10734	5929	4805	0.7038	0.7251	0.7376
-4_enzyme_discovery_gated_substrate	10857	6030	4827	0.6884	0.7049	0.6658
+method	label_scope	candidate_selection	n_pairs	n_pos	n_proxy_decoys	auroc	auprc	fpr_at_90tpr
+1_raw_drfp	shared_Pfam_proxy	top30_DRFP_neighbors	10857	6030	4827	0.6026	0.6545	0.8299
+2_raw_ecfp4_diff	shared_Pfam_proxy	top30_DRFP_neighbors	10857	6030	4827	0.6964	0.7015	0.6936
+3_raw_rxnfp	shared_Pfam_proxy	top30_DRFP_neighbors	10734	5929	4805	0.7038	0.7251	0.738
+4_enzyme_discovery_gated_substrate	shared_Pfam_proxy	top30_DRFP_neighbors	10857	6030	4827	0.6884	0.704	0.6658

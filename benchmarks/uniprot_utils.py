@@ -21,11 +21,16 @@ def pe_level(text: object) -> int:
     return next((v for k, v in _PE_LEVEL.items() if k in t), 5)
 
 
-def fetch_sequences(accs: set[str]) -> pd.DataFrame:
+def fetch_sequences(accs: set[str], *, offline: bool = False) -> pd.DataFrame:
     have = pd.read_csv(CACHE, sep="\t", dtype=str) if CACHE.is_file() else pd.DataFrame(
         columns=["accession", "sequence", "protein_existence"]
     )
     need = sorted(accs - set(have["accession"]))
+    if offline and need:
+        raise FileNotFoundError(
+            f"Frozen UniProt cache lacks {len(need)} required accessions; "
+            "populate the cache explicitly before running the offline benchmark"
+        )
     rows = []
     for i in range(0, len(need), 150):
         batch = need[i : i + 150]

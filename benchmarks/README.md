@@ -1,0 +1,135 @@
+# Evaluation protocol and evidence limits
+
+The current implementation retrieves reactions and selects enzyme cohorts. It
+does not predict per-ortholog catalytic activity or active-site fit. Existing
+datasets have informed development; they are development/regression evaluations,
+even when an evaluation partition is held out from a probability calibrator.
+
+## Production retrieval and calibration
+
+Run from the repository root:
+
+```bash
+python benchmarks/bench_production_validation.py --n-queries 1000 --seed 20261203
+```
+
+This benchmark calls `TransformationSearchEngine.search_similar_reactions` rather
+than reconstructing its gates. Candidate restrictions take effect before
+broadening, fingerprint preselection, ranking and scaffold merging. DRFP,
+chiral ECFP4-diff, RXNFP and production retrieval share a candidate universe of
+nonwildcard, Pfam-annotated reactions with RXNFP available. This conditional
+universe facilitates a fair comparison but is not an open-world coverage test.
+Baseline fingerprints retain their original definitions; no per-method tuning
+is performed. Production retrieval uses cached indexed queries, not custom
+reaction parsing, and is evaluated through retrieval rather than the live mapper.
+
+Queries are sampled once per direction-, charge- and stereo-invariant stripped
+reaction group. Every member of the query's group is excluded from candidates
+before retrieval. Sampling does not require another recoverable family member.
+The first 30% of shuffled groups provide calibration labels; the remaining 70%
+provide evaluation labels. These partitions do not overlap in reaction group.
+The reference index remains fixed, and is not a sequence-, template- or
+family-held-out index. The split does not make existing data newly independent.
+
+For each method, a fixed ten-bin calibrator estimates Pfam-top1 correctness from
+development scores, using a Beta(1,1) prior and smoothed development prevalence
+for empty bins. ECE and Brier score use those fitted probabilities on evaluation
+queries only. AURC and selective accuracy use raw score ordering, averaging over
+possible orderings within exact score ties. Neither output is an activity
+probability. Pfam overlap counts any shared domain, so accessory domains can
+produce false relevance labels. Shared Swiss-Prot accessions measure annotation
+recovery, not a new experimental validation.
+
+Outputs include query IDs, split membership, complete top-20 reaction rankings,
+empty results, scores, evaluation probabilities and summary metrics. The JSON
+manifest records input, source and output SHA-256 hashes, seed and fitted bin
+rates. Hashes identify content; they do not prove a historical database release.
+Raw snapshots must be retained separately to reproduce a run.
+
+## Legacy proxy-decoy probe
+
+```bash
+python benchmarks/bench_hard_negatives_and_calibration.py
+```
+
+The historic output filename `hard_negative_discrimination.tsv` is retained for
+compatibility. Its labels mean **shared Pfam versus disjoint-Pfam proxy decoy**.
+They do not establish experimental inactivity or shifted bond changes. Candidates
+are selected from top-30 DRFP neighbors, so results are conditioned on DRFP
+retrieval and queries with both label classes. Its synthetic tier score is not
+production ranking. Average precision groups tied scores instead of favoring
+the positive-first input order. The historic `calibration_aurc.tsv` now contains
+selective retrieval metrics only; raw similarity ECE has been removed.
+
+## Stage-3 family retention
+
+```bash
+python benchmarks/bench_stage3_cohort_survival.py
+```
+
+The default run is offline and fails if required sequences are absent from the
+snapshot. Use `--allow-sequence-fetch` explicitly to populate/update the sequence
+cache, then retain that snapshot. The mapping pool is built from local
+Rhea-to-Swiss-Prot annotations, bypassing the production HTTP mapper. Thus this
+tests production retrieval plus the cohort sampler in an offline Swiss-Prot
+pool, not the complete mapping service or TrEMBL outlier suppression. Success
+and precision mean target-Pfam overlap. Outputs include actual cohort sizes and
+Pfam-match counts, since a budget is a cap, not a guaranteed cohort size.
+
+## Exact activity panels
+
+`evaluate_activity_panels.py` is an evaluator for independently curated data; no
+experimental panel is supplied or claimed by this change.
+
+Labels TSV requires `query_id`, `accession`, `activity_state`, `study_id`,
+`assay_id`, `evidence_id`, and `reaction_smiles`. Each query identifies one target
+reaction under one assay condition. States are `active`, `inactive`, `unmeasured`
+and `expression_failed`. Curators must document the activity threshold, units,
+detection limit, enzyme construct, substrate concentration, cofactors, host and
+assay conditions in the cited evidence or accompanying curation record. Different
+conditions need separate query IDs; repeated measurements must be adjudicated
+before import. A citation alone is not verification of the full experimental
+record. Expression failure is not biochemical inactivity.
+
+Rankings TSV requires `method`, `query_id`, `accession` and finite `score` (higher
+is better). Duplicate enzyme slots are rejected; ties use accession order and
+must be reported when interpreting small budgets. Every labeled query is
+evaluated for every submitted method, including missing shortlists.
+
+```bash
+python benchmarks/evaluate_activity_panels.py \
+  --labels /path/to/curated_assays.tsv \
+  --rankings /path/to/frozen_rankings.tsv \
+  --output /path/to/activity_panel_results.tsv
+```
+
+At budgets 5, 15 and 50, the evaluator reports known-positive recovery, any-active
+hit, candidate-positive coverage, measured fraction of selected candidates,
+conditional precision among measured candidates, and unknown/expression-failure
+counts. Unmeasured candidates never become negative labels. Conditional
+precision must be presented alongside coverage. Queries with no known active
+enzyme remain in the output but have undefined positive recall/hit, rather than
+being fabricated failures or successes. The CLI's simple macro means are
+descriptive; study-level uncertainty and held-out study evaluation remain required.
+
+## Required next validation milestones
+
+1. Curate assay panels before fitting any active-site ranker. Freeze a new test
+   collection by study, with explicit thresholds and independent label review.
+2. Audit Rhea/UniProt evidence for exact query catalysts, catalytic domains and
+   complexes. Treat annotation absence as unknown. Measure mapper losses and
+   exact-enzyme survival separately from Pfam retention.
+3. Construct reaction-template/scaffold and sequence-relatedness strata. Obtain
+   historical releases before claiming temporal de-orphaning; content hashes of
+   current files cannot reconstruct a past database.
+4. Run SelenzymeRF and applicable pretrained enzyme-reaction models with pinned
+   checkpoints. Compare common candidate pools and full systems separately;
+   document unavailable structures and model-training overlap.
+5. Predeclare primary screening-budget metrics. Use paired study/related-query
+   cluster uncertainty, multiple-comparison correction and mapping/runtime
+   coverage. Do not treat 10,000 correlated query-candidate pairs as 10,000
+   independent assays.
+6. Only then test one-family active-site reranking against measured activity.
+   Include catalytic geometry, cofactors and multiple poses. Structure confidence
+   and binding affinity remain separate from catalytic activity; adopt a reranker
+   only if it improves held-out screening yield.

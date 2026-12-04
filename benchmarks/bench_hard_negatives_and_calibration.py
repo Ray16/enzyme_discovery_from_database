@@ -1,24 +1,15 @@
 #!/usr/bin/env python
-"""Hard-Negative Discrimination, Calibration (AURC/ECE), and Stage-3 Cohort Survival Benchmark.
+"""Legacy exploratory Pfam-proxy decoy and selective-retrieval benchmark.
 
-Addresses three critical evaluation gaps beyond standard positive-only top-k recall:
-  1. Mechanism-Shifted Hard Negatives (n=1,000 EC-free Rhea->Pfam queries):
-     Pairs each query with true positives (shared Swiss-Prot Pfam, non-duplicate SMILES)
-     and hard negatives (high substrate similarity, sp_rms >= 0.50, but DISJOINT Pfam
-     family / shifted bond change or coupling). Reports AUROC, AUPRC, and FPR@90%TPR
-     for `enzyme_discovery` vs. Raw DRFP, Chiral ECFP4-diff, and RXNFP.
-  2. Selective Prediction & Calibration (AURC & Selective Pfam P@1 at 50%/80% coverage):
-     Evaluates whether top-1 score reliably separates high-confidence hits from errors
-     so downstream Boltz-2 / wet-lab screening can cleanly abstain on uncertain queries.
-  3. End-to-End Stage-3 Cohort Survival & Deduplication Audit (Orphan-335 temporal split):
-     Evaluates whether the true newly-annotated UniProt enzyme survives Stage 1 -> 2 -> 3
-     into the final `sample_reviewed_first_cohort()` at actionable budgets B in {5, 15, 50},
-     and verifies 0% cross-reaction duplicate waste.
+Shared Pfam is a family-relevance proxy, not experimentally measured activity.
+Disjoint Pfam plus substrate similarity does not establish a mechanism change
+or inactivity. Decoys come from DRFP neighbors, so this is a conditioned stress
+probe, not an unbiased comparison of global enzyme retrieval.
 
-Outputs:
-  - `benchmarks/outputs/hard_negative_discrimination.tsv`
-  - `benchmarks/outputs/calibration_aurc.tsv`
-  - `benchmarks/outputs/stage3_cohort_survival.tsv`
+The gated score below approximates tiers and does not call production search.
+Use bench_production_validation.py for production retrieval and probability
+calibration fitted on a separate development partition. This script reports
+selective family accuracy, never raw-score ECE as probability calibration.
 """
 from __future__ import annotations
 
@@ -35,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from bench_ec_free_pfam import load_corpus_with_pfam
+from evaluation_utils import selective_metrics
 from enzyme_discovery.retrieval.engine import TransformationSearchEngine
 from enzyme_discovery.retrieval.fingerprints import (
     compute_whole_substrate_similarity,
@@ -75,9 +67,13 @@ def _auprc(y_true: np.ndarray, scores: np.ndarray) -> float:
         return float("nan")
     order = np.argsort(-scores, kind="mergesort")
     y_s = y_true[order]
-    tp = np.cumsum(y_s == 1)
-    prec = tp / np.arange(1, len(y_s) + 1, dtype=np.float64)
-    return float(prec[y_s == 1].sum() / n_pos)
+    # Evaluate whole score-tie groups, as average precision must not depend on
+    # the input order (this pool stores all positives before all decoys).
+    sorted_scores = scores[order]
+    ends = np.r_[np.flatnonzero(np.diff(sorted_scores)) + 1, len(y_s)]
+    tp = np.cumsum(y_s == 1)[ends - 1]
+    increments = np.diff(np.r_[0, tp])
+    return float(np.sum((tp / ends) * increments) / n_pos)
 
 
 def _fpr_at_tpr(y_true: np.ndarray, scores: np.ndarray, target_tpr: float = 0.90) -> float:
@@ -85,36 +81,15 @@ def _fpr_at_tpr(y_true: np.ndarray, scores: np.ndarray, target_tpr: float = 0.90
     neg = scores[y_true == 0]
     if len(pos) == 0 or len(neg) == 0:
         return float("nan")
-    # Threshold achieving >= target_tpr on positives
-    thresh = float(np.quantile(pos, 1.0 - target_tpr))
+    # A threshold at an observed positive score attains the requested empirical
+    # TPR. Interpolated quantiles need not attain it on small samples.
+    k = max(1, int(np.ceil(target_tpr * len(pos))))
+    thresh = float(np.sort(pos)[::-1][k - 1])
     return float((neg >= thresh).mean())
 
 
 def _aurc_and_selective_acc(correct: np.ndarray, conf: np.ndarray) -> dict[str, float]:
-    order = np.argsort(-conf, kind="mergesort")
-    c_sorted = correct[order].astype(np.float64)
-    n = len(c_sorted)
-    cum_acc = np.cumsum(c_sorted) / np.arange(1, n + 1, dtype=np.float64)
-    risks = 1.0 - cum_acc
-    aurc = float(risks.mean())
-    acc_50 = float(cum_acc[max(0, int(0.50 * n) - 1)])
-    acc_80 = float(cum_acc[max(0, int(0.80 * n) - 1)])
-    acc_100 = float(cum_acc[-1])
-    # 10-bin Expected Calibration Error (ECE) on min-max normalized confidence
-    ece = 0.0
-    bins = np.linspace(0.0, 1.0, 11)
-    c_clip = np.clip(conf, 0.0, 1.0)
-    for lo, hi in zip(bins[:-1], bins[1:]):
-        m = (c_clip >= lo) & (c_clip < hi if hi < 1.0 else c_clip <= hi)
-        if np.any(m):
-            ece += float(m.mean()) * abs(float(correct[m].mean()) - float(c_clip[m].mean()))
-    return {
-        "aurc": round(aurc, 4),
-        "ece": round(ece, 4),
-        "acc_at_50pct_cov": round(acc_50, 4),
-        "acc_at_80pct_cov": round(acc_80, 4),
-        "acc_at_100pct_cov": round(acc_100, 4),
-    }
+    return {k: round(v, 4) for k, v in selective_metrics(correct, conf).items()}
 
 
 def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) -> None:
@@ -244,7 +219,7 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
 
         # --- Hard-Negative Evaluation Pool ---
         # Take top-30 global DRFP neighbors (enriched for structurally similar substrates!)
-        # Positives: same Pfam; Hard Negatives: DISJOINT Pfam AND substrate Tanimoto >= 0.50
+        # Positives: same Pfam; Hard Negatives: DISJOINT Pfam AND substrate Tanimoto >= 0.50 (proxy decoys only)
         top30_pos = np.argsort(-drfp_f, kind="mergesort")[:30]
         cand30 = ex_f[top30_pos]
         pos_list = []
@@ -257,7 +232,7 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
             if q_pf & pfam_arr[ci]:
                 pos_list.append(ci)
             elif st >= 0.50:
-                # High substrate similarity, wrong catalytic family (mechanism-shifted hard negative!)
+                # High substrate similarity and disjoint Pfam; activity/mechanism unknown.
                 hard_neg_list.append(ci)
         if not pos_list or not hard_neg_list:
             continue
@@ -292,7 +267,7 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
                 hn_s["3_raw_rxnfp"].append(float(ev_rxnfp[j]))
             same_mech = (tid_arr[ci] == q_tid) and (coup_arr[ci] == q_coup)
             same_tid = (tid_arr[ci] == q_tid)
-            # True 3-tier lexicographic rank order (no composite weights):
+            # Approximate tier score for this legacy probe (not production ranking):
             # Tier 2 (exact FG+coupling) > Tier 1 (exact FG, diff coupling) > Tier 0 (off-FG, ranked by chiral ECFP4-diff)
             if same_mech:
                 ed_score = 2.0 + sub_sims[ci]
@@ -311,16 +286,18 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
         sv = np.array(hn_s[m], dtype=np.float64)
         hn_rows.append({
             "method": m,
+            "label_scope": "shared_Pfam_proxy",
+            "candidate_selection": "top30_DRFP_neighbors",
             "n_pairs": int(len(yv)),
             "n_pos": int((yv == 1).sum()),
-            "n_hard_neg": int((yv == 0).sum()),
+            "n_proxy_decoys": int((yv == 0).sum()),
             "auroc": round(_auroc(yv, sv), 4),
             "auprc": round(_auprc(yv, sv), 4),
             "fpr_at_90tpr": round(_fpr_at_tpr(yv, sv, 0.90), 4),
         })
     hn_df = pd.DataFrame(hn_rows)
     hn_df.to_csv(OUT_DIR / "hard_negative_discrimination.tsv", sep="\t", index=False)
-    print("\n=== Hard-Negative Discrimination (Sub. Tan. >= 0.50, Disjoint Pfam) ===")
+    print("\n=== Exploratory Pfam Proxy Discrimination (Sub. Tan. >= 0.50, Disjoint Pfam) ===")
     print(hn_df.to_string(index=False))
 
     cal_rows = []
@@ -331,7 +308,7 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
         cal_rows.append({"method": m, "n_queries": int(len(cv)), **stats})
     cal_df = pd.DataFrame(cal_rows)
     cal_df.to_csv(OUT_DIR / "calibration_aurc.tsv", sep="\t", index=False)
-    print("\n=== Selective Prediction & Calibration (EC-Free Rhea->Pfam, n=1,000) ===")
+    print("\n=== Selective Pfam Retrieval (raw scores; not probability calibration) ===")
     print(cal_df.to_string(index=False))
 
 

@@ -95,6 +95,23 @@ def test_validation_rejects_bad_inputs(engine):
         engine.search_similar_reactions(rxn_smiles=GLUT_CAD_RXN, max_size_expansion=-1.0)
 
 
+def test_candidate_restrictions_precede_ranking_and_variant_merging(engine):
+    options = dict(rxn_smiles=GLUT_CAD_RXN, metric="substrate", top_k=5,
+                   broaden=True, deduplicate_scaffolds=True)
+    initial = engine.search_similar_reactions(**options)["hits"]
+    assert len(initial) >= 2
+    allowed = {hit["rxn_id"] for hit in initial}
+    excluded = {initial[0]["rxn_id"]}
+    restricted = engine.search_similar_reactions(
+        **options, allowed_rxn_ids=allowed, exclude_rxn_ids=excluded)["hits"]
+    assert restricted
+    for hit in restricted:
+        assert set(hit["merged_rxn_ids"]) <= allowed - excluded
+    empty = engine.search_similar_reactions(**options, allowed_rxn_ids=set())
+    assert empty["hits"] == []
+    assert empty["candidate_pool_size"] == 0
+
+
 def test_protonation_invariance_and_charge_and_dedup(engine):
     from enzyme_discovery.retrieval.fingerprints import compute_whole_substrate_similarity
 
