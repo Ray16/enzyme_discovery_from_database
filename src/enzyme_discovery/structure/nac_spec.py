@@ -11,6 +11,7 @@ an agent (or built-in preset) emits a JSON-serializable `NACSpec` describing:
 `score_nac_spec()` and `score_nac_ensemble()` evaluate ANY `NACSpec` on
 Boltz-2 `.cif` complexes deterministically.
 """
+
 from __future__ import annotations
 
 import json
@@ -20,6 +21,118 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+
+def _pocket_pae_summary(
+    pae_path: Path | None,
+    lig_token_indices: list[int],
+    prot_ca: list[tuple[float, float, float]],
+    lig_coords_list: list[tuple[float, float, float]],
+    pocket_cutoff: float,
+    d0: float,
+) -> tuple[float, float, bool]:
+    """Compute the symmetric legacy pocket PAE summary with its nearest-residue fallback."""
+    pocket_ipsae = 0.0
+    pocket_pae = 30.0
+    has_pae = False
+
+    if pae_path is not None and pae_path.is_file():
+        pae = np.load(pae_path)["pae"]
+        if pae.shape[0] > max(lig_token_indices):
+            prot_arr = np.asarray(prot_ca, dtype=np.float32)
+            lig_arr = np.asarray(lig_coords_list, dtype=np.float32)
+            dists = np.linalg.norm(prot_arr[:, None, :] - lig_arr[None, :, :], axis=-1)
+            min_d = dists.min(axis=1)
+            pocket_idx = np.where(min_d <= pocket_cutoff)[0]
+            if len(pocket_idx) == 0:
+                pocket_idx = np.argsort(min_d)[: min(15, len(prot_arr))]
+            lig_idx = np.asarray(lig_token_indices, dtype=np.int64)
+            pae_p2l = pae[np.ix_(pocket_idx, lig_idx)]
+            pae_l2p = pae[np.ix_(lig_idx, pocket_idx)]
+            pocket_pae = 0.5 * (float(pae_p2l.mean()) + float(pae_l2p.mean()))
+            pocket_ipsae = 0.5 * (
+                float((1.0 / (1.0 + (pae_p2l / d0) ** 2)).mean())
+                + float((1.0 / (1.0 + (pae_l2p / d0) ** 2)).mean())
+            )
+            has_pae = True
+    return pocket_ipsae, pocket_pae, has_pae
+
+
+def _ligand_interface_tokens(
+    ligand_chain_indices: tuple[int, ...],
+    prot_ca: list[tuple[float, float, float]],
+    chain_atoms: dict[str, list[tuple[float, float, float, float]]],
+    chain_order: list[str],
+) -> tuple[list[tuple[float, float, float]], list[float], list[int]]:
+    """Collect substrate coordinates and offsets in the original chain order."""
+    target_chains = {chr(ord("A") + idx) for idx in ligand_chain_indices}
+    lig_coords_list: list[tuple[float, float, float]] = []
+    lig_plddts_list: list[float] = []
+    lig_token_indices: list[int] = []
+    offset = len(prot_ca)
+    for ch in chain_order:
+        if ch == "A":
+            continue
+        atoms = chain_atoms.get(ch, [])
+        if ch in target_chains:
+            for j, (x, y, z, b) in enumerate(atoms):
+                lig_coords_list.append((x, y, z))
+                lig_plddts_list.append(b)
+                lig_token_indices.append(offset + j)
+        offset += len(atoms)
+    return lig_coords_list, lig_plddts_list, lig_token_indices
+
+
+def _empty_pocket_interface(pair_iptm: float) -> dict[str, float]:
+    """Return the shared missing-coordinate interface scores."""
+    return {
+        "pair_iptm": round(pair_iptm, 4),
+        "pocket_ipsae": 0.0,
+        "lig_plddt": 0.0,
+        "pocket_pae": 30.0,
+        "binding_score": round(pair_iptm, 4),
+    }
+
+
+def _read_interface_atoms(
+    cif_path: Path,
+) -> tuple[
+    list[tuple[float, float, float]],
+    dict[str, list[tuple[float, float, float, float]]],
+    list[str],
+]:
+    """Read CA and nonprotein heavy-atom coordinates with the legacy line parser."""
+    # Fast line-based mmCIF parse: chain A CA atoms + heavy atoms per non-protein chain
+    prot_ca: list[tuple[float, float, float]] = []
+    chain_atoms: dict[str, list[tuple[float, float, float, float]]] = {}
+    chain_order: list[str] = []
+    col_map: dict[str, int] = {}
+    in_atom = False
+    with open(cif_path, "r") as fh:
+        for line in fh:
+            if line.startswith("_atom_site."):
+                col_map[line.strip()] = len(col_map)
+                in_atom = True
+                continue
+            if in_atom and (line.startswith("ATOM ") or line.startswith("HETATM ")):
+                parts = line.split()
+                if len(parts) < len(col_map):
+                    continue
+                ch = parts[col_map["_atom_site.auth_asym_id"]]
+                aname = parts[col_map["_atom_site.label_atom_id"]].strip('"')
+                el = parts[col_map["_atom_site.type_symbol"]].upper()
+                x = float(parts[col_map["_atom_site.Cartn_x"]])
+                y = float(parts[col_map["_atom_site.Cartn_y"]])
+                z = float(parts[col_map["_atom_site.Cartn_z"]])
+                b = float(parts[col_map["_atom_site.B_iso_or_equiv"]])
+                if ch not in chain_order:
+                    chain_order.append(ch)
+                if ch == "A":
+                    if aname == "CA":
+                        prot_ca.append((x, y, z))
+                elif el != "H":
+                    chain_atoms.setdefault(ch, []).append((x, y, z, b))
+    return prot_ca, chain_atoms, chain_order
 
 
 @dataclass
@@ -44,7 +157,15 @@ class AtomSelector:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "AtomSelector":
         d = dict(data)
-        for k in ("elements", "atom_names", "resnames", "res_indices", "motifs", "bonded_to_elements", "triad_atom_names"):
+        for k in (
+            "elements",
+            "atom_names",
+            "resnames",
+            "res_indices",
+            "motifs",
+            "bonded_to_elements",
+            "triad_atom_names",
+        ):
             if k in d and isinstance(d[k], list):
                 d[k] = tuple(d[k])
         return cls(**d)
@@ -144,9 +265,13 @@ class NACSpec:
         return cls(
             name=str(data["name"]),
             cofactors=list(data.get("cofactors", [])),
-            distances=[DistanceConstraint.from_dict(x) for x in data.get("distances", [])],
+            distances=[
+                DistanceConstraint.from_dict(x) for x in data.get("distances", [])
+            ],
             angles=[AngleConstraint.from_dict(x) for x in data.get("angles", [])],
-            ligand_chain_indices=tuple(int(i) for i in data.get("ligand_chain_indices", (1,))),
+            ligand_chain_indices=tuple(
+                int(i) for i in data.get("ligand_chain_indices", (1,))
+            ),
             min_pair_iptm=float(data.get("min_pair_iptm", 0.35)),
         )
 
@@ -193,99 +318,46 @@ def score_pocket_interface(
         restricted to protein CA atoms within `pocket_cutoff` A of the substrate
       - `lig_plddt`: Mean substrate heavy-atom pLDDT / 100
     """
-    pair_iptm = read_boltz_pair_iptm(conf_json, ligand_chain_indices) if conf_json is not None else 0.0
+    pair_iptm = (
+        read_boltz_pair_iptm(conf_json, ligand_chain_indices)
+        if conf_json is not None
+        else 0.0
+    )
     if not cif_path.is_file():
-        return {
-            "pair_iptm": round(pair_iptm, 4),
-            "pocket_ipsae": 0.0,
-            "lig_plddt": 0.0,
-            "pocket_pae": 30.0,
-            "binding_score": round(pair_iptm, 4),
-        }
+        return _empty_pocket_interface(pair_iptm)
 
-    # Fast line-based mmCIF parse: chain A CA atoms + heavy atoms per non-protein chain
-    prot_ca: list[tuple[float, float, float]] = []
-    chain_atoms: dict[str, list[tuple[float, float, float, float]]] = {}
-    chain_order: list[str] = []
-    col_map: dict[str, int] = {}
-    in_atom = False
-    with open(cif_path, "r") as fh:
-        for line in fh:
-            if line.startswith("_atom_site."):
-                col_map[line.strip()] = len(col_map)
-                in_atom = True
-                continue
-            if in_atom and (line.startswith("ATOM ") or line.startswith("HETATM ")):
-                parts = line.split()
-                if len(parts) < len(col_map):
-                    continue
-                ch = parts[col_map["_atom_site.auth_asym_id"]]
-                aname = parts[col_map["_atom_site.label_atom_id"]].strip('"')
-                el = parts[col_map["_atom_site.type_symbol"]].upper()
-                x = float(parts[col_map["_atom_site.Cartn_x"]])
-                y = float(parts[col_map["_atom_site.Cartn_y"]])
-                z = float(parts[col_map["_atom_site.Cartn_z"]])
-                b = float(parts[col_map["_atom_site.B_iso_or_equiv"]])
-                if ch not in chain_order:
-                    chain_order.append(ch)
-                if ch == "A":
-                    if aname == "CA":
-                        prot_ca.append((x, y, z))
-                elif el != "H":
-                    chain_atoms.setdefault(ch, []).append((x, y, z, b))
+    prot_ca, chain_atoms, chain_order = _read_interface_atoms(cif_path)
 
-    target_chains = {chr(ord("A") + idx) for idx in ligand_chain_indices}
-    lig_coords_list: list[tuple[float, float, float]] = []
-    lig_plddts_list: list[float] = []
-    lig_token_indices: list[int] = []
-    offset = len(prot_ca)
-    for ch in chain_order:
-        if ch == "A":
-            continue
-        atoms = chain_atoms.get(ch, [])
-        if ch in target_chains:
-            for j, (x, y, z, b) in enumerate(atoms):
-                lig_coords_list.append((x, y, z))
-                lig_plddts_list.append(b)
-                lig_token_indices.append(offset + j)
-        offset += len(atoms)
+    lig_coords_list, lig_plddts_list, lig_token_indices = _ligand_interface_tokens(
+        ligand_chain_indices=ligand_chain_indices,
+        prot_ca=prot_ca,
+        chain_atoms=chain_atoms,
+        chain_order=chain_order,
+    )
 
     if not prot_ca or not lig_coords_list:
-        return {
-            "pair_iptm": round(pair_iptm, 4),
-            "pocket_ipsae": 0.0,
-            "lig_plddt": 0.0,
-            "pocket_pae": 30.0,
-            "binding_score": round(pair_iptm, 4),
-        }
+        return _empty_pocket_interface(pair_iptm)
 
     lig_plddt_raw = float(np.mean(lig_plddts_list))
     lig_plddt = lig_plddt_raw / 100.0 if lig_plddt_raw > 1.0 else lig_plddt_raw
-    pocket_ipsae = 0.0
-    pocket_pae = 30.0
-    has_pae = False
+    pocket_ipsae, pocket_pae, has_pae = _pocket_pae_summary(
+        pae_path=pae_path,
+        lig_token_indices=lig_token_indices,
+        prot_ca=prot_ca,
+        lig_coords_list=lig_coords_list,
+        pocket_cutoff=pocket_cutoff,
+        d0=d0,
+    )
 
-    if pae_path is not None and pae_path.is_file():
-        pae = np.load(pae_path)["pae"]
-        if pae.shape[0] > max(lig_token_indices):
-            prot_arr = np.asarray(prot_ca, dtype=np.float32)
-            lig_arr = np.asarray(lig_coords_list, dtype=np.float32)
-            dists = np.linalg.norm(prot_arr[:, None, :] - lig_arr[None, :, :], axis=-1)
-            min_d = dists.min(axis=1)
-            pocket_idx = np.where(min_d <= pocket_cutoff)[0]
-            if len(pocket_idx) == 0:
-                pocket_idx = np.argsort(min_d)[: min(15, len(prot_arr))]
-            lig_idx = np.asarray(lig_token_indices, dtype=np.int64)
-            pae_p2l = pae[np.ix_(pocket_idx, lig_idx)]
-            pae_l2p = pae[np.ix_(lig_idx, pocket_idx)]
-            pocket_pae = 0.5 * (float(pae_p2l.mean()) + float(pae_l2p.mean()))
-            pocket_ipsae = 0.5 * (
-                float((1.0 / (1.0 + (pae_p2l / d0) ** 2)).mean())
-                + float((1.0 / (1.0 + (pae_l2p / d0) ** 2)).mean())
-            )
-            has_pae = True
-
-    parts = [v for v in (pair_iptm if conf_json is not None else None, pocket_ipsae if has_pae else None, lig_plddt) if v is not None]
+    parts = [
+        v
+        for v in (
+            pair_iptm if conf_json is not None else None,
+            pocket_ipsae if has_pae else None,
+            lig_plddt,
+        )
+        if v is not None
+    ]
     binding_score = float(np.mean(parts)) if parts else pair_iptm
     return {
         "pair_iptm": round(pair_iptm, 4),
@@ -343,7 +415,9 @@ def _select_atoms(
         target_res.update(_motif_positions(sequence, sel.motifs))
 
     # A requested catalytic site must resolve; never substitute unrelated residues.
-    site_requested = bool(sel.res_indices or (sel.chain == "A" and (act_site_res or sel.motifs)))
+    site_requested = bool(
+        sel.res_indices or (sel.chain == "A" and (act_site_res or sel.motifs))
+    )
     if site_requested and not target_res:
         return []
 
@@ -362,10 +436,14 @@ def _select_atoms(
             rnum = int(res.id[1])
             if use_res_filter and target_res and rnum not in target_res:
                 continue
-            if sel.resnames and res.get_resname().upper() not in {r.upper() for r in sel.resnames}:
+            if sel.resnames and res.get_resname().upper() not in {
+                r.upper() for r in sel.resnames
+            }:
                 continue
             for a in res:
-                if sel.elements and a.element.upper() not in {e.upper() for e in sel.elements}:
+                if sel.elements and a.element.upper() not in {
+                    e.upper() for e in sel.elements
+                }:
                     continue
                 if sel.atom_names and a.get_name() not in sel.atom_names:
                     continue
@@ -376,7 +454,8 @@ def _select_atoms(
                         found = any(
                             oa is not a
                             and oa.element.upper() == req_el.upper()
-                            and float(np.linalg.norm(oa.coord - coord)) <= sel.bond_cutoff
+                            and float(np.linalg.norm(oa.coord - coord))
+                            <= sel.bond_cutoff
                             for oa in all_atoms
                         )
                         if not found:
@@ -385,7 +464,10 @@ def _select_atoms(
                     if not ok:
                         continue
                 if use_triad_filter and triad_coords:
-                    if min(float(np.linalg.norm(coord - tc)) for tc in triad_coords) > sel.triad_cutoff:
+                    if (
+                        min(float(np.linalg.norm(coord - tc)) for tc in triad_coords)
+                        > sel.triad_cutoff
+                    ):
                         continue
                 out.append(coord)
         return out
@@ -414,8 +496,12 @@ def score_nac_spec(
     weighted_sum = 0.0
     weight_total = 0.0
     for dc in spec.distances:
-        src_c = _select_atoms(model, dc.src, sequence=sequence, act_site_res=act_site_res)
-        dst_c = _select_atoms(model, dc.dst, sequence=sequence, act_site_res=act_site_res)
+        src_c = _select_atoms(
+            model, dc.src, sequence=sequence, act_site_res=act_site_res
+        )
+        dst_c = _select_atoms(
+            model, dc.dst, sequence=sequence, act_site_res=act_site_res
+        )
         if not src_c or not dst_c:
             d = 99.0
         else:
@@ -435,11 +521,24 @@ def score_nac_spec(
             ang = 0.0
         else:
             # Evaluate angle at the closest (a, b) attacking pair, using c bonded to b
-            best_pair = min(((a, b) for a in a_c for b in b_c), key=lambda p: float(np.linalg.norm(p[0] - p[1])))
+            best_pair = min(
+                ((a, b) for a in a_c for b in b_c),
+                key=lambda p: float(np.linalg.norm(p[0] - p[1])),
+            )
             a_pt, b_pt = best_pair
-            bonded_c = [c for c in c_c if 0.5 < float(np.linalg.norm(c - b_pt)) <= ac.max_bc_bond]
-            ang = (min((_angle_deg(a_pt, b_pt, c) for c in bonded_c),
-                       key=lambda deg: abs(deg - ac.ideal_deg)) if bonded_c else 0.0)
+            bonded_c = [
+                c
+                for c in c_c
+                if 0.5 < float(np.linalg.norm(c - b_pt)) <= ac.max_bc_bond
+            ]
+            ang = (
+                min(
+                    (_angle_deg(a_pt, b_pt, c) for c in bonded_c),
+                    key=lambda deg: abs(deg - ac.ideal_deg),
+                )
+                if bonded_c
+                else 0.0
+            )
         angle_vals[ac.name] = round(ang, 1)
         angle_passes.append(ac.min_deg <= ang <= ac.max_deg)
 
@@ -487,7 +586,10 @@ def score_nac_ensemble(
             "confidence_gate_pass": False,
             "nac_rank_score": -99.0,
         }
-    per_sample = [score_nac_spec(p, spec, sequence=sequence, act_site_res=act_site_res) for p in cif_paths]
+    per_sample = [
+        score_nac_spec(p, spec, sequence=sequence, act_site_res=act_site_res)
+        for p in cif_paths
+    ]
     dists = [float(x["cat_dist"]) for x in per_sample]
     passes = [1.0 if x["nac_pass"] else 0.0 for x in per_sample]
     best_idx = int(np.argmin(dists))
@@ -504,7 +606,9 @@ def score_nac_ensemble(
     else:
         auto_paes = list(pae_paths)
 
-    cjson_list: list[Path | None] = list(conf_jsons) if conf_jsons else [None] * len(cif_paths)
+    cjson_list: list[Path | None] = (
+        list(conf_jsons) if conf_jsons else [None] * len(cif_paths)
+    )
     iface_samples = [
         score_pocket_interface(
             cp,
@@ -525,7 +629,9 @@ def score_nac_ensemble(
     gate_pass = bool(mean_pair_iptm >= spec.min_pair_iptm)
 
     # Pure NAC geometry ranking, penalized only if confidence gate fails (floating pose)
-    nac_rank_score = 1.0 * nac_pass_rate - 0.15 * min(med_dist, 15.0) - (0.0 if gate_pass else 5.0)
+    nac_rank_score = (
+        1.0 * nac_pass_rate - 0.15 * min(med_dist, 15.0) - (0.0 if gate_pass else 5.0)
+    )
     return {
         "validation_status": "unverified_legacy_selectors",
         "eligible_for_reranking": False,
@@ -563,9 +669,12 @@ def pareto_rank_candidates(
     if not records:
         return []
     if not allow_unvalidated and any(
-        r.get("validation", {}).get("eligible_for_reranking") is not True for r in records
+        r.get("validation", {}).get("eligible_for_reranking") is not True
+        for r in records
     ):
-        raise ValueError("Physical validation required before Pareto ranking; legacy exploratory analysis must explicitly set allow_unvalidated=True")
+        raise ValueError(
+            "Physical validation required before Pareto ranking; legacy exploratory analysis must explicitly set allow_unvalidated=True"
+        )
     out = [dict(r) for r in records]
     n = len(out)
     iptms = np.array([float(r.get(iptm_key, 0.0)) for r in out], dtype=np.float64)
@@ -614,14 +723,31 @@ def nac_preset(name: str) -> NACSpec:
     """Return a built-in `NACSpec` preset that an agent can use directly or customize."""
     key = (name or "").strip().lower()
     if key == "phosphoryl_transfer":
-        asp_nuc = AtomSelector(chain="A", resnames=("ASP",), atom_names=("OD1", "OD2"), motifs=("D.D.[TV]@0",))
+        asp_nuc = AtomSelector(
+            chain="A",
+            resnames=("ASP",),
+            atom_names=("OD1", "OD2"),
+            motifs=("D.D.[TV]@0",),
+        )
         sub_p = AtomSelector(chain="B", elements=("P",))
-        ester_o = AtomSelector(chain="B", elements=("O",), bonded_to_elements=("P", "C"), bond_cutoff=1.9)
+        ester_o = AtomSelector(
+            chain="B", elements=("O",), bonded_to_elements=("P", "C"), bond_cutoff=1.9
+        )
         return NACSpec(
             name="phosphoryl_transfer",
             cofactors=[{"ccd": "MG"}],
             distances=[DistanceConstraint("asp_to_p", asp_nuc, sub_p, max_dist=4.2)],
-            angles=[AngleConstraint("inline_o_p_o", asp_nuc, sub_p, ester_o, min_deg=135.0, max_deg=180.0, ideal_deg=180.0)],
+            angles=[
+                AngleConstraint(
+                    "inline_o_p_o",
+                    asp_nuc,
+                    sub_p,
+                    ester_o,
+                    min_deg=135.0,
+                    max_deg=180.0,
+                    ideal_deg=180.0,
+                )
+            ],
             ligand_chain_indices=(1,),
         )
     if key == "carbonyl_nucleophilic":
@@ -634,39 +760,92 @@ def nac_preset(name: str) -> NACSpec:
             triad_atom_names=("NE2", "ND1"),
             triad_cutoff=5.0,
         )
-        carb_c = AtomSelector(chain="B", elements=("C",), bonded_to_elements=("O",), bond_cutoff=1.35)
-        carb_o = AtomSelector(chain="B", elements=("O",), bonded_to_elements=("C",), bond_cutoff=1.35)
+        carb_c = AtomSelector(
+            chain="B", elements=("C",), bonded_to_elements=("O",), bond_cutoff=1.35
+        )
+        carb_o = AtomSelector(
+            chain="B", elements=("O",), bonded_to_elements=("C",), bond_cutoff=1.35
+        )
         return NACSpec(
             name="carbonyl_nucleophilic",
             cofactors=[],
-            distances=[DistanceConstraint("nuc_to_carbonyl_c", ser_nuc, carb_c, max_dist=4.0)],
-            angles=[AngleConstraint("burgi_dunitz", ser_nuc, carb_c, carb_o, min_deg=85.0, max_deg=130.0, ideal_deg=107.0, max_bc_bond=1.35)],
+            distances=[
+                DistanceConstraint("nuc_to_carbonyl_c", ser_nuc, carb_c, max_dist=4.0)
+            ],
+            angles=[
+                AngleConstraint(
+                    "burgi_dunitz",
+                    ser_nuc,
+                    carb_c,
+                    carb_o,
+                    min_deg=85.0,
+                    max_deg=130.0,
+                    ideal_deg=107.0,
+                    max_bc_bond=1.35,
+                )
+            ],
             ligand_chain_indices=(1,),
         )
     if key == "amide_ligation_atp":
-        acid_o = AtomSelector(chain="B", elements=("O",), bonded_to_elements=("C",), bond_cutoff=1.45)
-        acid_c = AtomSelector(chain="B", elements=("C",), bonded_to_elements=("O",), bond_cutoff=1.45)
+        acid_o = AtomSelector(
+            chain="B", elements=("O",), bonded_to_elements=("C",), bond_cutoff=1.45
+        )
+        acid_c = AtomSelector(
+            chain="B", elements=("C",), bonded_to_elements=("O",), bond_cutoff=1.45
+        )
         amine_n = AtomSelector(chain="C", elements=("N",))
         atp_p = AtomSelector(chain="D", elements=("P",))
         return NACSpec(
             name="amide_ligation_atp",
             cofactors=[{"ccd": "ATP"}, {"ccd": "MG"}, {"ccd": "MG"}],
             distances=[
-                DistanceConstraint("atp_activation", acid_o, atp_p, max_dist=4.8, weight=0.5),
-                DistanceConstraint("amide_attack", amine_n, acid_c, max_dist=4.8, weight=0.5),
+                DistanceConstraint(
+                    "atp_activation", acid_o, atp_p, max_dist=4.8, weight=0.5
+                ),
+                DistanceConstraint(
+                    "amide_attack", amine_n, acid_c, max_dist=4.8, weight=0.5
+                ),
             ],
-            angles=[AngleConstraint("burgi_dunitz", amine_n, acid_c, acid_o, min_deg=75.0, max_deg=135.0, ideal_deg=107.0, max_bc_bond=1.45)],
+            angles=[
+                AngleConstraint(
+                    "burgi_dunitz",
+                    amine_n,
+                    acid_c,
+                    acid_o,
+                    min_deg=75.0,
+                    max_deg=135.0,
+                    ideal_deg=107.0,
+                    max_bc_bond=1.45,
+                )
+            ],
             ligand_chain_indices=(1, 2),
         )
     if key == "nad_hydride_transfer":
         nad_c4 = AtomSelector(chain="C", atom_names=("C4N",))
-        sub_c = AtomSelector(chain="B", elements=("C",), bonded_to_elements=("O",), bond_cutoff=1.35)
-        sub_o = AtomSelector(chain="B", elements=("O",), bonded_to_elements=("C",), bond_cutoff=1.35)
+        sub_c = AtomSelector(
+            chain="B", elements=("C",), bonded_to_elements=("O",), bond_cutoff=1.35
+        )
+        sub_o = AtomSelector(
+            chain="B", elements=("O",), bonded_to_elements=("C",), bond_cutoff=1.35
+        )
         return NACSpec(
             name="nad_hydride_transfer",
             cofactors=[{"ccd": "NAD"}],
-            distances=[DistanceConstraint("hydride_c4_to_c", nad_c4, sub_c, max_dist=4.2)],
-            angles=[AngleConstraint("burgi_dunitz", nad_c4, sub_c, sub_o, min_deg=85.0, max_deg=130.0, ideal_deg=107.0, max_bc_bond=1.35)],
+            distances=[
+                DistanceConstraint("hydride_c4_to_c", nad_c4, sub_c, max_dist=4.2)
+            ],
+            angles=[
+                AngleConstraint(
+                    "burgi_dunitz",
+                    nad_c4,
+                    sub_c,
+                    sub_o,
+                    min_deg=85.0,
+                    max_deg=130.0,
+                    ideal_deg=107.0,
+                    max_bc_bond=1.35,
+                )
+            ],
             ligand_chain_indices=(1, 2),
         )
     if key == "p450_hydroxylation":

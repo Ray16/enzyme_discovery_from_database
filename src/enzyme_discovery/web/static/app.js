@@ -60,14 +60,18 @@ function showError(msg) {
   banner.classList.remove("hidden");
 }
 
-async function apiGet(url) {
-  showError("");
-  const resp = await fetch(url, { headers: { Accept: "application/json" } });
-  const data = await resp.json();
-  if (!resp.ok) {
+async function readApiResponse(response) {
+  const data = await response.json();
+  if (!response.ok) {
     throw new Error(data.error || "Request failed");
   }
   return data;
+}
+
+async function apiGet(url) {
+  showError("");
+  const resp = await fetch(url, { headers: { Accept: "application/json" } });
+  return readApiResponse(resp);
 }
 
 async function apiPost(url, payload) {
@@ -80,11 +84,7 @@ async function apiPost(url, payload) {
     },
     body: JSON.stringify(payload),
   });
-  const data = await resp.json();
-  if (!resp.ok) {
-    throw new Error(data.error || "Request failed");
-  }
-  return data;
+  return readApiResponse(resp);
 }
 
 function renderSignatureBadges(signature) {
@@ -328,6 +328,91 @@ async function fetchTypeReactions() {
   }
 }
 
+function renderReactionDescription(reaction) {
+  const cell = el("td", "def-cell");
+  cell.appendChild(el("div", "type-label", reaction.name || "(unnamed)"));
+  if (reaction.definition) {
+    cell.appendChild(el("div", "hint", reaction.definition));
+  }
+  return cell;
+}
+
+function renderReactionRow(r) {
+  const tr = el("tr");
+  tr.appendChild(el("td", "mono", r.rxn_id));
+  tr.appendChild(el("td", "mono", r.ec || "—"));
+
+  const defTd = renderReactionDescription(r);
+  tr.appendChild(defTd);
+
+  const cofTd = el("td");
+  cofTd.appendChild(renderCofactorBadges(r.cofactor_tags));
+  tr.appendChild(cofTd);
+
+  tr.appendChild(
+    el("td", "", r.written_opposite_to_label ? "Flipped" : "Aligned")
+  );
+
+  const actTd = el("td");
+  const simBtn = el("button", "btn-chip", "Find similar");
+  simBtn.type = "button";
+  simBtn.addEventListener("click", () => {
+    switchTab("similar");
+    setSeedMode("rxn_id");
+    document.getElementById("seed-rxn-id").value = r.rxn_id;
+    runSimilarSearch();
+  });
+  actTd.appendChild(simBtn);
+  tr.appendChild(actTd);
+
+  return tr;
+}
+
+function renderSimilarityRow(hit) {
+  const tr = el("tr");
+  tr.appendChild(el("td", "", String(hit.rank)));
+
+  const idTd = el("td", "mono");
+  idTd.appendChild(el("div", "", hit.rxn_id));
+  if (hit.transformation_id) {
+    idTd.appendChild(el("div", "hint", hit.transformation_id));
+  }
+  tr.appendChild(idTd);
+
+  const scTd = el("td", "score-cell");
+  scTd.appendChild(el("div", "score-num", hit.score.toFixed(4)));
+  const bar = document.createElement("progress");
+  bar.className = "sim-bar";
+  bar.max = 1;
+  bar.value = Math.max(0, Math.min(1, hit.score));
+  scTd.appendChild(bar);
+  tr.appendChild(scTd);
+
+  tr.appendChild(
+    el("td", "mono", hit.drfp_tanimoto.toFixed(3) + " / " + hit.hybrid_cosine.toFixed(3))
+  );
+  tr.appendChild(el("td", "mono", hit.ec || "—"));
+
+  const defTd = renderReactionDescription(hit);
+  tr.appendChild(defTd);
+
+  const cofTd = el("td");
+  cofTd.appendChild(renderCofactorBadges(hit.cofactor_tags));
+  tr.appendChild(cofTd);
+
+  const scopeTd = el("td");
+  scopeTd.appendChild(
+    el(
+      "span",
+      hit.match_scope === "same_type" ? "badge badge-plus" : "badge badge-ec",
+      hit.match_scope
+    )
+  );
+  tr.appendChild(scopeTd);
+
+  return tr;
+}
+
 function renderTypeReactions(data) {
   const card = document.getElementById("type-reactions-card");
   card.classList.remove("hidden");
@@ -352,38 +437,7 @@ function renderTypeReactions(data) {
 
     const tbody = el("tbody");
     for (const r of data.reactions) {
-      const tr = el("tr");
-      tr.appendChild(el("td", "mono", r.rxn_id));
-      tr.appendChild(el("td", "mono", r.ec || "—"));
-
-      const defTd = el("td", "def-cell");
-      defTd.appendChild(el("div", "type-label", r.name || "(unnamed)"));
-      if (r.definition) {
-        defTd.appendChild(el("div", "hint", r.definition));
-      }
-      tr.appendChild(defTd);
-
-      const cofTd = el("td");
-      cofTd.appendChild(renderCofactorBadges(r.cofactor_tags));
-      tr.appendChild(cofTd);
-
-      tr.appendChild(
-        el("td", "", r.written_opposite_to_label ? "Flipped" : "Aligned")
-      );
-
-      const actTd = el("td");
-      const simBtn = el("button", "btn-chip", "Find similar");
-      simBtn.type = "button";
-      simBtn.addEventListener("click", () => {
-        switchTab("similar");
-        setSeedMode("rxn_id");
-        document.getElementById("seed-rxn-id").value = r.rxn_id;
-        runSimilarSearch();
-      });
-      actTd.appendChild(simBtn);
-      tr.appendChild(actTd);
-
-      tbody.appendChild(tr);
+      tbody.appendChild(renderReactionRow(r));
     }
     table.appendChild(tbody);
     wrap.appendChild(table);
@@ -603,52 +657,7 @@ function renderSimilarResults(data) {
 
   const tbody = el("tbody");
   for (const hit of data.hits) {
-    const tr = el("tr");
-    tr.appendChild(el("td", "", String(hit.rank)));
-
-    const idTd = el("td", "mono");
-    idTd.appendChild(el("div", "", hit.rxn_id));
-    if (hit.transformation_id) {
-      idTd.appendChild(el("div", "hint", hit.transformation_id));
-    }
-    tr.appendChild(idTd);
-
-    const scTd = el("td", "score-cell");
-    scTd.appendChild(el("div", "score-num", hit.score.toFixed(4)));
-    const bar = document.createElement("progress");
-    bar.className = "sim-bar";
-    bar.max = 1;
-    bar.value = Math.max(0, Math.min(1, hit.score));
-    scTd.appendChild(bar);
-    tr.appendChild(scTd);
-
-    tr.appendChild(
-      el("td", "mono", hit.drfp_tanimoto.toFixed(3) + " / " + hit.hybrid_cosine.toFixed(3))
-    );
-    tr.appendChild(el("td", "mono", hit.ec || "—"));
-
-    const defTd = el("td", "def-cell");
-    defTd.appendChild(el("div", "type-label", hit.name || "(unnamed)"));
-    if (hit.definition) {
-      defTd.appendChild(el("div", "hint", hit.definition));
-    }
-    tr.appendChild(defTd);
-
-    const cofTd = el("td");
-    cofTd.appendChild(renderCofactorBadges(hit.cofactor_tags));
-    tr.appendChild(cofTd);
-
-    const scopeTd = el("td");
-    scopeTd.appendChild(
-      el(
-        "span",
-        hit.match_scope === "same_type" ? "badge badge-plus" : "badge badge-ec",
-        hit.match_scope
-      )
-    );
-    tr.appendChild(scopeTd);
-
-    tbody.appendChild(tr);
+    tbody.appendChild(renderSimilarityRow(hit));
   }
   table.appendChild(tbody);
   wrap.appendChild(table);

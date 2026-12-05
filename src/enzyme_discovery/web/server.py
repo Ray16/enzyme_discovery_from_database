@@ -16,6 +16,7 @@ demo strictly bound to loopback (127.0.0.1) with no user accounts or mutations.
 If ever deployed beyond localhost, place behind an authenticated HTTPS reverse
 proxy with proper session/CSRF protections.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -36,7 +37,10 @@ from urllib.parse import parse_qs, urlparse
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = (APP_DIR / "static").resolve()
 
-from enzyme_discovery.retrieval.engine import TransformationSearchEngine, ValidationError
+from enzyme_discovery.retrieval.engine import (
+    TransformationSearchEngine,
+    ValidationError,
+)
 
 LOGGER = logging.getLogger("fgt_search_server")
 
@@ -164,7 +168,9 @@ class FGTSearchRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _send_error_json(self, status: int, message: str, extra_headers: dict[str, str] | None = None) -> None:
+    def _send_error_json(
+        self, status: int, message: str, extra_headers: dict[str, str] | None = None
+    ) -> None:
         body = json.dumps({"error": message}, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self._send_security_headers(is_api=True)
@@ -209,7 +215,9 @@ class FGTSearchRequestHandler(BaseHTTPRequestHandler):
         return True
 
     def _read_json_body(self) -> dict[str, Any]:
-        ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        ctype = (
+            (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        )
         if ctype != "application/json":
             raise ValidationError("Content-Type must be application/json")
         raw_len = self.headers.get("Content-Length")
@@ -293,6 +301,61 @@ class FGTSearchRequestHandler(BaseHTTPRequestHandler):
                 HTTPStatus.INTERNAL_SERVER_ERROR, "Internal server error"
             )
 
+    def _search_similar_body(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Validate a similarity request, then invoke the search engine."""
+        rxn_id = body.get("rxn_id", "")
+        rxn_smiles = body.get("rxn_smiles", "")
+        if rxn_id is None:
+            rxn_id = ""
+        if rxn_smiles is None:
+            rxn_smiles = ""
+        if not isinstance(rxn_id, str) or not isinstance(rxn_smiles, str):
+            raise ValidationError("rxn_id and rxn_smiles must be strings")
+        metric = body.get("metric", "hybrid")
+        if not isinstance(metric, str):
+            raise ValidationError("metric must be a string")
+        top_k = _parse_int(body.get("top_k"), 20, 1, 100)
+        same_cofactor = _parse_bool(body.get("same_cofactor"), False)
+        broaden = _parse_bool(body.get("broaden"), False)
+        strip_cofactors = _parse_bool(body.get("strip_cofactors"), False)
+        include_wildcards = _parse_bool(body.get("include_wildcards"), False)
+        energy_coupling = body.get("energy_coupling", "") or ""
+        if not isinstance(energy_coupling, str):
+            raise ValidationError("energy_coupling must be a string")
+        exclude_uncoupled_hydrolysis = _parse_bool(
+            body.get("exclude_uncoupled_hydrolysis"), False
+        )
+        exclude_self_condensation = _parse_bool(
+            body.get("exclude_self_condensation"), False
+        )
+        raw_msr = body.get("min_size_ratio", 0.0)
+        try:
+            min_size_ratio = float(raw_msr) if raw_msr not in (None, "") else 0.0
+        except (TypeError, ValueError) as exc:
+            raise ValidationError("min_size_ratio must be a float in [0, 1]") from exc
+        raw_mse = body.get("max_size_expansion")
+        try:
+            max_size_expansion = float(raw_mse) if raw_mse not in (None, "") else None
+        except (TypeError, ValueError) as exc:
+            raise ValidationError(
+                "max_size_expansion must be a positive float"
+            ) from exc
+        return self.server.engine.search_similar_reactions(
+            rxn_id=rxn_id,
+            rxn_smiles=rxn_smiles,
+            metric=metric,
+            top_k=top_k,
+            same_cofactor=same_cofactor,
+            broaden=broaden,
+            strip_cofactors=strip_cofactors,
+            include_wildcards=include_wildcards,
+            energy_coupling=energy_coupling,
+            exclude_uncoupled_hydrolysis=exclude_uncoupled_hydrolysis,
+            min_size_ratio=min_size_ratio,
+            max_size_expansion=max_size_expansion,
+            exclude_self_condensation=exclude_self_condensation,
+        )
+
     def do_POST(self) -> None:
         if not self._check_rate_limit():
             return
@@ -315,56 +378,7 @@ class FGTSearchRequestHandler(BaseHTTPRequestHandler):
 
             if path == "/api/similar":
                 body = self._read_json_body()
-                rxn_id = body.get("rxn_id", "")
-                rxn_smiles = body.get("rxn_smiles", "")
-                if rxn_id is None:
-                    rxn_id = ""
-                if rxn_smiles is None:
-                    rxn_smiles = ""
-                if not isinstance(rxn_id, str) or not isinstance(rxn_smiles, str):
-                    raise ValidationError("rxn_id and rxn_smiles must be strings")
-                metric = body.get("metric", "hybrid")
-                if not isinstance(metric, str):
-                    raise ValidationError("metric must be a string")
-                top_k = _parse_int(body.get("top_k"), 20, 1, 100)
-                same_cofactor = _parse_bool(body.get("same_cofactor"), False)
-                broaden = _parse_bool(body.get("broaden"), False)
-                strip_cofactors = _parse_bool(body.get("strip_cofactors"), False)
-                include_wildcards = _parse_bool(body.get("include_wildcards"), False)
-                energy_coupling = body.get("energy_coupling", "") or ""
-                if not isinstance(energy_coupling, str):
-                    raise ValidationError("energy_coupling must be a string")
-                exclude_uncoupled_hydrolysis = _parse_bool(
-                    body.get("exclude_uncoupled_hydrolysis"), False
-                )
-                exclude_self_condensation = _parse_bool(
-                    body.get("exclude_self_condensation"), False
-                )
-                raw_msr = body.get("min_size_ratio", 0.0)
-                try:
-                    min_size_ratio = float(raw_msr) if raw_msr not in (None, "") else 0.0
-                except (TypeError, ValueError) as exc:
-                    raise ValidationError("min_size_ratio must be a float in [0, 1]") from exc
-                raw_mse = body.get("max_size_expansion")
-                try:
-                    max_size_expansion = float(raw_mse) if raw_mse not in (None, "") else None
-                except (TypeError, ValueError) as exc:
-                    raise ValidationError("max_size_expansion must be a positive float") from exc
-                res = self.server.engine.search_similar_reactions(
-                    rxn_id=rxn_id,
-                    rxn_smiles=rxn_smiles,
-                    metric=metric,
-                    top_k=top_k,
-                    same_cofactor=same_cofactor,
-                    broaden=broaden,
-                    strip_cofactors=strip_cofactors,
-                    include_wildcards=include_wildcards,
-                    energy_coupling=energy_coupling,
-                    exclude_uncoupled_hydrolysis=exclude_uncoupled_hydrolysis,
-                    min_size_ratio=min_size_ratio,
-                    max_size_expansion=max_size_expansion,
-                    exclude_self_condensation=exclude_self_condensation,
-                )
+                res = self._search_similar_body(body)
                 self._send_json(HTTPStatus.OK, res)
                 return
 
@@ -416,8 +430,12 @@ def create_server(
     fp_path: Path | None = None,
     rate_limit_rpm: int = 120,
 ) -> FGTSearchHTTPServer:
-    engine = TransformationSearchEngine(db_path=db_path, fp_path=fp_path, read_only=True)
-    return FGTSearchHTTPServer((host, port), engine=engine, rate_limit_rpm=rate_limit_rpm)
+    engine = TransformationSearchEngine(
+        db_path=db_path, fp_path=fp_path, read_only=True
+    )
+    return FGTSearchHTTPServer(
+        (host, port), engine=engine, rate_limit_rpm=rate_limit_rpm
+    )
 
 
 def main() -> None:
@@ -425,11 +443,17 @@ def main() -> None:
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
     ap = argparse.ArgumentParser(description="Run local ModelSEED FGT Search Demo")
-    ap.add_argument("--host", default="127.0.0.1", help="Loopback host only (127.0.0.1)")
-    ap.add_argument("--port", type=int, default=8765, help="Port to listen on (default: 8765)")
+    ap.add_argument(
+        "--host", default="127.0.0.1", help="Loopback host only (127.0.0.1)"
+    )
+    ap.add_argument(
+        "--port", type=int, default=8765, help="Port to listen on (default: 8765)"
+    )
     ap.add_argument("--db", type=Path, default=Path("data/transformation_search.db"))
     ap.add_argument("--fp", type=Path, default=Path("data/fingerprints.npz"))
-    ap.add_argument("--rate-limit", type=int, default=120, help="Max requests/min per IP")
+    ap.add_argument(
+        "--rate-limit", type=int, default=120, help="Max requests/min per IP"
+    )
     args = ap.parse_args()
 
     srv = create_server(
@@ -439,7 +463,9 @@ def main() -> None:
         fp_path=args.fp,
         rate_limit_rpm=args.rate_limit,
     )
-    LOGGER.info("Serving ModelSEED FGT Search Demo on http://%s:%d", args.host, args.port)
+    LOGGER.info(
+        "Serving ModelSEED FGT Search Demo on http://%s:%d", args.host, args.port
+    )
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

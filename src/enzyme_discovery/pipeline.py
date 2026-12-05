@@ -14,6 +14,7 @@ out-of-the-box for any biochemical transformation across all EC classes:
         top_k=15,
     )
 """
+
 from __future__ import annotations
 
 import csv
@@ -23,8 +24,26 @@ from pathlib import Path
 from typing import Any
 
 from enzyme_discovery.chemistry import fg_panel as F
+from enzyme_discovery.mapping.reaction_metadata import merge_variant_metadata
 from enzyme_discovery.mapping.enzyme_mapper import map_reactions_to_enzymes
 from enzyme_discovery.retrieval.engine import TransformationSearchEngine
+
+
+def _write_discovery_outputs(
+    out_dir: Path | str, out: dict[str, Any], hits: list[dict[str, Any]]
+) -> None:
+    """Write the summary and retrieved-reaction table in their existing formats."""
+    od = Path(out_dir)
+    od.mkdir(parents=True, exist_ok=True)
+    (od / "discovery_summary.json").write_text(
+        json.dumps(out, indent=2, default=str) + "\n"
+    )
+    if hits:
+        cols = list(hits[0].keys())
+        with open(od / "retrieved_reactions.tsv", "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=cols, delimiter="\t")
+            w.writeheader()
+            w.writerows(hits)
 
 
 def classify_reaction(
@@ -43,14 +62,13 @@ def classify_reaction(
     if sides is None:
         return {"status": "no_arrow", "rxn_smiles": rxn_smiles}
     lhs, rhs = sides
-    feats = {
-        s: F.featurize_species(s, wildcard=wildcard)
-        for s in set(lhs) | set(rhs)
-    }
+    feats = {s: F.featurize_species(s, wildcard=wildcard) for s in set(lhs) | set(rhs)}
     res = F.assemble(rxn_smiles, feats, cof_table, wildcard=wildcard)
     sig_tuple = F.signature(res.delta) if res.status == "ok" else ()
     sig_str = F.label(sig_tuple) if (res.status == "ok" and sig_tuple) else ""
-    canon_sig, flipped = F.fold(sig_tuple) if (res.status == "ok" and sig_tuple) else ((), False)
+    canon_sig, flipped = (
+        F.fold(sig_tuple) if (res.status == "ok" and sig_tuple) else ((), False)
+    )
     return {
         "status": res.status,
         "signature": sig_str,
@@ -84,6 +102,74 @@ def build_reaction_smiles(
 
 class EnzymeDiscoveryPipeline:
     """End-to-end Stages 1 -> 2 -> 3 enzyme discovery engine."""
+
+    def _mapping_reactions(self, hits: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Load mapping metadata and merge scaffold-variant aliases."""
+        wanted: set[str] = set()
+        for h in hits:
+            wanted.add(h["rxn_id"])
+            for mrid in h.get("merged_rxn_ids", ()):
+                wanted.add(mrid)
+        meta: dict[str, dict] = {}
+        if self.reactions_tsv.is_file():
+            with open(self.reactions_tsv, newline="") as fh:
+                for row in csv.DictReader(fh, delimiter="\t"):
+                    if row["rxn_id"] in wanted:
+                        meta[row["rxn_id"]] = row
+        else:
+            warnings.warn(
+                f"reactions_tsv not found at {self.reactions_tsv}; "
+                "Rhea/MetaCyc/KEGG alias resolution will be skipped (EC-only fallback).",
+                RuntimeWarning,
+                stacklevel=3,
+            )
+        rxns: list[dict] = []
+        for h in hits:
+            rid = h["rxn_id"]
+            base = dict(meta.get(rid, h))
+            # Harvest aliases/ECs from scaffold-collapsed variants (e.g. NADP+/enantiomers)
+            merged = [
+                m for m in h.get("merged_rxn_ids", (rid,)) if m != rid and m in meta
+            ]
+            merge_variant_metadata(base, merged, meta)
+            rxns.append(base)
+        return rxns
+
+    def _lookup_ec_reactions(self, ec: str, top_k: int) -> dict[str, Any]:
+        """Retrieve reactions for an EC prefix in database order."""
+        conn = self.engine._get_conn()
+        like = ec.strip() + "%"
+        rows = conn.execute(
+            """
+            SELECT rxn_id, transformation_id, energy_coupling, ec, name,
+                   definition, canonical_rxn_smiles
+            FROM reactions
+            WHERE status = 'ok' AND ec LIKE ?
+            ORDER BY rxn_id
+            LIMIT ?
+            """,
+            (like, top_k),
+        ).fetchall()
+        hits = [
+            {
+                "rxn_id": r["rxn_id"],
+                "transformation_id": r["transformation_id"],
+                "energy_coupling": r["energy_coupling"],
+                "ec": r["ec"],
+                "name": r["name"],
+                "definition": r["definition"],
+                "rxn_smiles": r["canonical_rxn_smiles"],
+                "score": 1.0,
+            }
+            for r in rows
+        ]
+        retrieval: dict[str, Any] = {
+            "query": {"ec": ec.strip()},
+            "mode": "ec_lookup",
+            "hits": hits,
+            "n_hits": len(hits),
+        }
+        return retrieval
 
     def __init__(
         self,
@@ -150,38 +236,8 @@ class EnzymeDiscoveryPipeline:
             )
 
         if ec and not resolved_smi and not rxn_id:
-            conn = self.engine._get_conn()
-            like = ec.strip() + "%"
-            rows = conn.execute(
-                """
-                SELECT rxn_id, transformation_id, energy_coupling, ec, name,
-                       definition, canonical_rxn_smiles
-                FROM reactions
-                WHERE status = 'ok' AND ec LIKE ?
-                ORDER BY rxn_id
-                LIMIT ?
-                """,
-                (like, top_k),
-            ).fetchall()
-            hits = [
-                {
-                    "rxn_id": r["rxn_id"],
-                    "transformation_id": r["transformation_id"],
-                    "energy_coupling": r["energy_coupling"],
-                    "ec": r["ec"],
-                    "name": r["name"],
-                    "definition": r["definition"],
-                    "rxn_smiles": r["canonical_rxn_smiles"],
-                    "score": 1.0,
-                }
-                for r in rows
-            ]
-            retrieval: dict[str, Any] = {
-                "query": {"ec": ec.strip()},
-                "mode": "ec_lookup",
-                "hits": hits,
-                "n_hits": len(hits),
-            }
+            retrieval = self._lookup_ec_reactions(ec, top_k)
+
         else:
             retrieval = self.engine.search_similar_reactions(
                 rxn_id=rxn_id,
@@ -208,51 +264,17 @@ class EnzymeDiscoveryPipeline:
         if map_enzymes and hits:
             if out_dir is None:
                 raise ValueError("out_dir must be provided when map_enzymes=True")
-            wanted: set[str] = set()
-            for h in hits:
-                wanted.add(h["rxn_id"])
-                for mrid in h.get("merged_rxn_ids", ()):
-                    wanted.add(mrid)
-            meta: dict[str, dict] = {}
-            if self.reactions_tsv.is_file():
-                with open(self.reactions_tsv, newline="") as fh:
-                    for row in csv.DictReader(fh, delimiter="\t"):
-                        if row["rxn_id"] in wanted:
-                            meta[row["rxn_id"]] = row
-            else:
-                warnings.warn(
-                    f"reactions_tsv not found at {self.reactions_tsv}; "
-                    "Rhea/MetaCyc/KEGG alias resolution will be skipped (EC-only fallback).",
-                    RuntimeWarning,
-                    stacklevel=2,
-                )
-            rxns: list[dict] = []
-            for h in hits:
-                rid = h["rxn_id"]
-                base = dict(meta.get(rid, h))
-                # Harvest aliases/ECs from scaffold-collapsed variants (e.g. NADP+/enantiomers)
-                merged = [m for m in h.get("merged_rxn_ids", (rid,)) if m != rid and m in meta]
-                if merged:
-                    alias_parts = [base.get("aliases", "") or ""] + [
-                        meta[m].get("aliases", "") or "" for m in merged
-                    ]
-                    ec_parts = [base.get("ec", "") or ""] + [
-                        meta[m].get("ec", "") or "" for m in merged
-                    ]
-                    base["aliases"] = "|".join(p for p in alias_parts if p)
-                    base["ec"] = ";".join(p for p in ec_parts if p)
-                rxns.append(base)
+            rxns = self._mapping_reactions(hits)
+
             rxn_ranks = {
-                h["rxn_id"]: int(h.get("rank", i + 1))
-                for i, h in enumerate(hits)
+                h["rxn_id"]: int(h.get("rank", i + 1)) for i, h in enumerate(hits)
             }
             rxn_scores = {
                 h["rxn_id"]: float(h.get("sp_rms_tanimoto", h.get("score", 1.0)))
                 for h in hits
             }
             rxn_scopes = {
-                h["rxn_id"]: str(h.get("match_scope", "same_type"))
-                for h in hits
+                h["rxn_id"]: str(h.get("match_scope", "same_type")) for h in hits
             }
             out["enzyme_mapping"] = map_reactions_to_enzymes(
                 rxns,
@@ -266,17 +288,7 @@ class EnzymeDiscoveryPipeline:
             )
 
         if out_dir is not None:
-            od = Path(out_dir)
-            od.mkdir(parents=True, exist_ok=True)
-            (od / "discovery_summary.json").write_text(
-                json.dumps(out, indent=2, default=str) + "\n"
-            )
-            if hits:
-                cols = list(hits[0].keys())
-                with open(od / "retrieved_reactions.tsv", "w", newline="") as fh:
-                    w = csv.DictWriter(fh, fieldnames=cols, delimiter="\t")
-                    w.writeheader()
-                    w.writerows(hits)
+            _write_discovery_outputs(out_dir, out, hits)
 
         return out
 

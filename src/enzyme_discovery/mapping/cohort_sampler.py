@@ -1,4 +1,5 @@
 """Swiss-Prot-first, cross-reaction-deduplicated, outlier-bounded cohort sampling."""
+
 from __future__ import annotations
 
 import hashlib
@@ -15,6 +16,113 @@ _SCOPE_WEIGHT = {
     "token_overlap": 0.5,
     "corpus_fallback": 0.25,
 }
+
+
+def _fill_remaining_quotas(
+    quotas: dict[str, int],
+    groups: list[tuple[str, np.ndarray]],
+    max_per_reaction: int,
+    remaining_budget: int,
+) -> None:
+    """Fill available quota room in the caller's policy-specific group order."""
+    if remaining_budget > 0:
+        for reaction_id, indices in groups:
+            room = min(len(indices), max_per_reaction) - quotas[reaction_id]
+            if room > 0 and remaining_budget > 0:
+                additional = min(room, remaining_budget)
+                quotas[reaction_id] += additional
+                remaining_budget -= additional
+
+
+def _allocate_reaction_quotas(
+    work: pd.DataFrame,
+    total_budget: int,
+    max_per_reaction: int,
+    rxn_ranks: dict[str, int] | None,
+    rxn_scores: dict[str, float] | None,
+    rxn_scopes: dict[str, str] | None,
+) -> tuple[list[tuple[str, np.ndarray]], int, dict[str, int]]:
+    """Allocate the budget using the existing rank-weighted or balanced policy."""
+    # Compute per-reaction quota (rank- & score-weighted when rxn_ranks provided, else balanced)
+    rxn_groups = list(work.groupby("rxn_id", sort=True).indices.items())
+    n_rxns = len(rxn_groups)
+    quotas: dict[str, int] = {}
+    remaining_budget = total_budget
+
+    if rxn_ranks:
+        ranked_groups = sorted(
+            rxn_groups, key=lambda kv: (int(rxn_ranks.get(kv[0], 10**6)), kv[0])
+        )
+        weights: dict[str, float] = {}
+        for rid, _ in ranked_groups:
+            rk = max(1, int(rxn_ranks.get(rid, n_rxns + 1)))
+            sc_mult = max(0.1, float(rxn_scores.get(rid, 1.0))) if rxn_scores else 1.0
+            tier_mult = (
+                _SCOPE_WEIGHT.get(str(rxn_scopes.get(rid, "same_type")), 1.0)
+                if rxn_scopes
+                else 1.0
+            )
+            weights[rid] = (tier_mult * sc_mult) / rk
+        w_sum = sum(weights.values()) or 1.0
+        for rxn_id, idxs in ranked_groups:
+            if remaining_budget <= 0:
+                quotas[rxn_id] = 0
+                continue
+            target = max(1, int(round(total_budget * (weights[rxn_id] / w_sum))))
+            take = min(len(idxs), max_per_reaction, target, remaining_budget)
+            quotas[rxn_id] = take
+            remaining_budget -= take
+        _fill_remaining_quotas(
+            quotas=quotas,
+            groups=ranked_groups,
+            max_per_reaction=max_per_reaction,
+            remaining_budget=remaining_budget,
+        )
+    else:
+        base_cap = min(max_per_reaction, max(1, total_budget // max(1, n_rxns)))
+        for rxn_id, idxs in sorted(rxn_groups, key=lambda kv: len(kv[1])):
+            take = min(len(idxs), base_cap, remaining_budget)
+            quotas[rxn_id] = take
+            remaining_budget -= take
+        _fill_remaining_quotas(
+            quotas,
+            sorted(rxn_groups, key=lambda kv: -len(kv[1])),
+            max_per_reaction,
+            remaining_budget,
+        )
+    return rxn_groups, n_rxns, quotas
+
+
+def _prepare_cohort_pool(
+    work: pd.DataFrame, rxn_ranks: dict[str, int] | None
+) -> tuple[pd.DataFrame, int]:
+    """Annotate priorities and remove exact cross-reaction sequence duplicates."""
+    # Normalize reviewed flag to bool and ensure sequence_sha256 exists
+    work["_rev"] = (
+        work["reviewed"].astype(str).str.lower().isin({"true", "1", "yes", "reviewed"})
+    )
+    if "sequence_sha256" not in work.columns:
+        work["sequence_sha256"] = [
+            hashlib.sha256(str(s).encode()).hexdigest() for s in work["sequence"]
+        ]
+
+    # Global cross-reaction deduplication: keep highest-ranked reaction (then reviewed=True)
+    if rxn_ranks:
+        work["_rk"] = [int(rxn_ranks.get(str(r), 10**6)) for r in work["rxn_id"]]
+    else:
+        work["_rk"] = 0
+    n_before_dedup = len(work)
+    work = (
+        work.sort_values(
+            by=["_rk", "_rev", "rxn_id", "accession"],
+            ascending=[True, False, True, True],
+        )
+        .drop_duplicates(subset=["sequence_sha256"], keep="first")
+        .sort_values(by=["rxn_id", "_rev", "accession"], ascending=[True, False, True])
+        .reset_index(drop=True)
+    )
+    n_cross_rxn_dups = n_before_dedup - len(work)
+    return work, n_cross_rxn_dups
 
 
 def kmer3_unit_vector(seq: str) -> np.ndarray:
@@ -144,85 +252,34 @@ def sample_reviewed_first_cohort(
     Returns `(selected_df, neighborhood_df, summary_dict)`.
     """
     if df.empty:
-        return df.copy(), pd.DataFrame(), {"selected": 0, "reviewed": 0, "trembl_diversity": 0}
+        return (
+            df.copy(),
+            pd.DataFrame(),
+            {"selected": 0, "reviewed": 0, "trembl_diversity": 0},
+        )
 
     work = df.copy()
     work["length"] = work["sequence"].astype(str).str.len()
     work = work[(work["length"] >= min_length) & (work["length"] <= max_length)].copy()
     if work.empty:
-        return work, pd.DataFrame(), {"selected": 0, "reviewed": 0, "trembl_diversity": 0}
-
-    # Normalize reviewed flag to bool and ensure sequence_sha256 exists
-    work["_rev"] = work["reviewed"].astype(str).str.lower().isin({"true", "1", "yes", "reviewed"})
-    if "sequence_sha256" not in work.columns:
-        work["sequence_sha256"] = [
-            hashlib.sha256(str(s).encode()).hexdigest() for s in work["sequence"]
-        ]
-
-    # Global cross-reaction deduplication: keep highest-ranked reaction (then reviewed=True)
-    if rxn_ranks:
-        work["_rk"] = [int(rxn_ranks.get(str(r), 10**6)) for r in work["rxn_id"]]
-    else:
-        work["_rk"] = 0
-    n_before_dedup = len(work)
-    work = (
-        work.sort_values(
-            by=["_rk", "_rev", "rxn_id", "accession"],
-            ascending=[True, False, True, True],
+        return (
+            work,
+            pd.DataFrame(),
+            {"selected": 0, "reviewed": 0, "trembl_diversity": 0},
         )
-        .drop_duplicates(subset=["sequence_sha256"], keep="first")
-        .sort_values(by=["rxn_id", "_rev", "accession"], ascending=[True, False, True])
-        .reset_index(drop=True)
-    )
-    n_cross_rxn_dups = n_before_dedup - len(work)
+
+    work, n_cross_rxn_dups = _prepare_cohort_pool(work, rxn_ranks)
 
     vecs = np.vstack([kmer3_unit_vector(s) for s in work["sequence"].astype(str)])
 
-    # Compute per-reaction quota (rank- & score-weighted when rxn_ranks provided, else balanced)
-    rxn_groups = list(work.groupby("rxn_id", sort=True).indices.items())
-    n_rxns = len(rxn_groups)
-    quotas: dict[str, int] = {}
-    remaining_budget = total_budget
-
-    if rxn_ranks:
-        ranked_groups = sorted(
-            rxn_groups, key=lambda kv: (int(rxn_ranks.get(kv[0], 10**6)), kv[0])
-        )
-        weights: dict[str, float] = {}
-        for rid, _ in ranked_groups:
-            rk = max(1, int(rxn_ranks.get(rid, n_rxns + 1)))
-            sc_mult = max(0.1, float(rxn_scores.get(rid, 1.0))) if rxn_scores else 1.0
-            tier_mult = _SCOPE_WEIGHT.get(str(rxn_scopes.get(rid, "same_type")), 1.0) if rxn_scopes else 1.0
-            weights[rid] = (tier_mult * sc_mult) / rk
-        w_sum = sum(weights.values()) or 1.0
-        for rxn_id, idxs in ranked_groups:
-            if remaining_budget <= 0:
-                quotas[rxn_id] = 0
-                continue
-            target = max(1, int(round(total_budget * (weights[rxn_id] / w_sum))))
-            take = min(len(idxs), max_per_reaction, target, remaining_budget)
-            quotas[rxn_id] = take
-            remaining_budget -= take
-        if remaining_budget > 0:
-            for rxn_id, idxs in ranked_groups:
-                room = min(len(idxs), max_per_reaction) - quotas[rxn_id]
-                if room > 0 and remaining_budget > 0:
-                    add = min(room, remaining_budget)
-                    quotas[rxn_id] += add
-                    remaining_budget -= add
-    else:
-        base_cap = min(max_per_reaction, max(1, total_budget // max(1, n_rxns)))
-        for rxn_id, idxs in sorted(rxn_groups, key=lambda kv: len(kv[1])):
-            take = min(len(idxs), base_cap, remaining_budget)
-            quotas[rxn_id] = take
-            remaining_budget -= take
-        if remaining_budget > 0:
-            for rxn_id, idxs in sorted(rxn_groups, key=lambda kv: -len(kv[1])):
-                room = min(len(idxs), max_per_reaction) - quotas[rxn_id]
-                if room > 0 and remaining_budget > 0:
-                    add = min(room, remaining_budget)
-                    quotas[rxn_id] += add
-                    remaining_budget -= add
+    rxn_groups, n_rxns, quotas = _allocate_reaction_quotas(
+        work=work,
+        total_budget=total_budget,
+        max_per_reaction=max_per_reaction,
+        rxn_ranks=rxn_ranks,
+        rxn_scores=rxn_scores,
+        rxn_scopes=rxn_scopes,
+    )
 
     has_pfam_col = "pfam" in work.columns
     has_pe_col = "protein_existence" in work.columns
@@ -268,7 +325,9 @@ def sample_reviewed_first_cohort(
             # Tiered TrEMBL pools: (Pfam-matched & PE<=3) -> (Pfam-matched) -> (remaining)
             pool_a = [i for i in trembl_idxs if _is_pfam_ok(i) and _is_pe_ok(i)]
             pool_b = [i for i in trembl_idxs if _is_pfam_ok(i) and i not in set(pool_a)]
-            pool_c = [i for i in trembl_idxs if i not in set(pool_a) and i not in set(pool_b)]
+            pool_c = [
+                i for i in trembl_idxs if i not in set(pool_a) and i not in set(pool_b)
+            ]
             for pool in (pool_a, pool_b, pool_c):
                 if len(final_idxs) >= k:
                     break
@@ -297,13 +356,15 @@ def sample_reviewed_first_cohort(
             sims = sel_vecs @ vecs[idx]
             best_pos = int(np.argmax(sims))
             rep_idx = final_idxs[best_pos]
-            nb_rows.append({
-                "rxn_id": rxn_id,
-                "accession": work.at[idx, "accession"],
-                "reviewed": bool(work.at[idx, "_rev"]),
-                "nearest_rep_accession": work.at[rep_idx, "accession"],
-                "kmer3_cosine": round(float(sims[best_pos]), 4),
-            })
+            nb_rows.append(
+                {
+                    "rxn_id": rxn_id,
+                    "accession": work.at[idx, "accession"],
+                    "reviewed": bool(work.at[idx, "_rev"]),
+                    "nearest_rep_accession": work.at[rep_idx, "accession"],
+                    "kmer3_cosine": round(float(sims[best_pos]), 4),
+                }
+            )
 
     sel_df = pd.DataFrame(selected_rows)
     nb_df = pd.DataFrame(nb_rows)

@@ -10,6 +10,7 @@ Matches the repository's benchmark-winning conventions in
     ECFP4-diff cosine and exact Hybrid `[ECFP4-diff || DRFP]` L2-normalised cosine
     can be evaluated without duplicating a 4096-dim float32 matrix.
 """
+
 from __future__ import annotations
 
 import functools
@@ -36,19 +37,71 @@ _POPCOUNT_LUT = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8
 # so neutral user queries and ModelSEED pH-7 microspecies get identical charge profiles.
 # Each entry is (compiled_smarts, charge_magnitude) for chemically accurate pH-7 net charge.
 _ACIDIC_SMARTS = (
-    (Chem.MolFromSmarts("[CX3](=O)[OX2H1]"), 1),                             # carboxylic acid (-1)
-    (Chem.MolFromSmarts("[SX4](=O)(=O)[OX2H1]"), 1),                         # sulfonic / sulfate acid (-1)
-    (Chem.MolFromSmarts("[PX4](=O)([OX2H1])[OX2H1]"), 2),                    # phosphate monoester / phosphonate (-2 at pH 7)
-    (Chem.MolFromSmarts("[PX4;D4](=O)([OX2H1])([OX2][#6,#15])[OX2][#6,#15]"), 1),  # phosphate diester (-1)
-    (Chem.MolFromSmarts("c1nnn[nH]1"), 1),                                   # tetrazole bioisostere (-1)
-    (Chem.MolFromSmarts("[CX3](=O)[NX3H1][SX4](=O)=O"), 1),                  # acylsulfonamide (-1)
+    (Chem.MolFromSmarts("[CX3](=O)[OX2H1]"), 1),  # carboxylic acid (-1)
+    (Chem.MolFromSmarts("[SX4](=O)(=O)[OX2H1]"), 1),  # sulfonic / sulfate acid (-1)
+    (
+        Chem.MolFromSmarts("[PX4](=O)([OX2H1])[OX2H1]"),
+        2,
+    ),  # phosphate monoester / phosphonate (-2 at pH 7)
+    (
+        Chem.MolFromSmarts("[PX4;D4](=O)([OX2H1])([OX2][#6,#15])[OX2][#6,#15]"),
+        1,
+    ),  # phosphate diester (-1)
+    (Chem.MolFromSmarts("c1nnn[nH]1"), 1),  # tetrazole bioisostere (-1)
+    (Chem.MolFromSmarts("[CX3](=O)[NX3H1][SX4](=O)=O"), 1),  # acylsulfonamide (-1)
 )
 _BASIC_SMARTS = (
-    Chem.MolFromSmarts("[NX3;H2,H1,H0;!$(N[#6]=[O,S,N]);!$(N[#7,#8,#15,#16]);!$(Nc);!a][CX4]"),  # aliphatic amine (+1)
-    Chem.MolFromSmarts("[NX3][CX3](=[NX2])[NX3]"),                 # guanidine (+1)
-    Chem.MolFromSmarts("[CX3;!$(C([NX3])[NX3])](=[NX2])[NX3]"),    # amidine (+1, excludes guanidine)
+    Chem.MolFromSmarts(
+        "[NX3;H2,H1,H0;!$(N[#6]=[O,S,N]);!$(N[#7,#8,#15,#16]);!$(Nc);!a][CX4]"
+    ),  # aliphatic amine (+1)
+    Chem.MolFromSmarts("[NX3][CX3](=[NX2])[NX3]"),  # guanidine (+1)
+    Chem.MolFromSmarts(
+        "[CX3;!$(C([NX3])[NX3])](=[NX2])[NX3]"
+    ),  # amidine (+1, excludes guanidine)
 )
 _PERM_POS_SMARTS = Chem.MolFromSmarts("[#7+;H0],[#16+;H0]")
+
+
+def _select_matching_pairs(
+    similarities: list[list[float]], query_count: int, candidate_count: int
+) -> list[tuple[int, int]] | None:
+    """Use exact small-side matching and the existing greedy fallback for larger sides."""
+    if max(query_count, candidate_count) <= 4:
+        best_pairs = None
+        best_similarity = -1.0
+        if query_count <= candidate_count:
+            for permutation in itertools.permutations(
+                range(candidate_count), query_count
+            ):
+                total_similarity = sum(
+                    similarities[i][permutation[i]] for i in range(query_count)
+                )
+                if total_similarity > best_similarity:
+                    best_similarity = total_similarity
+                    best_pairs = [(i, permutation[i]) for i in range(query_count)]
+        else:
+            for permutation in itertools.permutations(
+                range(query_count), candidate_count
+            ):
+                total_similarity = sum(
+                    similarities[permutation[j]][j] for j in range(candidate_count)
+                )
+                if total_similarity > best_similarity:
+                    best_similarity = total_similarity
+                    best_pairs = [(permutation[j], j) for j in range(candidate_count)]
+    else:
+        used_candidates: set[int] = set()
+        best_pairs = []
+        for i in range(query_count):
+            best_candidate = max(
+                (j for j in range(candidate_count) if j not in used_candidates),
+                key=lambda j: similarities[i][j],
+                default=None,
+            )
+            if best_candidate is not None:
+                used_candidates.add(best_candidate)
+                best_pairs.append((i, best_candidate))
+    return best_pairs
 
 
 @functools.lru_cache(maxsize=65536)
@@ -237,8 +290,12 @@ def hybrid_cosine_batch(
         axis=1, dtype=np.float32
     )
     ecfp_dot = (cand_ecfp_unit @ query_ecfp_unit) * (query_ecfp_norm * cand_ecfp_norm)
-    q_hybrid_norm = float(np.sqrt(query_ecfp_norm * query_ecfp_norm + float(query_drfp_pop)))
-    c_hybrid_norm = np.sqrt(cand_ecfp_norm * cand_ecfp_norm + cand_drfp_pop.astype(np.float32))
+    q_hybrid_norm = float(
+        np.sqrt(query_ecfp_norm * query_ecfp_norm + float(query_drfp_pop))
+    )
+    c_hybrid_norm = np.sqrt(
+        cand_ecfp_norm * cand_ecfp_norm + cand_drfp_pop.astype(np.float32)
+    )
     denom = q_hybrid_norm * c_hybrid_norm
     out = np.zeros(len(cand_ecfp_unit), dtype=np.float32)
     nz = denom > 0.0
@@ -329,42 +386,10 @@ def _bipartite_match_side(
         ]
         for i in range(nq)
     ]
-    sexp = [
-        [c_side[j][1] / max(1, q_side[i][1]) for j in range(nc)]
-        for i in range(nq)
-    ]
-    qdiff = [
-        [abs(q_side[i][3] - c_side[j][3]) for j in range(nc)]
-        for i in range(nq)
-    ]
+    sexp = [[c_side[j][1] / max(1, q_side[i][1]) for j in range(nc)] for i in range(nq)]
+    qdiff = [[abs(q_side[i][3] - c_side[j][3]) for j in range(nc)] for i in range(nq)]
+    best_pairs = _select_matching_pairs(sim, nq, nc)
     k = min(nq, nc)
-    if max(nq, nc) <= 4:
-        best_pairs = None
-        best_sum = -1.0
-        if nq <= nc:
-            for perm in itertools.permutations(range(nc), nq):
-                tot = sum(sim[i][perm[i]] for i in range(nq))
-                if tot > best_sum:
-                    best_sum = tot
-                    best_pairs = [(i, perm[i]) for i in range(nq)]
-        else:
-            for perm in itertools.permutations(range(nq), nc):
-                tot = sum(sim[perm[j]][j] for j in range(nc))
-                if tot > best_sum:
-                    best_sum = tot
-                    best_pairs = [(perm[j], j) for j in range(nc)]
-    else:
-        used_c: set[int] = set()
-        best_pairs = []
-        for i in range(nq):
-            best_j = max(
-                (j for j in range(nc) if j not in used_c),
-                key=lambda j: sim[i][j],
-                default=None,
-            )
-            if best_j is not None:
-                used_c.add(best_j)
-                best_pairs.append((i, best_j))
 
     denom = max(nq, nc)
     pair_sims = [sim[i][j] for i, j in best_pairs]
@@ -375,7 +400,13 @@ def _bipartite_match_side(
     max_qdiff = max(qdiff[i][j] for i, j in best_pairs) if best_pairs else 0
     if k < denom:
         min_srat *= k / denom
-    return float(mean_tan), float(min_tan), float(min_srat), float(max_sexp), int(max_qdiff)
+    return (
+        float(mean_tan),
+        float(min_tan),
+        float(min_srat),
+        float(max_sexp),
+        int(max_qdiff),
+    )
 
 
 def compute_whole_substrate_similarity(
@@ -400,15 +431,32 @@ def compute_whole_substrate_similarity(
 
     # Pick the better-aligned direction (handling undirected Rhea/ModelSEED & bridged queries)
     use_rev = (r_rms > f_rms + 1e-6) or (
-        len(ql) != len(cl) and len(ql) == len(cr) and len(qr) == len(cl) and r_rms >= f_rms - 1e-6
+        len(ql) != len(cl)
+        and len(ql) == len(cr)
+        and len(qr) == len(cl)
+        and r_rms >= f_rms - 1e-6
     )
     if use_rev:
         sub_mean, sub_min, size_rat, size_exp, prod_tan, prod_min, sp_rms, max_qdiff = (
-            r_sub, r_min, r_srat, r_sexp, r_prod, r_pmin, r_rms, max(r_qdiff, r_pqdiff)
+            r_sub,
+            r_min,
+            r_srat,
+            r_sexp,
+            r_prod,
+            r_pmin,
+            r_rms,
+            max(r_qdiff, r_pqdiff),
         )
     else:
         sub_mean, sub_min, size_rat, size_exp, prod_tan, prod_min, sp_rms, max_qdiff = (
-            f_sub, f_min, f_srat, f_sexp, f_prod, f_pmin, f_rms, max(f_qdiff, f_pqdiff)
+            f_sub,
+            f_min,
+            f_srat,
+            f_sexp,
+            f_prod,
+            f_pmin,
+            f_rms,
+            max(f_qdiff, f_pqdiff),
         )
 
     if ql and qr:

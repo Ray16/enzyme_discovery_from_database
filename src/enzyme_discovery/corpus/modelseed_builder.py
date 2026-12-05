@@ -1,4 +1,5 @@
 """Build a canonical reaction SMILES corpus directly from ModelSEEDDatabase/Biochemistry."""
+
 from __future__ import annotations
 
 import collections
@@ -18,6 +19,58 @@ _EXTRA_COMPOUND_SMILES = {
     ),
 }
 PROTON_IDS = frozenset({"cpd00067"})
+
+
+def _expand_stoichiometry(
+    terms: list[tuple[float, str]],
+    cpd_smiles: dict[str, str],
+    max_stoich_repeat: int,
+    stats: collections.Counter,
+) -> tuple[list[str], list[str], bool]:
+    """Expand integer coefficients while retaining the first skipped-reason count."""
+    lhs: list[str] = []
+    rhs: list[str] = []
+    bad = False
+    for coeff, cid in terms:
+        if cid in PROTON_IDS:
+            continue
+        smi = cpd_smiles.get(cid)
+        if not smi:
+            stats["skipped_missing_smiles"] += 1
+            bad = True
+            break
+        mag = abs(coeff)
+        if (
+            abs(mag - round(mag)) > 1e-6
+            or round(mag) < 1
+            or round(mag) > max_stoich_repeat
+        ):
+            stats["skipped_nonint_stoich"] += 1
+            bad = True
+            break
+        count = int(round(mag))
+        if coeff < 0:
+            lhs.extend([smi] * count)
+        else:
+            rhs.extend([smi] * count)
+    if bad or not lhs or not rhs:
+        if not bad:
+            stats["skipped_empty_side"] += 1
+        return lhs, rhs, True
+    return lhs, rhs, False
+
+
+def _load_compound_smiles(cpd_files: list[str]) -> dict[str, str]:
+    """Load compounds in file order while retaining explicit overrides and first matches."""
+    cpd_smiles: dict[str, str] = dict(_EXTRA_COMPOUND_SMILES)
+    for f in cpd_files:
+        with open(f, newline="") as fh:
+            for r in csv.DictReader(fh, delimiter="\t"):
+                cid = (r.get("id") or "").strip()
+                smi = (r.get("smiles") or "").strip()
+                if cid and smi and smi.lower() != "null" and cid not in cpd_smiles:
+                    cpd_smiles[cid] = smi
+    return cpd_smiles
 
 
 def default_modelseed_dir() -> Path:
@@ -77,16 +130,11 @@ def build_modelseed_corpus(
     cpd_files = sorted(glob.glob(str(db_dir / "compound_*.tsv")))
     rxn_files = sorted(glob.glob(str(db_dir / "reaction_*.tsv")))
     if not cpd_files or not rxn_files:
-        raise FileNotFoundError(f"Expected compound_*.tsv and reaction_*.tsv in {db_dir}")
+        raise FileNotFoundError(
+            f"Expected compound_*.tsv and reaction_*.tsv in {db_dir}"
+        )
 
-    cpd_smiles: dict[str, str] = dict(_EXTRA_COMPOUND_SMILES)
-    for f in cpd_files:
-        with open(f, newline="") as fh:
-            for r in csv.DictReader(fh, delimiter="\t"):
-                cid = (r.get("id") or "").strip()
-                smi = (r.get("smiles") or "").strip()
-                if cid and smi and smi.lower() != "null" and cid not in cpd_smiles:
-                    cpd_smiles[cid] = smi
+    cpd_smiles = _load_compound_smiles(cpd_files)
 
     stats = collections.Counter()
     rows = []
@@ -115,53 +163,45 @@ def build_modelseed_corpus(
                     stats["skipped_no_stoich"] += 1
                     continue
 
-                lhs: list[str] = []
-                rhs: list[str] = []
-                bad = False
-                for coeff, cid in terms:
-                    if cid in PROTON_IDS:
-                        continue
-                    smi = cpd_smiles.get(cid)
-                    if not smi:
-                        stats["skipped_missing_smiles"] += 1
-                        bad = True
-                        break
-                    mag = abs(coeff)
-                    if abs(mag - round(mag)) > 1e-6 or round(mag) < 1 or round(mag) > max_stoich_repeat:
-                        stats["skipped_nonint_stoich"] += 1
-                        bad = True
-                        break
-                    count = int(round(mag))
-                    if coeff < 0:
-                        lhs.extend([smi] * count)
-                    else:
-                        rhs.extend([smi] * count)
-                if bad or not lhs or not rhs:
-                    if not bad:
-                        stats["skipped_empty_side"] += 1
+                lhs, rhs, bad = _expand_stoichiometry(
+                    terms=terms,
+                    cpd_smiles=cpd_smiles,
+                    max_stoich_repeat=max_stoich_repeat,
+                    stats=stats,
+                )
+                if bad:
                     continue
 
                 rxn_smiles = ".".join(lhs) + ">>" + ".".join(rhs)
                 ec_raw = (r.get("ec_numbers") or "").strip()
                 if ec_raw.lower() == "null":
                     ec_raw = ""
-                rows.append({
-                    "rxn_id": rid,
-                    "rxn_smiles": rxn_smiles,
-                    "ec": ec_raw,
-                    "name": (r.get("name") or "").strip(),
-                    "definition": (r.get("definition") or "").strip(),
-                    "aliases": (r.get("aliases") or "").strip(),
-                    "status": (r.get("status") or "").strip(),
-                    "is_transport": int(is_tr),
-                    "source_file": fname,
-                })
+                rows.append(
+                    {
+                        "rxn_id": rid,
+                        "rxn_smiles": rxn_smiles,
+                        "ec": ec_raw,
+                        "name": (r.get("name") or "").strip(),
+                        "definition": (r.get("definition") or "").strip(),
+                        "aliases": (r.get("aliases") or "").strip(),
+                        "status": (r.get("status") or "").strip(),
+                        "is_transport": int(is_tr),
+                        "source_file": fname,
+                    }
+                )
                 stats["assembled"] += 1
 
     rows.sort(key=lambda x: x["rxn_id"])
     fieldnames = [
-        "rxn_id", "rxn_smiles", "ec", "name", "definition",
-        "aliases", "status", "is_transport", "source_file",
+        "rxn_id",
+        "rxn_smiles",
+        "ec",
+        "name",
+        "definition",
+        "aliases",
+        "status",
+        "is_transport",
+        "source_file",
     ]
     tmp_path = out_path.with_suffix(".tmp.tsv")
     with tmp_path.open("w", newline="") as fh:

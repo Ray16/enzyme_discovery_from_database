@@ -11,11 +11,17 @@ Use bench_production_validation.py for production retrieval and probability
 calibration fitted on a separate development partition. This script reports
 selective family accuracy, never raw-score ECE as probability calibration.
 """
+
 from __future__ import annotations
 
 import os
 
-for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+for _v in (
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
     os.environ.setdefault(_v, "1")
 
 import collections
@@ -32,6 +38,7 @@ from enzyme_discovery.retrieval.fingerprints import (
     compute_whole_substrate_similarity,
     drfp_tanimoto_batch,
 )
+from retrieval_utils import non_leaky_reaction_mask
 from enzyme_discovery.retrieval.ranking import rank_gated_candidates
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -58,7 +65,9 @@ def _auroc(y_true: np.ndarray, scores: np.ndarray) -> float:
         ranks = avg_ranks[inv]
     n_pos = float(len(pos))
     n_neg = float(len(neg))
-    return float((ranks[y_sorted == 1].sum() - n_pos * (n_pos + 1.0) / 2.0) / (n_pos * n_neg))
+    return float(
+        (ranks[y_sorted == 1].sum() - n_pos * (n_pos + 1.0) / 2.0) / (n_pos * n_neg)
+    )
 
 
 def _auprc(y_true: np.ndarray, scores: np.ndarray) -> float:
@@ -76,7 +85,9 @@ def _auprc(y_true: np.ndarray, scores: np.ndarray) -> float:
     return float(np.sum((tp / ends) * increments) / n_pos)
 
 
-def _fpr_at_tpr(y_true: np.ndarray, scores: np.ndarray, target_tpr: float = 0.90) -> float:
+def _fpr_at_tpr(
+    y_true: np.ndarray, scores: np.ndarray, target_tpr: float = 0.90
+) -> float:
     pos = scores[y_true == 1]
     neg = scores[y_true == 0]
     if len(pos) == 0 or len(neg) == 0:
@@ -109,9 +120,13 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
         if any(len(pfam_to_canon[pf]) >= 2 for pf in row.pfam_set)
     ]
     rng = np.random.default_rng(seed)
-    q_idxs = rng.choice(eligible, size=min(n_queries, len(eligible)), replace=False).tolist()
+    q_idxs = rng.choice(
+        eligible, size=min(n_queries, len(eligible)), replace=False
+    ).tolist()
 
-    exact_mask = (meta["has_wildcard"].values == 0) & (meta["pfam_set"].map(len).values > 0)
+    exact_mask = (meta["has_wildcard"].values == 0) & (
+        meta["pfam_set"].map(len).values > 0
+    )
     exact_idxs = np.where(exact_mask)[0]
     rxnfp_idxs = np.where(exact_mask & eng.rxnfp_mask)[0]
 
@@ -145,17 +160,16 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
         q_strip = strip_arr[q_idx]
 
         def _nl(pool: np.ndarray) -> np.ndarray:
-            m = pool != q_idx
-            if q_canon:
-                m &= canon_arr[pool] != q_canon
-            if q_strip:
-                m &= strip_arr[pool] != q_strip
-            return m
+            return non_leaky_reaction_mask(
+                pool, q_idx, q_canon, q_strip, canon_arr, strip_arr
+            )
 
         # --- Baselines ---
         s_drfp = drfp_tanimoto_batch(
-            eng.drfp_packed[q_idx], int(eng.drfp_popcount[q_idx]),
-            eng.drfp_packed[exact_idxs], eng.drfp_popcount[exact_idxs],
+            eng.drfp_packed[q_idx],
+            int(eng.drfp_popcount[q_idx]),
+            eng.drfp_packed[exact_idxs],
+            eng.drfp_popcount[exact_idxs],
         )
         m_ex = _nl(exact_idxs)
         ex_f = exact_idxs[m_ex]
@@ -165,7 +179,9 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
         cal_s["1_raw_drfp"].append(float(drfp_f.max()))
 
         s_ecfp = eng.ecfp4_diff_unit[exact_idxs] @ eng.ecfp4_diff_unit[q_idx]
-        s_ecfp = np.where(eng.ecfp4_diff_norm[exact_idxs] > 0, np.maximum(0.0, s_ecfp), 0.0)
+        s_ecfp = np.where(
+            eng.ecfp4_diff_norm[exact_idxs] > 0, np.maximum(0.0, s_ecfp), 0.0
+        )
         ecfp_f = s_ecfp[m_ex]
         top_ecfp = int(ex_f[int(np.argmax(ecfp_f))])
         cal_c["2_raw_ecfp4_diff"].append(1 if (q_pf & pfam_arr[top_ecfp]) else 0)
@@ -184,15 +200,19 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
         scope_tag = "same_type"
         if not np.any(_nl(pool)):
             pool = by_tid_arr.get(q_tid, exact_idxs)
-            scope_tag = "same_type" if len(pool) < len(exact_idxs) else "corpus_fallback"
+            scope_tag = (
+                "same_type" if len(pool) < len(exact_idxs) else "corpus_fallback"
+            )
         if not np.any(_nl(pool)):
             pool = exact_idxs
             scope_tag = "corpus_fallback"
         pool_f = pool[_nl(pool)]
         if len(pool_f) > 320:
             s_pre = drfp_tanimoto_batch(
-                eng.stripped_drfp_packed[q_idx], int(eng.stripped_drfp_popcount[q_idx]),
-                eng.stripped_drfp_packed[pool_f], eng.stripped_drfp_popcount[pool_f],
+                eng.stripped_drfp_packed[q_idx],
+                int(eng.stripped_drfp_popcount[q_idx]),
+                eng.stripped_drfp_packed[pool_f],
+                eng.stripped_drfp_popcount[pool_f],
             )
             pool_f = pool_f[np.argsort(-s_pre, kind="mergesort")[:320]]
 
@@ -214,7 +234,9 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
             ecfp_norm_arr=eng.stripped_ecfp4_diff_norm,
         )
         if len(r_ed) > 0:
-            cal_c["4_enzyme_discovery_gated_substrate"].append(1 if (q_pf & pfam_arr[int(r_ed[0])]) else 0)
+            cal_c["4_enzyme_discovery_gated_substrate"].append(
+                1 if (q_pf & pfam_arr[int(r_ed[0])]) else 0
+            )
             cal_s["4_enzyme_discovery_gated_substrate"].append(float(sc_ed[0]))
 
         # --- Hard-Negative Evaluation Pool ---
@@ -242,8 +264,10 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
         ev_arr = np.array(eval_cands, dtype=np.int32)
 
         ev_drfp = drfp_tanimoto_batch(
-            eng.drfp_packed[q_idx], int(eng.drfp_popcount[q_idx]),
-            eng.drfp_packed[ev_arr], eng.drfp_popcount[ev_arr],
+            eng.drfp_packed[q_idx],
+            int(eng.drfp_popcount[q_idx]),
+            eng.drfp_packed[ev_arr],
+            eng.drfp_popcount[ev_arr],
         )
         ev_ecfp = np.where(
             eng.ecfp4_diff_norm[ev_arr] > 0,
@@ -252,7 +276,8 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
         )
         ev_rxnfp = (
             np.maximum(0.0, eng.rxnfp_unit[ev_arr] @ eng.rxnfp_unit[q_idx])
-            if eng.rxnfp_mask[q_idx] else None
+            if eng.rxnfp_mask[q_idx]
+            else None
         )
 
         # enzyme_discovery score: exact FG+coupling gate preserves sp_rms_tanimoto,
@@ -266,7 +291,7 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
                 hn_y["3_raw_rxnfp"].append(yt)
                 hn_s["3_raw_rxnfp"].append(float(ev_rxnfp[j]))
             same_mech = (tid_arr[ci] == q_tid) and (coup_arr[ci] == q_coup)
-            same_tid = (tid_arr[ci] == q_tid)
+            same_tid = tid_arr[ci] == q_tid
             # Approximate tier score for this legacy probe (not production ranking):
             # Tier 2 (exact FG+coupling) > Tier 1 (exact FG, diff coupling) > Tier 0 (off-FG, ranked by chiral ECFP4-diff)
             if same_mech:
@@ -281,34 +306,50 @@ def run_hard_negatives_and_calibration(n_queries: int = 1000, seed: int = 42) ->
     eng.close()
 
     hn_rows = []
-    for m in ("1_raw_drfp", "2_raw_ecfp4_diff", "3_raw_rxnfp", "4_enzyme_discovery_gated_substrate"):
+    for m in (
+        "1_raw_drfp",
+        "2_raw_ecfp4_diff",
+        "3_raw_rxnfp",
+        "4_enzyme_discovery_gated_substrate",
+    ):
         yv = np.array(hn_y[m], dtype=np.int32)
         sv = np.array(hn_s[m], dtype=np.float64)
-        hn_rows.append({
-            "method": m,
-            "label_scope": "shared_Pfam_proxy",
-            "candidate_selection": "top30_DRFP_neighbors",
-            "n_pairs": int(len(yv)),
-            "n_pos": int((yv == 1).sum()),
-            "n_proxy_decoys": int((yv == 0).sum()),
-            "auroc": round(_auroc(yv, sv), 4),
-            "auprc": round(_auprc(yv, sv), 4),
-            "fpr_at_90tpr": round(_fpr_at_tpr(yv, sv, 0.90), 4),
-        })
+        hn_rows.append(
+            {
+                "method": m,
+                "label_scope": "shared_Pfam_proxy",
+                "candidate_selection": "top30_DRFP_neighbors",
+                "n_pairs": int(len(yv)),
+                "n_pos": int((yv == 1).sum()),
+                "n_proxy_decoys": int((yv == 0).sum()),
+                "auroc": round(_auroc(yv, sv), 4),
+                "auprc": round(_auprc(yv, sv), 4),
+                "fpr_at_90tpr": round(_fpr_at_tpr(yv, sv, 0.90), 4),
+            }
+        )
     hn_df = pd.DataFrame(hn_rows)
     hn_df.to_csv(OUT_DIR / "hard_negative_discrimination.tsv", sep="\t", index=False)
-    print("\n=== Exploratory Pfam Proxy Discrimination (Sub. Tan. >= 0.50, Disjoint Pfam) ===")
+    print(
+        "\n=== Exploratory Pfam Proxy Discrimination (Sub. Tan. >= 0.50, Disjoint Pfam) ==="
+    )
     print(hn_df.to_string(index=False))
 
     cal_rows = []
-    for m in ("1_raw_drfp", "2_raw_ecfp4_diff", "3_raw_rxnfp", "4_enzyme_discovery_gated_substrate"):
+    for m in (
+        "1_raw_drfp",
+        "2_raw_ecfp4_diff",
+        "3_raw_rxnfp",
+        "4_enzyme_discovery_gated_substrate",
+    ):
         cv = np.array(cal_c[m], dtype=np.int32)
         sv = np.array(cal_s[m], dtype=np.float64)
         stats = _aurc_and_selective_acc(cv, sv)
         cal_rows.append({"method": m, "n_queries": int(len(cv)), **stats})
     cal_df = pd.DataFrame(cal_rows)
     cal_df.to_csv(OUT_DIR / "calibration_aurc.tsv", sep="\t", index=False)
-    print("\n=== Selective Pfam Retrieval (raw scores; not probability calibration) ===")
+    print(
+        "\n=== Selective Pfam Retrieval (raw scores; not probability calibration) ==="
+    )
     print(cal_df.to_string(index=False))
 
 

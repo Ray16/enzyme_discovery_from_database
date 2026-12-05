@@ -13,6 +13,7 @@ Security notes:
   - All SQL queries are strictly parameterized (zero string concatenation of
     user-supplied values).
 """
+
 from __future__ import annotations
 
 import collections
@@ -20,6 +21,7 @@ import re
 import sqlite3
 import sys
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -58,8 +60,277 @@ def _escape_like(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+@dataclass
+class _SearchSeed:
+    """Validated query information shared by candidate gathering and hit rendering."""
+
+    exclude_fp_idx: int | None
+    seed_rxnfp_vec: np.ndarray | None
+    seed_has_wildcard: bool
+    query_stripped_smi: str
+    seed_coupling: str
+    q_drfp_packed: np.ndarray
+    q_drfp_pop: int
+    q_ecfp_unit: np.ndarray
+    q_ecfp_norm: float
+    seed_tid: str | None
+    seed_cofactors: set[str]
+    seed_signed_tokens: frozenset[tuple[str, int]]
+    seed_info: dict[str, Any]
+
+
 class TransformationSearchEngine:
     """Thread-safe search engine backed by read-only SQLite + NumPy fingerprints."""
+
+    def _database_seed_row(self, conn: sqlite3.Connection, rxn_id: str) -> sqlite3.Row:
+        """Load and validate an indexed database seed."""
+        if not RXN_ID_RE.match(rxn_id):
+            raise ValidationError("Invalid rxn_id format (expected rxn00001)")
+        row = conn.execute(
+            """
+            SELECT r.rxn_id, r.status, r.transformation_id, r.written_opposite_to_label,
+                   r.residual, r.cofactor_tags, r.energy_coupling, r.ec, r.name, r.definition,
+                   r.rxn_smiles, r.canonical_rxn_smiles, r.has_wildcard, r.fp_idx,
+                   t.signature, t.human_label
+            FROM reactions r
+            LEFT JOIN transformation_types t ON t.transformation_id = r.transformation_id
+            WHERE r.rxn_id = ?
+            """,
+            (rxn_id,),
+        ).fetchone()
+        if row is None:
+            raise ValidationError(f"Reaction not found: {rxn_id}")
+        if row["status"] != "ok" or row["fp_idx"] is None:
+            raise ValidationError(
+                f"Reaction {rxn_id} is not classified (status={row['status']})"
+            )
+        return row
+
+    def _collect_candidate_pool(
+        self,
+        seed: _SearchSeed,
+        metric: str,
+        top_k: int,
+        include_wildcards: bool,
+        require_mappable: bool,
+        allowed_rxn_ids: set[str] | None,
+        exclude_rxn_ids: set[str] | None,
+        resolved_coupling: str,
+        resolved_excl_hyd: bool,
+        same_cofactor: bool,
+        broaden: bool,
+        min_size_ratio: float,
+        max_exp: float | None,
+        exclude_self_condensation: bool,
+        match_charge: bool,
+        deduplicate_scaffolds: bool,
+        drfp_mat: np.ndarray,
+        drfp_pop_arr: np.ndarray,
+    ) -> tuple[dict[int, str], dict[int, float], dict[int, dict[str, Any]], bool, bool]:
+        """Gather candidates in exact, overlap and fallback tiers before final ranking."""
+        allow_wc = bool(include_wildcards or seed.seed_has_wildcard)
+        # Apply benchmark/collection restrictions before broadening, pre-trimming,
+        # ranking and scaffold merging. Filtering final hits can leak variants or
+        # leave an artificially depleted shortlist.
+        allowed_ids = None if allowed_rxn_ids is None else frozenset(allowed_rxn_ids)
+        excluded_ids = frozenset(exclude_rxn_ids or ())
+
+        def _cand_ok(idx: int) -> bool:
+            rid = str(self.rxn_ids[idx])
+            if rid in excluded_ids or (
+                allowed_ids is not None and rid not in allowed_ids
+            ):
+                return False
+            if not allow_wc and bool(self.has_wildcard[idx]):
+                return False
+            if require_mappable and not bool(self.fp_idx_to_mappable[idx]):
+                return False
+            ec_c = self.fp_idx_to_coupling[idx]
+            if resolved_excl_hyd and ec_c == "hydrolysis_uncoupled":
+                return False
+            if resolved_coupling:
+                if resolved_coupling == "atp":
+                    if ec_c not in ("atp_amp_ppi", "atp_adp_pi", "atp_phospho"):
+                        return False
+                elif ec_c != resolved_coupling:
+                    return False
+            return True
+
+        # Stage-1 mechanistic candidate pool (exact class first; broaden only if needed)
+        scope_map: dict[int, str] = {}
+        fg_jacc_map: dict[int, float] = {}
+        primary_tids: list[str] = [seed.seed_tid] if seed.seed_tid else []
+        # If the user wrote a bare dehydration query (A+B>>C+H2O) while requesting
+        # an energy-coupled ligase/synthase or excluding hydrolysis, also include
+        # the exact H2O-absorbed FG class (where H2O is consumed by ATP->ADP+Pi etc.).
+        if (
+            resolved_coupling
+            in ("atp", "atp_adp_pi", "atp_amp_ppi", "ntp_other", "thioester")
+            or resolved_excl_hyd
+        ) and any(t == "sp:H2O" for t, _ in seed.seed_signed_tokens):
+            no_h2o = frozenset(
+                (t, s) for t, s in seed.seed_signed_tokens if t != "sp:H2O"
+            )
+            neg_no_h2o = frozenset((t, -s) for t, s in no_h2o)
+            if no_h2o:
+                for cand_tid, cand_toks in self.tid_to_signed_tokens.items():
+                    if cand_tid != seed.seed_tid and (
+                        cand_toks == no_h2o or cand_toks == neg_no_h2o
+                    ):
+                        primary_tids.append(cand_tid)
+
+        for ptid in primary_tids:
+            if same_cofactor and seed.seed_cofactors:
+                primary_idxs = self._cofactor_fp_idxs(ptid, seed.seed_cofactors)
+            else:
+                primary_idxs = self.tid_to_fp_idxs.get(
+                    ptid, np.zeros((0,), dtype=np.int32)
+                )
+            for idx in primary_idxs.tolist():
+                if idx != seed.exclude_fp_idx and _cand_ok(idx):
+                    scope_map[idx] = "same_type"
+                    fg_jacc_map[idx] = 1.0
+
+        sub_metrics_cache: dict[int, dict[str, Any]] = {}
+        broadened = False
+        if broaden and len(scope_map) < top_k:
+            broadened = True
+            # Expand to transformation types sharing signed FG tokens
+            # (direction-folded signed Jaccard: max of forward and reversed sign match)
+            if seed.seed_signed_tokens:
+                neg_seed = frozenset((t, -s) for t, s in seed.seed_signed_tokens)
+                scored_tids = []
+                for cand_tid, cand_signed in self.tid_to_signed_tokens.items():
+                    if cand_tid in primary_tids or not cand_signed:
+                        continue
+                    j_fwd = len(seed.seed_signed_tokens & cand_signed) / len(
+                        seed.seed_signed_tokens | cand_signed
+                    )
+                    j_rev = len(neg_seed & cand_signed) / len(neg_seed | cand_signed)
+                    jacc = max(j_fwd, j_rev)
+                    if jacc > 0.0:
+                        scored_tids.append((jacc, cand_tid))
+                scored_tids.sort(key=lambda x: (-x[0], x[1]))
+                top_neighbors = scored_tids[:20]
+
+                # Prefer cofactor-matched neighbors when same_cofactor=True
+                if same_cofactor and seed.seed_cofactors:
+                    for jacc, cand_tid in top_neighbors:
+                        for idx in self._cofactor_fp_idxs(
+                            cand_tid, seed.seed_cofactors
+                        ).tolist():
+                            if (
+                                idx != seed.exclude_fp_idx
+                                and idx not in scope_map
+                                and _cand_ok(idx)
+                            ):
+                                scope_map[idx] = "token_overlap"
+                                fg_jacc_map[idx] = jacc
+                        if len(scope_map) >= max(top_k * 5, 250):
+                            break
+
+                if len(scope_map) < max(top_k, 250):
+                    for jacc, cand_tid in top_neighbors:
+                        for idx in self.tid_to_fp_idxs.get(cand_tid, ()).tolist():
+                            if (
+                                idx != seed.exclude_fp_idx
+                                and idx not in scope_map
+                                and _cand_ok(idx)
+                            ):
+                                scope_map[idx] = "token_overlap"
+                                fg_jacc_map[idx] = jacc
+                        if len(scope_map) >= max(top_k * 5, 250):
+                            break
+
+            # Final fallback: top-400 by DRFP over valid corpus if still fewer than top_k
+            if len(scope_map) < top_k:
+                valid_fb = np.array(
+                    [
+                        idx
+                        for idx in range(len(self.rxn_ids))
+                        if idx != seed.exclude_fp_idx
+                        and idx not in scope_map
+                        and _cand_ok(idx)
+                    ],
+                    dtype=np.int32,
+                )
+                if len(valid_fb) > 400:
+                    fb_sc = drfp_tanimoto_batch(
+                        seed.q_drfp_packed,
+                        seed.q_drfp_pop,
+                        drfp_mat[valid_fb],
+                        drfp_pop_arr[valid_fb],
+                    )
+                    valid_fb = valid_fb[np.argsort(-fb_sc, kind="mergesort")[:400]]
+                for idx in valid_fb.tolist():
+                    scope_map[int(idx)] = "corpus_fallback"
+        return scope_map, fg_jacc_map, sub_metrics_cache, broadened, allow_wc
+
+    def _render_ranked_hits(
+        self,
+        seed: _SearchSeed,
+        top_fp_idxs: np.ndarray,
+        top_scores: np.ndarray,
+        top_drfp: np.ndarray,
+        top_hybrid: np.ndarray,
+        sub_metrics_cache: dict[int, dict[str, Any]],
+        variant_counts: dict[int, int],
+        scope_map: dict[int, str],
+    ) -> list[dict[str, Any]]:
+        """Build the public hit records without altering rounding or metadata defaults."""
+        top_rxn_ids = [str(self.rxn_ids[i]) for i in top_fp_idxs.tolist()]
+        meta_map = self._fetch_reactions_by_ids(top_rxn_ids)
+
+        hits = []
+        for rank, (fp_i, rid, sc, d_sc, h_sc) in enumerate(
+            zip(top_fp_idxs.tolist(), top_rxn_ids, top_scores, top_drfp, top_hybrid),
+            start=1,
+        ):
+            rec = meta_map.get(rid, {})
+            sm = sub_metrics_cache.get(fp_i)
+            if sm is None:
+                sm = compute_whole_substrate_similarity(
+                    seed.query_stripped_smi, self.fp_idx_to_stripped[fp_i]
+                )
+            hits.append(
+                {
+                    "rank": rank,
+                    "rxn_id": rid,
+                    "score": round(float(sc), 4),
+                    "sp_rms_tanimoto": sm["sp_rms_tanimoto"],
+                    "min_pair_tanimoto": sm["min_pair_tanimoto"],
+                    "drfp_tanimoto": round(float(d_sc), 4),
+                    "hybrid_cosine": round(float(h_sc), 4),
+                    "substrate_tanimoto": sm["substrate_tanimoto"],
+                    "substrate_min_tanimoto": sm["substrate_min_tanimoto"],
+                    "product_tanimoto": sm["product_tanimoto"],
+                    "size_ratio": sm["size_ratio"],
+                    "size_expansion": sm["size_expansion"],
+                    "max_charge_diff": sm["max_charge_diff"],
+                    "charge_compatible": sm["charge_compatible"],
+                    "is_self_condensation": sm["is_self_condensation"],
+                    "n_collapsed_variants": int(variant_counts.get(fp_i, 1)),
+                    "merged_rxn_ids": [
+                        str(self.rxn_ids[m]) for m in sm.get("merged_fp_idxs", [fp_i])
+                    ],
+                    "match_scope": scope_map[fp_i],
+                    "transformation_id": rec.get("transformation_id", ""),
+                    "signature": rec.get("signature", ""),
+                    "human_label": rec.get("human_label", ""),
+                    "ec": rec.get("ec", "") or "",
+                    "name": rec.get("name", "") or "",
+                    "definition": rec.get("definition", "") or "",
+                    "cofactor_tags": rec.get("cofactor_tags", "") or "",
+                    "exact_cofactor_tags": rec.get("exact_cofactor_tags", "") or "",
+                    "energy_coupling": rec.get("energy_coupling", "") or "",
+                    "written_opposite_to_label": bool(
+                        rec.get("written_opposite_to_label", 0)
+                    ),
+                    "has_wildcard": bool(self.has_wildcard[fp_i]),
+                    "canonical_rxn_smiles": rec.get("canonical_rxn_smiles", "") or "",
+                }
+            )
+        return hits
 
     def __init__(
         self,
@@ -68,7 +339,9 @@ class TransformationSearchEngine:
         compound_db: str | None = None,
         read_only: bool = True,
     ):
-        self.db_path = Path(db_path) if db_path else Path("data/transformation_search.db")
+        self.db_path = (
+            Path(db_path) if db_path else Path("data/transformation_search.db")
+        )
         self.fp_path = Path(fp_path) if fp_path else Path("data/fingerprints.npz")
         self.compound_db = compound_db
         self.read_only = read_only
@@ -94,16 +367,24 @@ class TransformationSearchEngine:
             self.ecfp4_diff_unit: np.ndarray = z["ecfp4_diff_unit"]
             self.ecfp4_diff_norm: np.ndarray = z["ecfp4_diff_norm"]
             self.stripped_drfp_packed: np.ndarray = (
-                z["stripped_drfp_packed"] if "stripped_drfp_packed" in z else self.drfp_packed
+                z["stripped_drfp_packed"]
+                if "stripped_drfp_packed" in z
+                else self.drfp_packed
             )
             self.stripped_drfp_popcount: np.ndarray = (
-                z["stripped_drfp_popcount"] if "stripped_drfp_popcount" in z else self.drfp_popcount
+                z["stripped_drfp_popcount"]
+                if "stripped_drfp_popcount" in z
+                else self.drfp_popcount
             )
             self.stripped_ecfp4_diff_unit: np.ndarray = (
-                z["stripped_ecfp4_diff_unit"] if "stripped_ecfp4_diff_unit" in z else self.ecfp4_diff_unit
+                z["stripped_ecfp4_diff_unit"]
+                if "stripped_ecfp4_diff_unit" in z
+                else self.ecfp4_diff_unit
             )
             self.stripped_ecfp4_diff_norm: np.ndarray = (
-                z["stripped_ecfp4_diff_norm"] if "stripped_ecfp4_diff_norm" in z else self.ecfp4_diff_norm
+                z["stripped_ecfp4_diff_norm"]
+                if "stripped_ecfp4_diff_norm" in z
+                else self.ecfp4_diff_norm
             )
             self.rxnfp_unit: np.ndarray = z["rxnfp_unit"]
             self.rxnfp_mask: np.ndarray = z["rxnfp_mask"]
@@ -187,14 +468,18 @@ class TransformationSearchEngine:
             toks[tid_r].add(row["token"])
             signed_toks[tid_r].add((row["token"], int(row["sign"])))
         self.tid_to_tokens = {tid: frozenset(t) for tid, t in toks.items()}
-        self.tid_to_signed_tokens = {tid: frozenset(t) for tid, t in signed_toks.items()}
+        self.tid_to_signed_tokens = {
+            tid: frozenset(t) for tid, t in signed_toks.items()
+        }
 
     # ------------------------------------------------------------------
     # Metadata & stats
     # ------------------------------------------------------------------
     def get_stats(self) -> dict[str, Any]:
         conn = self._get_conn()
-        n_types = conn.execute("SELECT COUNT(*) FROM transformation_types").fetchone()[0]
+        n_types = conn.execute("SELECT COUNT(*) FROM transformation_types").fetchone()[
+            0
+        ]
         n_rxn_total = conn.execute("SELECT COUNT(*) FROM reactions").fetchone()[0]
         n_rxn_ok = conn.execute(
             "SELECT COUNT(*) FROM reactions WHERE status = 'ok'"
@@ -295,7 +580,10 @@ class TransformationSearchEngine:
             params.append(cofactor_tag)
 
         if plus_list or minus_list:
-            def _orient_clause(p_toks: list[str], m_toks: list[str]) -> tuple[str, list[Any]]:
+
+            def _orient_clause(
+                p_toks: list[str], m_toks: list[str]
+            ) -> tuple[str, list[Any]]:
                 parts = []
                 p_vals: list[Any] = []
                 for tok in p_toks:
@@ -445,7 +733,9 @@ class TransformationSearchEngine:
                 f"Reaction SMILES must be 1..{MAX_SMILES_LEN} characters"
             )
         if ">>" not in smi:
-            raise ValidationError("Reaction SMILES must contain '>>' separating reactants and products")
+            raise ValidationError(
+                "Reaction SMILES must contain '>>' separating reactants and products"
+            )
         if any(ch in smi for ch in ("\r", "\n", "\x00")):
             raise ValidationError("Reaction SMILES must not contain control characters")
 
@@ -457,7 +747,10 @@ class TransformationSearchEngine:
             raise ValidationError("Both reactant and product sides must be non-empty")
 
         species = sorted(set(lhs + rhs))
-        feats = {s: F.featurize_species(s, tautomer=False, wildcard="balanced_methyl") for s in species}
+        feats = {
+            s: F.featurize_species(s, tautomer=False, wildcard="balanced_methyl")
+            for s in species
+        }
         cof_table = self._get_cofactor_table()
         res = F.assemble(smi, feats, cof_table, wildcard="balanced_methyl")
 
@@ -501,7 +794,9 @@ class TransformationSearchEngine:
                 sig_str = rev_str
                 written_opposite = True
                 canon_smi = canonicalize_direction(smi, True)
-                canon_stripped = canonicalize_direction(res.stripped_smiles or smi, True)
+                canon_stripped = canonicalize_direction(
+                    res.stripped_smiles or smi, True
+                )
                 tokens = [{"token": n, "sign": s} for n, s in rev_sig]
             else:
                 tid = None
@@ -515,11 +810,15 @@ class TransformationSearchEngine:
         n_reactions = 0
         top_ec3 = ""
         if tid:
-            row = self._get_conn().execute(
-                "SELECT human_label, n_reactions, top_ec3 FROM transformation_types "
-                "WHERE transformation_id = ?",
-                (tid,),
-            ).fetchone()
+            row = (
+                self._get_conn()
+                .execute(
+                    "SELECT human_label, n_reactions, top_ec3 FROM transformation_types "
+                    "WHERE transformation_id = ?",
+                    (tid,),
+                )
+                .fetchone()
+            )
             if row is not None:
                 human_label = row["human_label"]
                 n_reactions = int(row["n_reactions"])
@@ -607,6 +906,183 @@ class TransformationSearchEngine:
         ).fetchall()
         return np.array([int(r["fp_idx"]) for r in rows], dtype=np.int32)
 
+    def _database_search_seed(
+        self,
+        rxn_id: str,
+        metric: str,
+        conn: sqlite3.Connection,
+        drfp_mat: np.ndarray,
+        drfp_pop_arr: np.ndarray,
+        ecfp_unit_mat: np.ndarray,
+        ecfp_norm_arr: np.ndarray,
+    ) -> _SearchSeed:
+        """Prepare a validated query seed and its direction-aligned fingerprints."""
+        exclude_fp_idx = None
+        seed_rxnfp_vec = None
+        seed_has_wildcard = False
+        query_stripped_smi = ""
+        seed_coupling = ""
+        row = self._database_seed_row(conn, rxn_id)
+
+        fp_idx = int(row["fp_idx"])
+        exclude_fp_idx = fp_idx
+        seed_has_wildcard = bool(row["has_wildcard"])
+        seed_coupling = row["energy_coupling"] or ""
+        query_stripped_smi = self.fp_idx_to_stripped[fp_idx] or (
+            row["canonical_rxn_smiles"] or ""
+        )
+        q_drfp_packed = drfp_mat[fp_idx]
+        q_drfp_pop = int(drfp_pop_arr[fp_idx])
+        q_ecfp_unit = ecfp_unit_mat[fp_idx]
+        q_ecfp_norm = float(ecfp_norm_arr[fp_idx])
+
+        if metric == "rxnfp":
+            if not bool(self.rxnfp_mask[fp_idx]):
+                raise ValidationError(
+                    f"RXNFP embedding is not available for {rxn_id}; use substrate, drfp, or hybrid"
+                )
+            seed_rxnfp_vec = self.rxnfp_unit[fp_idx]
+
+        seed_tid = row["transformation_id"]
+        seed_cofactors = {
+            item.rsplit(":", 1)[0].strip()
+            for item in (row["cofactor_tags"] or "").split(";")
+            if ":" in item
+        }
+        seed_signed_tokens = self.tid_to_signed_tokens.get(seed_tid, frozenset())
+        seed_info = {
+            "source": "database",
+            "rxn_id": row["rxn_id"],
+            "name": row["name"] or "",
+            "ec": row["ec"] or "",
+            "transformation_id": seed_tid,
+            "signature": row["signature"] or "",
+            "human_label": row["human_label"] or "",
+            "energy_coupling": seed_coupling,
+            "cofactor_tags": sorted(seed_cofactors),
+            "direction_aligned": bool(row["written_opposite_to_label"]),
+            "has_wildcard": seed_has_wildcard,
+            "canonical_rxn_smiles": row["canonical_rxn_smiles"] or "",
+            "rxnfp_available": bool(self.rxnfp_mask[fp_idx]),
+        }
+        return _SearchSeed(
+            exclude_fp_idx=exclude_fp_idx,
+            seed_rxnfp_vec=seed_rxnfp_vec,
+            seed_has_wildcard=seed_has_wildcard,
+            query_stripped_smi=query_stripped_smi,
+            seed_coupling=seed_coupling,
+            q_drfp_packed=q_drfp_packed,
+            q_drfp_pop=q_drfp_pop,
+            q_ecfp_unit=q_ecfp_unit,
+            q_ecfp_norm=q_ecfp_norm,
+            seed_tid=seed_tid,
+            seed_cofactors=seed_cofactors,
+            seed_signed_tokens=seed_signed_tokens,
+            seed_info=seed_info,
+        )
+
+    def _custom_search_seed(
+        self, rxn_smiles: str, metric: str, broaden: bool, use_stripped_fp: bool
+    ) -> _SearchSeed:
+        """Prepare a validated query seed and its direction-aligned fingerprints."""
+        exclude_fp_idx = None
+        seed_rxnfp_vec = None
+        seed_has_wildcard = False
+        query_stripped_smi = ""
+        seed_coupling = ""
+        if metric == "rxnfp":
+            raise ValidationError(
+                "RXNFP cosine is only available for database rxn_id seeds; "
+                "use substrate, drfp, or hybrid for custom SMILES queries"
+            )
+        cls_info = self._classify_smiles_internal(rxn_smiles)
+        query_unbalanced = False
+        if cls_info["status"] != "ok":
+            if cls_info["status"] == "unbalanced" and broaden and ">>" in rxn_smiles:
+                # Graceful degradation for slightly unbalanced custom queries:
+                # fall back to corpus-level substrate/DRFP ranking with an explicit flag.
+                query_unbalanced = True
+                seed_tid = None
+                seed_has_wildcard = "*" in rxn_smiles
+                seed_coupling = ""
+                canon_smi = rxn_smiles.strip()
+                query_stripped_smi = canon_smi
+                fp_smi = canon_smi
+                fp = featurize_single_reaction(fp_smi)
+                q_drfp_packed = fp["drfp_packed"]
+                q_drfp_pop = int(fp["drfp_popcount"])
+                q_ecfp_unit = fp["ecfp4_diff_unit"]
+                q_ecfp_norm = float(fp["ecfp4_diff_norm"])
+                seed_cofactors = set()
+                seed_signed_tokens = frozenset()
+                seed_info = {
+                    "source": "custom_smiles",
+                    "rxn_id": None,
+                    "name": "Custom query reaction (unbalanced fallback)",
+                    "ec": "",
+                    "transformation_id": None,
+                    "signature": "",
+                    "human_label": "unbalanced_fallback",
+                    "energy_coupling": "",
+                    "cofactor_tags": [],
+                    "direction_aligned": False,
+                    "has_wildcard": seed_has_wildcard,
+                    "query_unbalanced": True,
+                    "canonical_rxn_smiles": canon_smi,
+                    "rxnfp_available": False,
+                }
+            else:
+                raise ValidationError(
+                    f"Seed reaction could not be classified (status={cls_info['status']})"
+                )
+        else:
+            seed_tid = cls_info["transformation_id"]
+            seed_has_wildcard = bool(cls_info.get("has_wildcard", False))
+            seed_coupling = cls_info.get("energy_coupling", "") or ""
+            canon_smi = cls_info["canonical_rxn_smiles"]
+            query_stripped_smi = cls_info.get("canonical_stripped_smiles") or canon_smi
+            fp_smi = query_stripped_smi if use_stripped_fp else canon_smi
+            fp = featurize_single_reaction(fp_smi)
+            q_drfp_packed = fp["drfp_packed"]
+            q_drfp_pop = int(fp["drfp_popcount"])
+            q_ecfp_unit = fp["ecfp4_diff_unit"]
+            q_ecfp_norm = float(fp["ecfp4_diff_norm"])
+            seed_cofactors = set(cls_info["cofactor_tags"].keys())
+            seed_signed_tokens = frozenset(
+                (t["token"], int(t["sign"])) for t in cls_info["tokens"]
+            )
+            seed_info = {
+                "source": "custom_smiles",
+                "rxn_id": None,
+                "name": "Custom query reaction",
+                "ec": "",
+                "transformation_id": seed_tid,
+                "signature": cls_info["signature"],
+                "human_label": cls_info["human_label"],
+                "energy_coupling": seed_coupling,
+                "cofactor_tags": sorted(seed_cofactors),
+                "direction_aligned": bool(cls_info["written_opposite_to_label"]),
+                "has_wildcard": seed_has_wildcard,
+                "query_unbalanced": False,
+                "canonical_rxn_smiles": canon_smi,
+                "rxnfp_available": False,
+            }
+        return _SearchSeed(
+            exclude_fp_idx=exclude_fp_idx,
+            seed_rxnfp_vec=seed_rxnfp_vec,
+            seed_has_wildcard=seed_has_wildcard,
+            query_stripped_smi=query_stripped_smi,
+            seed_coupling=seed_coupling,
+            q_drfp_packed=q_drfp_packed,
+            q_drfp_pop=q_drfp_pop,
+            q_ecfp_unit=q_ecfp_unit,
+            q_ecfp_norm=q_ecfp_norm,
+            seed_tid=seed_tid,
+            seed_cofactors=seed_cofactors,
+            seed_signed_tokens=seed_signed_tokens,
+            seed_info=seed_info,
+        )
+
     def search_similar_reactions(
         self,
         rxn_id: str = "",
@@ -633,7 +1109,9 @@ class TransformationSearchEngine:
         metric = (metric or "substrate").strip().lower()
         energy_coupling = (energy_coupling or "").strip().lower()
         min_size_ratio = max(0.0, min(float(min_size_ratio or 0.0), 1.0))
-        max_exp = float(max_size_expansion) if max_size_expansion not in (None, "") else None
+        max_exp = (
+            float(max_size_expansion) if max_size_expansion not in (None, "") else None
+        )
         if max_exp is not None and max_exp <= 0.0:
             raise ValidationError("max_size_expansion must be > 0")
         top_k = max(1, min(int(top_k), MAX_TOP_K))
@@ -645,321 +1123,129 @@ class TransformationSearchEngine:
         if bool(rxn_id) == bool(rxn_smiles):
             raise ValidationError("Provide exactly one of rxn_id or rxn_smiles")
         valid_couplings = {
-            "", "auto", "atp", "atp_amp_ppi", "atp_adp_pi", "atp_phospho", "ntp_other",
-            "thioester", "redox", "group_donor", "hydrolysis_uncoupled", "uncoupled",
+            "",
+            "auto",
+            "atp",
+            "atp_amp_ppi",
+            "atp_adp_pi",
+            "atp_phospho",
+            "ntp_other",
+            "thioester",
+            "redox",
+            "group_donor",
+            "hydrolysis_uncoupled",
+            "uncoupled",
         }
         if energy_coupling not in valid_couplings:
             raise ValidationError(f"Invalid energy_coupling: {energy_coupling}")
 
-        use_stripped_fp = bool(strip_cofactors or metric in ("substrate", "substrate_min", "combined"))
+        use_stripped_fp = bool(
+            strip_cofactors or metric in ("substrate", "substrate_min", "combined")
+        )
         drfp_mat = self.stripped_drfp_packed if use_stripped_fp else self.drfp_packed
-        drfp_pop_arr = self.stripped_drfp_popcount if use_stripped_fp else self.drfp_popcount
-        ecfp_unit_mat = self.stripped_ecfp4_diff_unit if use_stripped_fp else self.ecfp4_diff_unit
-        ecfp_norm_arr = self.stripped_ecfp4_diff_norm if use_stripped_fp else self.ecfp4_diff_norm
+        drfp_pop_arr = (
+            self.stripped_drfp_popcount if use_stripped_fp else self.drfp_popcount
+        )
+        ecfp_unit_mat = (
+            self.stripped_ecfp4_diff_unit if use_stripped_fp else self.ecfp4_diff_unit
+        )
+        ecfp_norm_arr = (
+            self.stripped_ecfp4_diff_norm if use_stripped_fp else self.ecfp4_diff_norm
+        )
 
         conn = self._get_conn()
-        exclude_fp_idx: int | None = None
-        seed_rxnfp_vec: np.ndarray | None = None
-        seed_has_wildcard = False
-        query_stripped_smi = ""
-        seed_coupling = ""
-
         if rxn_id:
-            if not RXN_ID_RE.match(rxn_id):
-                raise ValidationError("Invalid rxn_id format (expected rxn00001)")
-            row = conn.execute(
-                """
-                SELECT r.rxn_id, r.status, r.transformation_id, r.written_opposite_to_label,
-                       r.residual, r.cofactor_tags, r.energy_coupling, r.ec, r.name, r.definition,
-                       r.rxn_smiles, r.canonical_rxn_smiles, r.has_wildcard, r.fp_idx,
-                       t.signature, t.human_label
-                FROM reactions r
-                LEFT JOIN transformation_types t ON t.transformation_id = r.transformation_id
-                WHERE r.rxn_id = ?
-                """,
-                (rxn_id,),
-            ).fetchone()
-            if row is None:
-                raise ValidationError(f"Reaction not found: {rxn_id}")
-            if row["status"] != "ok" or row["fp_idx"] is None:
-                raise ValidationError(
-                    f"Reaction {rxn_id} is not classified (status={row['status']})"
-                )
-
-            fp_idx = int(row["fp_idx"])
-            exclude_fp_idx = fp_idx
-            seed_has_wildcard = bool(row["has_wildcard"])
-            seed_coupling = row["energy_coupling"] or ""
-            query_stripped_smi = self.fp_idx_to_stripped[fp_idx] or (row["canonical_rxn_smiles"] or "")
-            q_drfp_packed = drfp_mat[fp_idx]
-            q_drfp_pop = int(drfp_pop_arr[fp_idx])
-            q_ecfp_unit = ecfp_unit_mat[fp_idx]
-            q_ecfp_norm = float(ecfp_norm_arr[fp_idx])
-
-            if metric == "rxnfp":
-                if not bool(self.rxnfp_mask[fp_idx]):
-                    raise ValidationError(
-                        f"RXNFP embedding is not available for {rxn_id}; use substrate, drfp, or hybrid"
-                    )
-                seed_rxnfp_vec = self.rxnfp_unit[fp_idx]
-
-            seed_tid = row["transformation_id"]
-            seed_cofactors = {
-                item.rsplit(":", 1)[0].strip()
-                for item in (row["cofactor_tags"] or "").split(";")
-                if ":" in item
-            }
-            seed_signed_tokens = self.tid_to_signed_tokens.get(seed_tid, frozenset())
-            seed_info = {
-                "source": "database",
-                "rxn_id": row["rxn_id"],
-                "name": row["name"] or "",
-                "ec": row["ec"] or "",
-                "transformation_id": seed_tid,
-                "signature": row["signature"] or "",
-                "human_label": row["human_label"] or "",
-                "energy_coupling": seed_coupling,
-                "cofactor_tags": sorted(seed_cofactors),
-                "direction_aligned": bool(row["written_opposite_to_label"]),
-                "has_wildcard": seed_has_wildcard,
-                "canonical_rxn_smiles": row["canonical_rxn_smiles"] or "",
-                "rxnfp_available": bool(self.rxnfp_mask[fp_idx]),
-            }
+            seed = self._database_search_seed(
+                rxn_id=rxn_id,
+                metric=metric,
+                conn=conn,
+                drfp_mat=drfp_mat,
+                drfp_pop_arr=drfp_pop_arr,
+                ecfp_unit_mat=ecfp_unit_mat,
+                ecfp_norm_arr=ecfp_norm_arr,
+            )
         else:
-            if metric == "rxnfp":
-                raise ValidationError(
-                    "RXNFP cosine is only available for database rxn_id seeds; "
-                    "use substrate, drfp, or hybrid for custom SMILES queries"
-                )
-            cls_info = self._classify_smiles_internal(rxn_smiles)
-            query_unbalanced = False
-            if cls_info["status"] != "ok":
-                if cls_info["status"] == "unbalanced" and broaden and ">>" in rxn_smiles:
-                    # Graceful degradation for slightly unbalanced custom queries:
-                    # fall back to corpus-level substrate/DRFP ranking with an explicit flag.
-                    query_unbalanced = True
-                    seed_tid = None
-                    seed_has_wildcard = "*" in rxn_smiles
-                    seed_coupling = ""
-                    canon_smi = rxn_smiles.strip()
-                    query_stripped_smi = canon_smi
-                    fp_smi = canon_smi
-                    fp = featurize_single_reaction(fp_smi)
-                    q_drfp_packed = fp["drfp_packed"]
-                    q_drfp_pop = int(fp["drfp_popcount"])
-                    q_ecfp_unit = fp["ecfp4_diff_unit"]
-                    q_ecfp_norm = float(fp["ecfp4_diff_norm"])
-                    seed_cofactors = set()
-                    seed_signed_tokens = frozenset()
-                    seed_info = {
-                        "source": "custom_smiles",
-                        "rxn_id": None,
-                        "name": "Custom query reaction (unbalanced fallback)",
-                        "ec": "",
-                        "transformation_id": None,
-                        "signature": "",
-                        "human_label": "unbalanced_fallback",
-                        "energy_coupling": "",
-                        "cofactor_tags": [],
-                        "direction_aligned": False,
-                        "has_wildcard": seed_has_wildcard,
-                        "query_unbalanced": True,
-                        "canonical_rxn_smiles": canon_smi,
-                        "rxnfp_available": False,
-                    }
-                else:
-                    raise ValidationError(
-                        f"Seed reaction could not be classified (status={cls_info['status']})"
-                    )
-            else:
-                seed_tid = cls_info["transformation_id"]
-                seed_has_wildcard = bool(cls_info.get("has_wildcard", False))
-                seed_coupling = cls_info.get("energy_coupling", "") or ""
-                canon_smi = cls_info["canonical_rxn_smiles"]
-                query_stripped_smi = cls_info.get("canonical_stripped_smiles") or canon_smi
-                fp_smi = query_stripped_smi if use_stripped_fp else canon_smi
-                fp = featurize_single_reaction(fp_smi)
-                q_drfp_packed = fp["drfp_packed"]
-                q_drfp_pop = int(fp["drfp_popcount"])
-                q_ecfp_unit = fp["ecfp4_diff_unit"]
-                q_ecfp_norm = float(fp["ecfp4_diff_norm"])
-                seed_cofactors = set(cls_info["cofactor_tags"].keys())
-                seed_signed_tokens = frozenset((t["token"], int(t["sign"])) for t in cls_info["tokens"])
-                seed_info = {
-                    "source": "custom_smiles",
-                    "rxn_id": None,
-                    "name": "Custom query reaction",
-                    "ec": "",
-                    "transformation_id": seed_tid,
-                    "signature": cls_info["signature"],
-                    "human_label": cls_info["human_label"],
-                    "energy_coupling": seed_coupling,
-                    "cofactor_tags": sorted(seed_cofactors),
-                    "direction_aligned": bool(cls_info["written_opposite_to_label"]),
-                    "has_wildcard": seed_has_wildcard,
-                    "query_unbalanced": False,
-                    "canonical_rxn_smiles": canon_smi,
-                    "rxnfp_available": False,
-                }
+            seed = self._custom_search_seed(
+                rxn_smiles=rxn_smiles,
+                metric=metric,
+                broaden=broaden,
+                use_stripped_fp=use_stripped_fp,
+            )
 
         # Resolve auto energy_coupling & smart hydrolysis exclusion
         resolved_coupling = energy_coupling
         if resolved_coupling == "auto":
-            resolved_coupling = seed_coupling if seed_coupling not in ("", "uncoupled") else ""
+            resolved_coupling = (
+                seed.seed_coupling
+                if seed.seed_coupling not in ("", "uncoupled")
+                else ""
+            )
         if exclude_uncoupled_hydrolysis is None:
             resolved_excl_hyd = bool(
                 resolved_coupling
                 and resolved_coupling != "hydrolysis_uncoupled"
-                and seed_coupling != "hydrolysis_uncoupled"
+                and seed.seed_coupling != "hydrolysis_uncoupled"
             )
         else:
             resolved_excl_hyd = bool(exclude_uncoupled_hydrolysis)
 
-        allow_wc = bool(include_wildcards or seed_has_wildcard)
-        # Apply benchmark/collection restrictions before broadening, pre-trimming,
-        # ranking and scaffold merging. Filtering final hits can leak variants or
-        # leave an artificially depleted shortlist.
-        allowed_ids = None if allowed_rxn_ids is None else frozenset(allowed_rxn_ids)
-        excluded_ids = frozenset(exclude_rxn_ids or ())
-
-        def _cand_ok(idx: int) -> bool:
-            rid = str(self.rxn_ids[idx])
-            if rid in excluded_ids or (allowed_ids is not None and rid not in allowed_ids):
-                return False
-            if not allow_wc and bool(self.has_wildcard[idx]):
-                return False
-            if require_mappable and not bool(self.fp_idx_to_mappable[idx]):
-                return False
-            ec_c = self.fp_idx_to_coupling[idx]
-            if resolved_excl_hyd and ec_c == "hydrolysis_uncoupled":
-                return False
-            if resolved_coupling:
-                if resolved_coupling == "atp":
-                    if ec_c not in ("atp_amp_ppi", "atp_adp_pi", "atp_phospho"):
-                        return False
-                elif ec_c != resolved_coupling:
-                    return False
-            return True
-
-        # Stage-1 mechanistic candidate pool (exact class first; broaden only if needed)
-        scope_map: dict[int, str] = {}
-        fg_jacc_map: dict[int, float] = {}
-        primary_tids: list[str] = [seed_tid] if seed_tid else []
-        # If the user wrote a bare dehydration query (A+B>>C+H2O) while requesting
-        # an energy-coupled ligase/synthase or excluding hydrolysis, also include
-        # the exact H2O-absorbed FG class (where H2O is consumed by ATP->ADP+Pi etc.).
-        if (
-            (resolved_coupling in ("atp", "atp_adp_pi", "atp_amp_ppi", "ntp_other", "thioester")
-             or resolved_excl_hyd)
-            and any(t == "sp:H2O" for t, _ in seed_signed_tokens)
-        ):
-            no_h2o = frozenset((t, s) for t, s in seed_signed_tokens if t != "sp:H2O")
-            neg_no_h2o = frozenset((t, -s) for t, s in no_h2o)
-            if no_h2o:
-                for cand_tid, cand_toks in self.tid_to_signed_tokens.items():
-                    if cand_tid != seed_tid and (cand_toks == no_h2o or cand_toks == neg_no_h2o):
-                        primary_tids.append(cand_tid)
-
-        for ptid in primary_tids:
-            if same_cofactor and seed_cofactors:
-                primary_idxs = self._cofactor_fp_idxs(ptid, seed_cofactors)
-            else:
-                primary_idxs = self.tid_to_fp_idxs.get(ptid, np.zeros((0,), dtype=np.int32))
-            for idx in primary_idxs.tolist():
-                if idx != exclude_fp_idx and _cand_ok(idx):
-                    scope_map[idx] = "same_type"
-                    fg_jacc_map[idx] = 1.0
-
-        broadened = False
-        if broaden and len(scope_map) < top_k:
-            broadened = True
-            # Expand to transformation types sharing signed FG tokens
-            # (direction-folded signed Jaccard: max of forward and reversed sign match)
-            if seed_signed_tokens:
-                neg_seed = frozenset((t, -s) for t, s in seed_signed_tokens)
-                scored_tids = []
-                for cand_tid, cand_signed in self.tid_to_signed_tokens.items():
-                    if cand_tid in primary_tids or not cand_signed:
-                        continue
-                    j_fwd = len(seed_signed_tokens & cand_signed) / len(seed_signed_tokens | cand_signed)
-                    j_rev = len(neg_seed & cand_signed) / len(neg_seed | cand_signed)
-                    jacc = max(j_fwd, j_rev)
-                    if jacc > 0.0:
-                        scored_tids.append((jacc, cand_tid))
-                scored_tids.sort(key=lambda x: (-x[0], x[1]))
-                top_neighbors = scored_tids[:20]
-
-                # Prefer cofactor-matched neighbors when same_cofactor=True
-                if same_cofactor and seed_cofactors:
-                    for jacc, cand_tid in top_neighbors:
-                        for idx in self._cofactor_fp_idxs(cand_tid, seed_cofactors).tolist():
-                            if idx != exclude_fp_idx and idx not in scope_map and _cand_ok(idx):
-                                scope_map[idx] = "token_overlap"
-                                fg_jacc_map[idx] = jacc
-                        if len(scope_map) >= max(top_k * 5, 250):
-                            break
-
-                if len(scope_map) < max(top_k, 250):
-                    for jacc, cand_tid in top_neighbors:
-                        for idx in self.tid_to_fp_idxs.get(cand_tid, ()).tolist():
-                            if idx != exclude_fp_idx and idx not in scope_map and _cand_ok(idx):
-                                scope_map[idx] = "token_overlap"
-                                fg_jacc_map[idx] = jacc
-                        if len(scope_map) >= max(top_k * 5, 250):
-                            break
-
-            # Final fallback: top-400 by DRFP over valid corpus if still fewer than top_k
-            if len(scope_map) < top_k:
-                valid_fb = np.array(
-                    [
-                        idx for idx in range(len(self.rxn_ids))
-                        if idx != exclude_fp_idx and idx not in scope_map and _cand_ok(idx)
-                    ],
-                    dtype=np.int32,
-                )
-                if len(valid_fb) > 400:
-                    fb_sc = drfp_tanimoto_batch(
-                        q_drfp_packed,
-                        q_drfp_pop,
-                        drfp_mat[valid_fb],
-                        drfp_pop_arr[valid_fb],
-                    )
-                    valid_fb = valid_fb[np.argsort(-fb_sc, kind="mergesort")[:400]]
-                for idx in valid_fb.tolist():
-                    scope_map[int(idx)] = "corpus_fallback"
+        scope_map, fg_jacc_map, sub_metrics_cache, broadened, allow_wc = (
+            self._collect_candidate_pool(
+                seed=seed,
+                metric=metric,
+                top_k=top_k,
+                include_wildcards=include_wildcards,
+                require_mappable=require_mappable,
+                allowed_rxn_ids=allowed_rxn_ids,
+                exclude_rxn_ids=exclude_rxn_ids,
+                resolved_coupling=resolved_coupling,
+                resolved_excl_hyd=resolved_excl_hyd,
+                same_cofactor=same_cofactor,
+                broaden=broaden,
+                min_size_ratio=min_size_ratio,
+                max_exp=max_exp,
+                exclude_self_condensation=exclude_self_condensation,
+                match_charge=match_charge,
+                deduplicate_scaffolds=deduplicate_scaffolds,
+                drfp_mat=drfp_mat,
+                drfp_pop_arr=drfp_pop_arr,
+            )
+        )
 
         cand_idxs = np.array(sorted(scope_map.keys()), dtype=np.int32)
         if metric == "rxnfp" and len(cand_idxs) > 0:
             cand_idxs = cand_idxs[self.rxnfp_mask[cand_idxs]]
 
-        top_fp_idxs, top_scores, sub_metrics_cache, variant_counts = rank_gated_candidates(
-            cand_idxs=cand_idxs,
-            scope_map=scope_map,
-            fg_jacc_map=fg_jacc_map,
-            metric=metric,
-            top_k=top_k,
-            query_stripped_smi=query_stripped_smi,
-            cand_stripped_smiles=self.fp_idx_to_stripped,
-            q_drfp_packed=q_drfp_packed,
-            q_drfp_pop=q_drfp_pop,
-            drfp_mat=drfp_mat,
-            drfp_pop_arr=drfp_pop_arr,
-            q_ecfp_unit=q_ecfp_unit,
-            q_ecfp_norm=q_ecfp_norm,
-            ecfp_unit_mat=ecfp_unit_mat,
-            ecfp_norm_arr=ecfp_norm_arr,
-            seed_rxnfp_vec=seed_rxnfp_vec,
-            rxnfp_unit_mat=self.rxnfp_unit,
-            min_size_ratio=min_size_ratio,
-            max_size_expansion=max_exp,
-            exclude_self_condensation=exclude_self_condensation,
-            match_charge=match_charge,
-            deduplicate_scaffolds=deduplicate_scaffolds,
+        top_fp_idxs, top_scores, sub_metrics_cache, variant_counts = (
+            rank_gated_candidates(
+                cand_idxs=cand_idxs,
+                scope_map=scope_map,
+                fg_jacc_map=fg_jacc_map,
+                metric=metric,
+                top_k=top_k,
+                query_stripped_smi=seed.query_stripped_smi,
+                cand_stripped_smiles=self.fp_idx_to_stripped,
+                q_drfp_packed=seed.q_drfp_packed,
+                q_drfp_pop=seed.q_drfp_pop,
+                drfp_mat=drfp_mat,
+                drfp_pop_arr=drfp_pop_arr,
+                q_ecfp_unit=seed.q_ecfp_unit,
+                q_ecfp_norm=seed.q_ecfp_norm,
+                ecfp_unit_mat=ecfp_unit_mat,
+                ecfp_norm_arr=ecfp_norm_arr,
+                seed_rxnfp_vec=seed.seed_rxnfp_vec,
+                rxnfp_unit_mat=self.rxnfp_unit,
+                min_size_ratio=min_size_ratio,
+                max_size_expansion=max_exp,
+                exclude_self_condensation=exclude_self_condensation,
+                match_charge=match_charge,
+                deduplicate_scaffolds=deduplicate_scaffolds,
+            )
         )
 
         if len(top_fp_idxs) == 0:
             return {
-                "seed": seed_info,
+                "seed": seed.seed_info,
                 "metric": metric,
                 "same_cofactor": same_cofactor,
                 "strip_cofactors": use_stripped_fp,
@@ -970,75 +1256,35 @@ class TransformationSearchEngine:
             }
 
         top_drfp = drfp_tanimoto_batch(
-            q_drfp_packed,
-            q_drfp_pop,
+            seed.q_drfp_packed,
+            seed.q_drfp_pop,
             drfp_mat[top_fp_idxs],
             drfp_pop_arr[top_fp_idxs],
         )
         top_hybrid = hybrid_cosine_batch(
-            q_ecfp_unit,
-            q_ecfp_norm,
-            q_drfp_packed,
-            q_drfp_pop,
+            seed.q_ecfp_unit,
+            seed.q_ecfp_norm,
+            seed.q_drfp_packed,
+            seed.q_drfp_pop,
             ecfp_unit_mat[top_fp_idxs],
             ecfp_norm_arr[top_fp_idxs],
             drfp_mat[top_fp_idxs],
             drfp_pop_arr[top_fp_idxs],
         )
 
-        top_rxn_ids = [str(self.rxn_ids[i]) for i in top_fp_idxs.tolist()]
-        meta_map = self._fetch_reactions_by_ids(top_rxn_ids)
-
-        hits = []
-        for rank, (fp_i, rid, sc, d_sc, h_sc) in enumerate(
-            zip(top_fp_idxs.tolist(), top_rxn_ids, top_scores, top_drfp, top_hybrid),
-            start=1,
-        ):
-            rec = meta_map.get(rid, {})
-            sm = sub_metrics_cache.get(fp_i)
-            if sm is None:
-                sm = compute_whole_substrate_similarity(
-                    query_stripped_smi, self.fp_idx_to_stripped[fp_i]
-                )
-            hits.append(
-                {
-                    "rank": rank,
-                    "rxn_id": rid,
-                    "score": round(float(sc), 4),
-                    "sp_rms_tanimoto": sm["sp_rms_tanimoto"],
-                    "min_pair_tanimoto": sm["min_pair_tanimoto"],
-                    "drfp_tanimoto": round(float(d_sc), 4),
-                    "hybrid_cosine": round(float(h_sc), 4),
-                    "substrate_tanimoto": sm["substrate_tanimoto"],
-                    "substrate_min_tanimoto": sm["substrate_min_tanimoto"],
-                    "product_tanimoto": sm["product_tanimoto"],
-                    "size_ratio": sm["size_ratio"],
-                    "size_expansion": sm["size_expansion"],
-                    "max_charge_diff": sm["max_charge_diff"],
-                    "charge_compatible": sm["charge_compatible"],
-                    "is_self_condensation": sm["is_self_condensation"],
-                    "n_collapsed_variants": int(variant_counts.get(fp_i, 1)),
-                    "merged_rxn_ids": [
-                        str(self.rxn_ids[m]) for m in sm.get("merged_fp_idxs", [fp_i])
-                    ],
-                    "match_scope": scope_map[fp_i],
-                    "transformation_id": rec.get("transformation_id", ""),
-                    "signature": rec.get("signature", ""),
-                    "human_label": rec.get("human_label", ""),
-                    "ec": rec.get("ec", "") or "",
-                    "name": rec.get("name", "") or "",
-                    "definition": rec.get("definition", "") or "",
-                    "cofactor_tags": rec.get("cofactor_tags", "") or "",
-                    "exact_cofactor_tags": rec.get("exact_cofactor_tags", "") or "",
-                    "energy_coupling": rec.get("energy_coupling", "") or "",
-                    "written_opposite_to_label": bool(rec.get("written_opposite_to_label", 0)),
-                    "has_wildcard": bool(self.has_wildcard[fp_i]),
-                    "canonical_rxn_smiles": rec.get("canonical_rxn_smiles", "") or "",
-                }
-            )
+        hits = self._render_ranked_hits(
+            seed=seed,
+            top_fp_idxs=top_fp_idxs,
+            top_scores=top_scores,
+            top_drfp=top_drfp,
+            top_hybrid=top_hybrid,
+            sub_metrics_cache=sub_metrics_cache,
+            variant_counts=variant_counts,
+            scope_map=scope_map,
+        )
 
         return {
-            "seed": seed_info,
+            "seed": seed.seed_info,
             "metric": metric,
             "same_cofactor": same_cofactor,
             "strip_cofactors": use_stripped_fp,

@@ -1,8 +1,15 @@
 """Run the v3 transformation-signature census across a reaction corpus and export SI tables."""
+
 from __future__ import annotations
 
 import os
-for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+
+for _v in (
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
     os.environ.setdefault(_v, "1")
 
 import collections
@@ -16,6 +23,186 @@ from pathlib import Path
 from enzyme_discovery.chemistry import fg_panel as F
 
 _FEAT_OPTS: dict = {}
+
+
+def _write_census_signatures(
+    out_path: Path, order: list, cls: dict, cid: dict, lab: dict
+) -> Path:
+    """Write per-class support, EC summaries and example reactions."""
+    sig_p = out_path / "transformation_signatures.tsv"
+    with sig_p.open("w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(
+            [
+                "class_id",
+                "n_reactions",
+                "n_tokens",
+                "signature",
+                "n_with_ec",
+                "ec1_counts",
+                "top_ec3",
+                "top_ec3_frac",
+                "cofactor_tags",
+                "example_rxn_ids",
+            ]
+        )
+        for k in order:
+            members = cls[k]
+            ecs = [r["ec"] for r in members if r["ec"]]
+            ec1 = collections.Counter(ec_prefix(e, 1) or "?" for e in ecs)
+            ec3 = collections.Counter(ec_prefix(e, 3) for e in ecs if ec_prefix(e, 3))
+            top3 = ec3.most_common(1)[0] if ec3 else ("", 0)
+            tags = collections.Counter(t for r in members for t in r["cofactor"])
+            ntok = 0 if k[0][0] == "(empty)" else len(k)
+            w.writerow(
+                [
+                    cid[k],
+                    len(members),
+                    ntok,
+                    lab[k],
+                    len(ecs),
+                    ";".join(f"{a}:{b}" for a, b in sorted(ec1.items())),
+                    top3[0],
+                    f"{top3[1] / sum(ec3.values()):.2f}" if ec3 else "",
+                    ";".join(f"{a}:{b}" for a, b in tags.most_common(3)),
+                    ";".join(sorted(r["rxn_id"] for r in members)[:3]),
+                ]
+            )
+    return sig_p
+
+
+def _write_census_assignments(
+    out_path: Path, out: list[dict], cid: dict, supp: dict, lab: dict, rev: dict
+) -> Path:
+    """Write assignment records, including the original failure-status rows."""
+    assign_p = out_path / "transformation_assignments.tsv"
+    with assign_p.open("w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(
+            [
+                "rxn_id",
+                "ec",
+                "status",
+                "class_id",
+                "class_support",
+                "class_signature",
+                "written_opposite_to_label",
+                "residual",
+                "cofactor_tags",
+                "net_delta_db_direction",
+                "name",
+                "has_wildcard",
+                "stripped_rxn_smiles",
+                "exact_cofactor_tags",
+                "energy_coupling",
+            ]
+        )
+        for r in out:
+            if r["status"] != "ok":
+                w.writerow(
+                    [
+                        r["rxn_id"],
+                        r["ec"],
+                        r["status"],
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        r["name"],
+                        r["has_wildcard"],
+                        "",
+                        "",
+                        "",
+                    ]
+                )
+                continue
+            w.writerow(
+                [
+                    r["rxn_id"],
+                    r["ec"],
+                    "ok",
+                    cid[r["key"]],
+                    supp[r["key"]],
+                    lab[r["key"]],
+                    int(r["flipped"] != rev[r["key"]]),
+                    r["residual"],
+                    _format_signed_counts(r["cofactor"]),
+                    _format_signed_counts(r["delta"]),
+                    r["name"],
+                    r["has_wildcard"],
+                    r["stripped_smiles"],
+                    _format_signed_counts(r["exact_cofactor"]),
+                    r["energy_coupling"],
+                ]
+            )
+    return assign_p
+
+
+def _classify_census_rows(
+    rows: list[tuple[str, str, str, str]],
+    feats: dict,
+    cof_table: dict,
+    wildcard: str,
+    keep_stoichiometry: bool,
+) -> list[dict]:
+    """Classify each reaction and assign its folded-signature key."""
+    out = []
+    status_n = collections.Counter()
+    cof_tag_n = collections.Counter()
+    for rid, smi, ec, name in rows:
+        res = (
+            F.assemble(smi, feats, cof_table, wildcard=wildcard)
+            if ">>" in smi
+            else F.RxnResult("no_arrow")
+        )
+        status_n[res.status] += 1
+        rec = {
+            "rxn_id": rid,
+            "ec": ec,
+            "name": name,
+            "status": res.status,
+            "residual": res.residual,
+            "delta": res.delta,
+            "cofactor": res.cofactor,
+            "exact_cofactor": res.exact_cofactor,
+            "energy_coupling": res.energy_coupling,
+            "has_wildcard": int(res.has_wildcard),
+            "stripped_smiles": res.stripped_smiles,
+        }
+        if res.status == "ok":
+            raw = F.signature(res.delta, keep_stoichiometry=keep_stoichiometry)
+            fsig, flipped = F.fold(raw)
+            rec.update(
+                raw=raw, fsig=fsig, flipped=flipped, key=class_key(fsig, res.residual)
+            )
+            for k in res.cofactor:
+                cof_tag_n[k] += 1
+        out.append(rec)
+    return out
+
+
+def _format_signed_counts(counts: dict[str, int]) -> str:
+    """Format nonzero signed counts in their stable token order."""
+    return ";".join(f"{token}:{count:+d}" for token, count in sorted(counts.items()))
+
+
+def _read_census_reactions(corpus_tsv: Path | str) -> list[tuple[str, str, str, str]]:
+    """Read corpus entries with the existing EC-number fallback."""
+    rows = []
+    with open(corpus_tsv, newline="") as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            rows.append(
+                (
+                    r.get("rxn_id", ""),
+                    r.get("rxn_smiles", "") or "",
+                    first_ec(r.get("ec", "")) or first_ec(r.get("ec_all", "")),
+                    r.get("name", ""),
+                )
+            )
+    return rows
 
 
 def _feat_worker(smi: str):
@@ -127,20 +314,17 @@ def run_census(
     workers = max(1, min(int(workers), os.cpu_count() or 1))
     t0 = time.time()
 
-    rows = []
-    with open(corpus_tsv, newline="") as fh:
-        for r in csv.DictReader(fh, delimiter="\t"):
-            rows.append((
-                r.get("rxn_id", ""),
-                r.get("rxn_smiles", "") or "",
-                first_ec(r.get("ec", "")) or first_ec(r.get("ec_all", "")),
-                r.get("name", ""),
-            ))
+    rows = _read_census_reactions(corpus_tsv)
 
-    species = sorted({
-        s for _, smi, _, _ in rows if ">>" in smi
-        for s in smi.replace(">>", ".").split(".") if s
-    })
+    species = sorted(
+        {
+            s
+            for _, smi, _, _ in rows
+            if ">>" in smi
+            for s in smi.replace(">>", ".").split(".")
+            if s
+        }
+    )
     cof_table = F.load_cofactor_table(str(compound_db) if compound_db else None)
 
     _FEAT_OPTS.clear()
@@ -154,25 +338,13 @@ def run_census(
             for s, rec in pool.imap(_feat_worker, species, chunksize=32):
                 feats[s] = rec
 
-    out = []
-    status_n = collections.Counter()
-    cof_tag_n = collections.Counter()
-    for rid, smi, ec, name in rows:
-        res = F.assemble(smi, feats, cof_table, wildcard=wildcard) if ">>" in smi else F.RxnResult("no_arrow")
-        status_n[res.status] += 1
-        rec = {
-            "rxn_id": rid, "ec": ec, "name": name, "status": res.status,
-            "residual": res.residual, "delta": res.delta, "cofactor": res.cofactor,
-            "exact_cofactor": res.exact_cofactor, "energy_coupling": res.energy_coupling,
-            "has_wildcard": int(res.has_wildcard), "stripped_smiles": res.stripped_smiles,
-        }
-        if res.status == "ok":
-            raw = F.signature(res.delta, keep_stoichiometry=keep_stoichiometry)
-            fsig, flipped = F.fold(raw)
-            rec.update(raw=raw, fsig=fsig, flipped=flipped, key=class_key(fsig, res.residual))
-            for k in res.cofactor:
-                cof_tag_n[k] += 1
-        out.append(rec)
+    out = _classify_census_rows(
+        rows=rows,
+        feats=feats,
+        cof_table=cof_table,
+        wildcard=wildcard,
+        keep_stoichiometry=keep_stoichiometry,
+    )
 
     ok = [r for r in out if r["status"] == "ok"]
     cls = collections.defaultdict(list)
@@ -184,52 +356,13 @@ def run_census(
     rev = {k: sum(r["flipped"] for r in v) * 2 > len(v) for k, v in cls.items()}
     lab = {k: class_label(k, rev[k]) for k in cls}
 
-    def fmt_delta(d):
-        return ";".join(f"{k}:{v:+d}" for k, v in sorted(d.items()))
+    assign_p = _write_census_assignments(
+        out_path=out_path, out=out, cid=cid, supp=supp, lab=lab, rev=rev
+    )
 
-    assign_p = out_path / "transformation_assignments.tsv"
-    with assign_p.open("w", newline="") as fh:
-        w = csv.writer(fh, delimiter="\t")
-        w.writerow([
-            "rxn_id", "ec", "status", "class_id", "class_support", "class_signature",
-            "written_opposite_to_label", "residual", "cofactor_tags", "net_delta_db_direction",
-            "name", "has_wildcard", "stripped_rxn_smiles", "exact_cofactor_tags", "energy_coupling",
-        ])
-        for r in out:
-            if r["status"] != "ok":
-                w.writerow([r["rxn_id"], r["ec"], r["status"], "", "", "", "", "", "", "",
-                            r["name"], r["has_wildcard"], "", "", ""])
-                continue
-            w.writerow([
-                r["rxn_id"], r["ec"], "ok", cid[r["key"]], supp[r["key"]],
-                lab[r["key"]], int(r["flipped"] != rev[r["key"]]), r["residual"],
-                fmt_delta(r["cofactor"]), fmt_delta(r["delta"]), r["name"],
-                r["has_wildcard"], r["stripped_smiles"],
-                fmt_delta(r["exact_cofactor"]), r["energy_coupling"],
-            ])
-
-    sig_p = out_path / "transformation_signatures.tsv"
-    with sig_p.open("w", newline="") as fh:
-        w = csv.writer(fh, delimiter="\t")
-        w.writerow([
-            "class_id", "n_reactions", "n_tokens", "signature", "n_with_ec",
-            "ec1_counts", "top_ec3", "top_ec3_frac", "cofactor_tags", "example_rxn_ids",
-        ])
-        for k in order:
-            members = cls[k]
-            ecs = [r["ec"] for r in members if r["ec"]]
-            ec1 = collections.Counter(ec_prefix(e, 1) or "?" for e in ecs)
-            ec3 = collections.Counter(ec_prefix(e, 3) for e in ecs if ec_prefix(e, 3))
-            top3 = ec3.most_common(1)[0] if ec3 else ("", 0)
-            tags = collections.Counter(t for r in members for t in r["cofactor"])
-            ntok = 0 if k[0][0] == "(empty)" else len(k)
-            w.writerow([
-                cid[k], len(members), ntok, lab[k], len(ecs),
-                ";".join(f"{a}:{b}" for a, b in sorted(ec1.items())),
-                top3[0], f"{top3[1]/sum(ec3.values()):.2f}" if ec3 else "",
-                ";".join(f"{a}:{b}" for a, b in tags.most_common(3)),
-                ";".join(sorted(r["rxn_id"] for r in members)[:3]),
-            ])
+    sig_p = _write_census_signatures(
+        out_path=out_path, order=order, cls=cls, cid=cid, lab=lab
+    )
 
     ec3_pairs = [(ec_prefix(r["ec"], 3), r["key"]) for r in ok if ec_prefix(r["ec"], 3)]
     h3, c3, v3, p3 = agreement(ec3_pairs)

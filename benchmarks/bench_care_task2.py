@@ -22,11 +22,17 @@ Outputs:
   - benchmarks/outputs/care_task2_comparison.tsv
   - benchmarks/outputs/fig_care_task2.png
 """
+
 from __future__ import annotations
 
 import os
 
-for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+for _v in (
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
     os.environ.setdefault(_v, "1")
 
 import argparse
@@ -36,6 +42,7 @@ import time
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -56,6 +63,53 @@ CARE_DIR = REPO_ROOT / "benchmarks" / "external" / "care_task2"
 OUT_DIR = REPO_ROOT / "benchmarks" / "outputs"
 
 
+def _index_training_split(
+    tr_df: pd.DataFrame, smi_to_uid: dict[str, int], all_recs: list[dict]
+) -> tuple[
+    dict[int, list[str]],
+    list[int],
+    np.ndarray,
+    dict[tuple, list[int]],
+    dict[tuple, frozenset],
+    dict[tuple, np.ndarray],
+    dict[tuple, np.ndarray],
+]:
+    """Index only this split training reactions, preserving the official leakage boundary."""
+    # Strictly use ONLY this split's training reaction -> EC map
+    uid_to_ecs: dict[int, list[str]] = collections.defaultdict(list)
+    for smi, ec in zip(tr_df["Reaction"].astype(str), tr_df["EC number"].astype(str)):
+        u = smi_to_uid[smi]
+        ec_s = ec.strip()
+        if ec_s not in uid_to_ecs[u]:
+            uid_to_ecs[u].append(ec_s)
+
+    tr_uids = sorted(uid_to_ecs.keys())
+    tr_uid_arr = np.array(tr_uids, dtype=np.int32)
+
+    by_sig_coup: dict[tuple, list[int]] = collections.defaultdict(list)
+    by_sig: dict[tuple, list[int]] = collections.defaultdict(list)
+    sig_to_tokens: dict[tuple, frozenset] = {}
+    for u in tr_uids:
+        r = all_recs[u]
+        if r["status"] == "ok":
+            by_sig_coup[(r["canon_sig"], r["energy_coupling"])].append(u)
+            by_sig[r["canon_sig"]].append(u)
+            if r["canon_sig"] and r["canon_sig"] not in sig_to_tokens:
+                sig_to_tokens[r["canon_sig"]] = r["signed_tokens"]
+
+    by_sig_coup_arr = {k: np.array(v, dtype=np.int32) for k, v in by_sig_coup.items()}
+    by_sig_arr = {k: np.array(v, dtype=np.int32) for k, v in by_sig.items()}
+    return (
+        uid_to_ecs,
+        tr_uids,
+        tr_uid_arr,
+        by_sig,
+        sig_to_tokens,
+        by_sig_coup_arr,
+        by_sig_arr,
+    )
+
+
 def ec_level(ec: str, level: int) -> str:
     parts = str(ec).strip().split(".")
     if len(parts) < level:
@@ -69,19 +123,20 @@ def evaluate_care_baseline_csv(csv_path: Path) -> dict[str, float]:
     true_ecs = df["EC number"].astype(str).str.strip().tolist()
     pred_cols = [c for c in ("0", "1", "2", "3", "4") if c in df.columns]
     top1 = df["0"].astype(str).str.strip().tolist()
-    top5 = [
-        [str(df.iloc[i][c]).strip() for c in pred_cols]
-        for i in range(len(df))
-    ]
+    top5 = [[str(df.iloc[i][c]).strip() for c in pred_cols] for i in range(len(df))]
     n = len(true_ecs)
     res = {"n_test": n}
     for lvl in (4, 3, 2, 1):
         hits = sum(
-            1 for t, p in zip(true_ecs, top1) if ec_level(t, lvl) and ec_level(t, lvl) == ec_level(p, lvl)
+            1
+            for t, p in zip(true_ecs, top1)
+            if ec_level(t, lvl) and ec_level(t, lvl) == ec_level(p, lvl)
         )
         res[f"ec{lvl}_top1"] = round(hits / max(1, n), 4)
     hits5 = sum(
-        1 for t, ps in zip(true_ecs, top5) if any(ec_level(t, 4) == ec_level(p, 4) for p in ps)
+        1
+        for t, ps in zip(true_ecs, top5)
+        if any(ec_level(t, 4) == ec_level(p, 4) for p in ps)
     )
     res["ec4_top5"] = round(hits5 / max(1, n), 4)
     return res
@@ -114,14 +169,20 @@ def featurize_reaction_union(
             uniq_sp.update(sp[0])
             uniq_sp.update(sp[1])
     sp_list = sorted(uniq_sp)
-    print(f"Featurizing {len(sp_list):,} unique species across {len(rxn_smiles_list):,} unique CARE reactions...", flush=True)
+    print(
+        f"Featurizing {len(sp_list):,} unique species across {len(rxn_smiles_list):,} unique CARE reactions...",
+        flush=True,
+    )
     chunk_sz = max(1, (len(sp_list) + workers * 8 - 1) // (workers * 8))
     sp_chunks = [sp_list[i : i + chunk_sz] for i in range(0, len(sp_list), chunk_sz)]
     feats: dict[str, dict] = {}
     with mp.get_context("fork").Pool(workers) as pool:
         for part in pool.imap_unordered(_featurize_species_worker, sp_chunks):
             feats.update(part)
-    print(f"  species done in {time.time() - t0:.1f}s; assembling Stage-1 signatures...", flush=True)
+    print(
+        f"  species done in {time.time() - t0:.1f}s; assembling Stage-1 signatures...",
+        flush=True,
+    )
 
     records = []
     fp_jobs = []
@@ -133,30 +194,37 @@ def featurize_reaction_union(
             canon_full = canonicalize_direction(smi, int(flipped))
             canon_strip = canonicalize_direction(r.stripped_smiles or smi, int(flipped))
             signed_tokens = frozenset((t, int(s)) for t, s in canon_sig)
-            records.append({
-                "status": "ok",
-                "canon_sig": canon_sig,
-                "signed_tokens": signed_tokens,
-                "energy_coupling": r.energy_coupling,
-                "exact_cofactors": frozenset(r.exact_cofactor.keys()),
-                "canon_full": canon_full,
-                "canon_strip": canon_strip,
-            })
+            records.append(
+                {
+                    "status": "ok",
+                    "canon_sig": canon_sig,
+                    "signed_tokens": signed_tokens,
+                    "energy_coupling": r.energy_coupling,
+                    "exact_cofactors": frozenset(r.exact_cofactor.keys()),
+                    "canon_full": canon_full,
+                    "canon_strip": canon_strip,
+                }
+            )
             fp_jobs.append((idx, canon_full, canon_strip))
         else:
-            records.append({
-                "status": r.status,
-                "canon_sig": (),
-                "signed_tokens": frozenset(),
-                "energy_coupling": "",
-                "exact_cofactors": frozenset(),
-                "canon_full": smi,
-                "canon_strip": smi,
-            })
+            records.append(
+                {
+                    "status": r.status,
+                    "canon_sig": (),
+                    "signed_tokens": frozenset(),
+                    "energy_coupling": "",
+                    "exact_cofactors": frozenset(),
+                    "canon_full": smi,
+                    "canon_strip": smi,
+                }
+            )
             fp_jobs.append((idx, smi, smi))
 
     n_ok = sum(1 for r in records if r["status"] == "ok")
-    print(f"  Stage-1 classified {n_ok:,}/{len(records):,} ({100.0*n_ok/max(1,len(records)):.1f}%). Computing DRFP...", flush=True)
+    print(
+        f"  Stage-1 classified {n_ok:,}/{len(records):,} ({100.0 * n_ok / max(1, len(records)):.1f}%). Computing DRFP...",
+        flush=True,
+    )
 
     t_fp = time.time()
     n = len(rxn_smiles_list)
@@ -190,33 +258,22 @@ def evaluate_split_from_cache(
     rerank_pool: int = 60,
 ) -> dict[str, float]:
     t0 = time.time()
-    tr_df = pd.read_csv(CARE_DIR / f"{split}_reaction_train.csv", usecols=["Reaction", "EC number"])
-    te_df = pd.read_csv(CARE_DIR / f"{split}_reaction_test.csv", usecols=["Reaction", "EC number"])
+    tr_df = pd.read_csv(
+        CARE_DIR / f"{split}_reaction_train.csv", usecols=["Reaction", "EC number"]
+    )
+    te_df = pd.read_csv(
+        CARE_DIR / f"{split}_reaction_test.csv", usecols=["Reaction", "EC number"]
+    )
 
-    # Strictly use ONLY this split's training reaction -> EC map
-    uid_to_ecs: dict[int, list[str]] = collections.defaultdict(list)
-    for smi, ec in zip(tr_df["Reaction"].astype(str), tr_df["EC number"].astype(str)):
-        u = smi_to_uid[smi]
-        ec_s = ec.strip()
-        if ec_s not in uid_to_ecs[u]:
-            uid_to_ecs[u].append(ec_s)
-
-    tr_uids = sorted(uid_to_ecs.keys())
-    tr_uid_arr = np.array(tr_uids, dtype=np.int32)
-
-    by_sig_coup: dict[tuple, list[int]] = collections.defaultdict(list)
-    by_sig: dict[tuple, list[int]] = collections.defaultdict(list)
-    sig_to_tokens: dict[tuple, frozenset] = {}
-    for u in tr_uids:
-        r = all_recs[u]
-        if r["status"] == "ok":
-            by_sig_coup[(r["canon_sig"], r["energy_coupling"])].append(u)
-            by_sig[r["canon_sig"]].append(u)
-            if r["canon_sig"] and r["canon_sig"] not in sig_to_tokens:
-                sig_to_tokens[r["canon_sig"]] = r["signed_tokens"]
-
-    by_sig_coup_arr = {k: np.array(v, dtype=np.int32) for k, v in by_sig_coup.items()}
-    by_sig_arr = {k: np.array(v, dtype=np.int32) for k, v in by_sig.items()}
+    (
+        uid_to_ecs,
+        tr_uids,
+        tr_uid_arr,
+        by_sig,
+        sig_to_tokens,
+        by_sig_coup_arr,
+        by_sig_arr,
+    ) = _index_training_split(tr_df, smi_to_uid, all_recs)
 
     te_smis = te_df["Reaction"].astype(str).tolist()
     true_ecs = te_df["EC number"].astype(str).str.strip().tolist()
@@ -260,7 +317,8 @@ def evaluate_split_from_cache(
         q_cs = qrec["canon_strip"]
         pool_arr = np.array(
             [
-                int(u) for u in pool.tolist()
+                int(u)
+                for u in pool.tolist()
                 if int(u) != q_uid
                 and all_recs[int(u)]["canon_full"] != q_cf
                 and all_recs[int(u)]["canon_strip"] != q_cs
@@ -270,7 +328,8 @@ def evaluate_split_from_cache(
         if len(pool_arr) == 0:
             pool_arr = np.array(
                 [
-                    int(u) for u in tr_uid_arr.tolist()
+                    int(u)
+                    for u in tr_uid_arr.tolist()
                     if int(u) != q_uid
                     and all_recs[int(u)]["canon_full"] != q_cf
                     and all_recs[int(u)]["canon_strip"] != q_cs
@@ -282,10 +341,14 @@ def evaluate_split_from_cache(
         # production weight-free gated substrate ranking (zero composite weights!)
         if len(pool_arr) > max(rerank_pool * 4, 320):
             s_pre = drfp_tanimoto_batch(
-                drfp_strip[q_uid], int(pop_strip[q_uid]),
-                drfp_strip[pool_arr], pop_strip[pool_arr],
+                drfp_strip[q_uid],
+                int(pop_strip[q_uid]),
+                drfp_strip[pool_arr],
+                pop_strip[pool_arr],
             )
-            cand_uids = pool_arr[np.argsort(-s_pre, kind="mergesort")[: max(rerank_pool * 4, 320)]]
+            cand_uids = pool_arr[
+                np.argsort(-s_pre, kind="mergesort")[: max(rerank_pool * 4, 320)]
+            ]
         else:
             cand_uids = pool_arr
 
@@ -318,15 +381,21 @@ def evaluate_split_from_cache(
         top5_preds.append(ranked_ecs[:5])
 
     n = len(true_ecs)
-    res = {"n_test": n, "n_train_unique": len(tr_uids), "elapsed_sec": round(time.time() - t0, 1)}
+    res = {
+        "n_test": n,
+        "n_train_unique": len(tr_uids),
+        "elapsed_sec": round(time.time() - t0, 1),
+    }
     for lvl in (4, 3, 2, 1):
         hits = sum(
-            1 for t, p in zip(true_ecs, top1_preds)
+            1
+            for t, p in zip(true_ecs, top1_preds)
             if ec_level(t, lvl) and ec_level(t, lvl) == ec_level(p, lvl)
         )
         res[f"ec{lvl}_top1"] = round(hits / max(1, n), 4)
     hits5 = sum(
-        1 for t, ps in zip(true_ecs, top5_preds)
+        1
+        for t, ps in zip(true_ecs, top5_preds)
         if any(ec_level(t, 4) == ec_level(p, 4) for p in ps)
     )
     res["ec4_top5"] = round(hits5 / max(1, n), 4)
@@ -335,7 +404,11 @@ def evaluate_split_from_cache(
 
 def make_care_figure(df: pd.DataFrame, out_png: Path) -> None:
     splits = ["easy", "medium", "hard"]
-    split_titles = {"easy": "Easy Split", "medium": "Medium Split", "hard": "Hard Split (OOD)"}
+    split_titles = {
+        "easy": "Easy Split",
+        "medium": "Medium Split",
+        "hard": "Hard Split (OOD)",
+    }
     methods = [
         ("random", "Random", "#b0b8c1"),
         ("ChatGPT", "ChatGPT", "#9bb7d4"),
@@ -349,15 +422,38 @@ def make_care_figure(df: pd.DataFrame, out_png: Path) -> None:
         sub = df[df["split"] == split].set_index("method")
         x = np.arange(len(methods))
         w = 0.36
-        ec4 = [float(sub.loc[m, "ec4_top1"]) if m in sub.index else 0.0 for m, _, _ in methods]
-        ec3 = [float(sub.loc[m, "ec3_top1"]) if m in sub.index else 0.0 for m, _, _ in methods]
+        ec4 = [
+            float(sub.loc[m, "ec4_top1"]) if m in sub.index else 0.0
+            for m, _, _ in methods
+        ]
+        ec3 = [
+            float(sub.loc[m, "ec3_top1"]) if m in sub.index else 0.0
+            for m, _, _ in methods
+        ]
         cols = [c for _, _, c in methods]
         ax.bar(x - w / 2, ec4, width=w, color=cols, edgecolor="none")
-        ax.bar(x + w / 2, ec3, width=w, color=cols, alpha=0.42, edgecolor="none", hatch="//")
+        ax.bar(
+            x + w / 2,
+            ec3,
+            width=w,
+            color=cols,
+            alpha=0.42,
+            edgecolor="none",
+            hatch="//",
+        )
         for i, v in enumerate(ec4):
-            ax.text(i - w / 2, v + 0.015, f"{v*100:.1f}", ha="center", va="bottom", fontsize=7.2)
+            ax.text(
+                i - w / 2,
+                v + 0.015,
+                f"{v * 100:.1f}",
+                ha="center",
+                va="bottom",
+                fontsize=7.2,
+            )
         ax.set_xticks(x)
-        ax.set_xticklabels([lbl for _, lbl, _ in methods], fontsize=8.0, rotation=24, ha="right")
+        ax.set_xticklabels(
+            [lbl for _, lbl, _ in methods], fontsize=8.0, rotation=24, ha="right"
+        )
         ax.set_title(split_titles[split], fontsize=10.5, fontweight="bold")
         ax.set_ylim(0, 1.08)
         ax.grid(axis="y", alpha=0.25)
@@ -387,7 +483,9 @@ def main() -> None:
     union_smis: set[str] = set()
     for split in ("easy", "medium", "hard"):
         for part in ("train", "test"):
-            df = pd.read_csv(CARE_DIR / f"{split}_reaction_{part}.csv", usecols=["Reaction"])
+            df = pd.read_csv(
+                CARE_DIR / f"{split}_reaction_{part}.csv", usecols=["Reaction"]
+            )
             union_smis.update(df["Reaction"].astype(str).tolist())
     all_smis = sorted(union_smis)
     smi_to_uid = {s: i for i, s in enumerate(all_smis)}
@@ -399,8 +497,20 @@ def main() -> None:
     rows = []
     for split in ("easy", "medium", "hard"):
         print(f"\n=== CARE Task 2: {split.upper()} split ===", flush=True)
-        for method in ("random", "ChatGPT", "Similarity", "CLIPZyme", "CREEP", "CREEP_text"):
-            p = CARE_DIR / "baselines" / method / f"{split}_reaction_test_results_df.csv"
+        for method in (
+            "random",
+            "ChatGPT",
+            "Similarity",
+            "CLIPZyme",
+            "CREEP",
+            "CREEP_text",
+        ):
+            p = (
+                CARE_DIR
+                / "baselines"
+                / method
+                / f"{split}_reaction_test_results_df.csv"
+            )
             if p.is_file():
                 ev = evaluate_care_baseline_csv(p)
                 ev.update({"split": split, "method": method})
@@ -420,7 +530,16 @@ def main() -> None:
         )
 
     df = pd.DataFrame(rows)[
-        ["split", "method", "n_test", "ec4_top1", "ec4_top5", "ec3_top1", "ec2_top1", "ec1_top1"]
+        [
+            "split",
+            "method",
+            "n_test",
+            "ec4_top1",
+            "ec4_top5",
+            "ec3_top1",
+            "ec2_top1",
+            "ec1_top1",
+        ]
     ]
     df.to_csv(OUT_DIR / "care_task2_comparison.tsv", sep="\t", index=False)
     make_care_figure(df, OUT_DIR / "fig_care_task2.png")
