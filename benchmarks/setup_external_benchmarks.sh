@@ -61,3 +61,6 @@ if [ ! -f "${EXT_DIR}/rhea_sprot_pfam.tsv.gz" ]; then
 fi
 
 echo "All external SOTA benchmarks are configured in ${EXT_DIR} (gitignored)."
+
+# Freeze and validate all six Goldman family screens for side-by-side review.
+"${PY:-python3}" "${ROOT_DIR}/benchmarks/prepare_goldman_families.py" prepare --download

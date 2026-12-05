@@ -133,3 +133,60 @@ descriptive; study-level uncertainty and held-out study evaluation remain requir
    Include catalytic geometry, cofactors and multiple poses. Structure confidence
    and binding affinity remain separate from catalytic activity; adopt a reranker
    only if it improves held-out screening yield.
+
+## Goldman family screens: full-source preparation and review
+
+`prepare_goldman_families.py` integrates all six Goldman et al. screens, including
+OleA (thiolase superfamily) and DUF849/BKACE. `goldman_family_registry.json` pins
+an upstream commit and byte hashes for every downloaded input and parser.
+
+```bash
+python benchmarks/prepare_goldman_families.py prepare --download
+```
+
+The default review destination is `benchmarks/outputs/goldman2022_review/`.
+Each family has byte-identical `original/` files, `prepared_labels.tsv`,
+`prepared_sequences.tsv`, label-free `substrate_model_input.tsv`,
+`reaction_review.tsv`, and `validation_report.json`. `inventory.json` summarizes
+all six. `source_record` links each prepared pair to its original CSV record;
+sequence identifiers are local hashes, not claimed UniProt accessions. All source
+pairs, their order, original substrate strings and untrimmed sequences are retained.
+Original raw audit files are copied under `original_audit_material/`.
+
+OleA measures p-nitrophenyl ester hydrolysis, not native acyl-CoA condensation.
+Its upstream parser zero-fills absent matrix entries. The default conservative
+protocol marks zeros without a continuous supporting record as unmeasured,
+while retaining the upstream binary value in a separate column. BKACE retains
+the upstream maximum-over-replicates binary rule. Other curated binary labels
+are preserved with their provenance; this is not independent revalidation of
+all raw measurements. GT categorical zero, if present, remains unmeasured.
+
+Substrate specificity measurements do not always establish exact products or
+regioselectivity. Reaction hypotheses are kept separate and unapproved. No
+reaction-based model may silently receive an invented first SMARTS product.
+The existing reaction evaluator is unchanged; `evaluate_substrate_panel` adds
+support for assay panels without requiring fabricated reaction products.
+
+After importing frozen model scores in TSV columns `method`, `query_id`,
+`accession`, `score`, evaluate each family separately:
+
+```bash
+python benchmarks/prepare_goldman_families.py evaluate \
+  --panel-dir benchmarks/outputs/goldman2022_review/bkace \
+  --rankings /path/to/bkace_scores.tsv \
+  --output /path/to/bkace_results.tsv
+```
+
+Every method must score exactly the same source pairs. The default label
+protocol is `conservative`; `--protocol published_binary` provides an explicitly
+identified reproduction of the published labels, including upstream assumptions.
+Results retain queries without positives, report unknown-label coverage, and
+record input hashes and protocol. Training overlap is not assumed absent.
+Preparation performs no model inference, fitting, cofolding or fleet submission.
+
+These are **closed-panel Stage-3 evaluations**: experimental enzymes replace
+Stages 1–2 and mapping. Production discovery instead retrieves reactions,
+maps sequences, optionally scores them with the workspace EnzRanker adapter,
+and selects a budgeted cohort subject to reviewed-first tiers and reaction quotas.
+The workspace's 3D cofolding scripts remain separate pilots; closed-panel results
+do not establish end-to-end retrieval coverage.

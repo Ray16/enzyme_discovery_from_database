@@ -1,0 +1,323 @@
+{
+  "source_revision": "627556e265e2a52d39753e684c05b550d53a9be4",
+  "datasets": {
+    "olea": {
+      "title": "OleA thiolase-superfamily ester-hydrolysis screen",
+      "study_doi": "10.1093/synbio/ysaa004",
+      "label_rule": "Upstream threshold >1e-8; absent matrix entries are zero-filled. Conservative policy preserves unsupported zeros as unmeasured.",
+      "source_revision": "627556e265e2a52d39753e684c05b550d53a9be4",
+      "original_files": {
+        "data/processed/olea_binary.csv": {
+          "sha256": "48d7cdda92ea02efd813852190624f18c45a25a82951c5ea714e2e08564ff834",
+          "bytes": 431390
+        },
+        "bin/reformat_olea.py": {
+          "sha256": "fe0eb4ce4259f3dcde0486f03dac9d97f3f4d2467fe88bcfd5c5f7f62e53a5ee",
+          "bytes": 7054
+        },
+        "data/processed/olea.csv": {
+          "sha256": "143a7e26a5f414c6b97d9e592ca9bd5aeda971d533e61c76a1fddcd206baef7e",
+          "bytes": 224366
+        }
+      },
+      "n_enzymes": 73,
+      "n_substrates": 15,
+      "n_pairs": 1095,
+      "published_activity_counts": {
+        "active": 550,
+        "inactive": 545
+      },
+      "conservative_activity_counts": {
+        "active": 550,
+        "unmeasured": 545
+      },
+      "label_origin_counts": {
+        "upstream_continuous_record": 550,
+        "upstream_zero_fill_without_continuous_record": 545
+      },
+      "reaction_review_counts": {
+        "balanced_hydrolysis_hypothesis_requires_assay_product_review": 15
+      },
+      "all_original_rows_retained_in_source_order": true,
+      "missing_matrix_pairs_not_added": 0,
+      "approved_reaction_inputs": 0,
+      "exact_source_row_comparison_passed": true,
+      "limitations": [
+        "Published curated labels are not independent revalidation of all raw assays.",
+        "Family screens may contain upstream sequence/activity filtering.",
+        "Dataset membership does not establish model-training independence.",
+        "No model inference, fitted baseline or cofolding has been run."
+      ],
+      "output_hashes": {
+        "prepared_labels.tsv": "cd198d4e4e93d6a30f385f9fd687a5bb0a820c10e2b14a2efb5f91c7d2cb9204",
+        "prepared_sequences.tsv": "3fe64536004a21cb12f13fb5ada9d635d49cdac129806317d8f620f146832e0f",
+        "reaction_review.tsv": "a0067eaf441ba7aa8492146fa19544ad4f4f3e8b9516b2b3dcf0a32171b4673a",
+        "substrate_model_input.tsv": "d9cf18499e10c2c1c80e23eeb175dab83b4c0acb2f981eed8d8c02a565c689e0",
+        "row_comparison.tsv": "68f6e424e06f2cd992b5b7a9ae1827c745a541776eaf9318e943bcff8bfd5bce"
+      }
+    },
+    "bkace": {
+      "title": "DUF849 beta-keto acid cleavage enzymes",
+      "study_doi": "10.1038/nchembio.1387",
+      "label_rule": "Upstream binary labels use maximum across replicates; do not interpret as replicate consensus.",
+      "source_revision": "627556e265e2a52d39753e684c05b550d53a9be4",
+      "original_files": {
+        "data/processed/duf_binary.csv": {
+          "sha256": "dfa28510dd1aadaeee8655df19594d726405fcdfef55156871826b3c0b8e1efe",
+          "bytes": 844345
+        },
+        "bin/reformat_duf.py": {
+          "sha256": "0eaa77fb35c58ce62bbfcb613fae85b46d94932859700f041edafd5da294c4ac",
+          "bytes": 3084
+        }
+      },
+      "n_enzymes": 161,
+      "n_substrates": 17,
+      "n_pairs": 2737,
+      "published_activity_counts": {
+        "inactive": 2463,
+        "active": 274
+      },
+      "conservative_activity_counts": {
+        "inactive": 2463,
+        "active": 274
+      },
+      "label_origin_counts": {
+        "upstream_maximum_across_binary_replicates": 2737
+      },
+      "reaction_review_counts": {
+        "requires_product_and_reaction_center_review": 17
+      },
+      "all_original_rows_retained_in_source_order": true,
+      "missing_matrix_pairs_not_added": 0,
+      "approved_reaction_inputs": 0,
+      "exact_source_row_comparison_passed": true,
+      "limitations": [
+        "Published curated labels are not independent revalidation of all raw assays.",
+        "Family screens may contain upstream sequence/activity filtering.",
+        "Dataset membership does not establish model-training independence.",
+        "No model inference, fitted baseline or cofolding has been run."
+      ],
+      "output_hashes": {
+        "prepared_labels.tsv": "5956f0dbf73ead385796808e6e55a51e75dc903939a844ab4ef8b6a1628c8100",
+        "prepared_sequences.tsv": "df3cbb786117ded608cbde62e88fc6789e4bf817d18ce45002947a0761d70d3c",
+        "reaction_review.tsv": "f6f2906a73b746b6e6ace70c478857a1c222d3d7dc5c51489c3faf218525bf89",
+        "substrate_model_input.tsv": "45af085cbfee3ebe3754081e759e2bc9f7bd4ec9f9ca1952f0c1a08bcdf62986",
+        "row_comparison.tsv": "3dd82644378b485143d320924f70896fc36a1c51ab41a03f1cd0f9706802adea"
+      }
+    },
+    "esterase": {
+      "title": "Metagenomic esterases",
+      "study_doi": "10.1021/acschembio.7b00996",
+      "label_rule": "Preserve upstream curated binary labels; original raw assay records have not been independently reclassified.",
+      "source_revision": "627556e265e2a52d39753e684c05b550d53a9be4",
+      "original_files": {
+        "data/processed/esterase_binary.csv": {
+          "sha256": "6e07804d300409dc76f8462653c2870e255b1c9bb2b2660dc08feaad20cae06a",
+          "bytes": 5197231
+        },
+        "bin/reformat_esterase.py": {
+          "sha256": "509b9e27f669d4600bae1c72f121ce37b6f5ad9070a73a4a76a61452a6f233b8",
+          "bytes": 2183
+        }
+      },
+      "n_enzymes": 146,
+      "n_substrates": 96,
+      "n_pairs": 14016,
+      "published_activity_counts": {
+        "inactive": 10940,
+        "active": 3076
+      },
+      "conservative_activity_counts": {
+        "inactive": 10940,
+        "active": 3076
+      },
+      "label_origin_counts": {
+        "upstream_curated_binary": 14016
+      },
+      "reaction_review_counts": {
+        "balanced_hydrolysis_hypothesis_requires_assay_product_review": 89,
+        "ambiguous_hydrolysis_site_requires_review": 7
+      },
+      "all_original_rows_retained_in_source_order": true,
+      "missing_matrix_pairs_not_added": 0,
+      "approved_reaction_inputs": 0,
+      "exact_source_row_comparison_passed": true,
+      "limitations": [
+        "Published curated labels are not independent revalidation of all raw assays.",
+        "Family screens may contain upstream sequence/activity filtering.",
+        "Dataset membership does not establish model-training independence.",
+        "No model inference, fitted baseline or cofolding has been run."
+      ],
+      "output_hashes": {
+        "prepared_labels.tsv": "4df08895284492ddf83750fe4f2f69fc807b2e042e117844d80a207fdc693440",
+        "prepared_sequences.tsv": "07e5b6d4ec4534ac63e9257a38ee909c55bc6941dfc6a0a6fdd55ee2ae5e87e6",
+        "reaction_review.tsv": "fb9420dd662a8aaeca860a8545974ac9363f95552df86dbd408fddb9832cc2e5",
+        "substrate_model_input.tsv": "d2ffafd508adf716b56c3ad2838082ba61756294e552f90ceab0e262fbafa413",
+        "row_comparison.tsv": "a8ba95fdd49c54b535d21f7b2abb4708893fe87f874ae0f1726382295457c5b6"
+      }
+    },
+    "halogenase": {
+      "title": "Flavin-dependent halogenases, NaCl condition",
+      "study_doi": "10.1021/acscentsci.9b00835",
+      "label_rule": "Preserve upstream binary threshold 0.08, filtered to activity/sequence criteria; retain continuous conversion separately.",
+      "source_revision": "627556e265e2a52d39753e684c05b550d53a9be4",
+      "original_files": {
+        "data/processed/halogenase_NaCl_binary.csv": {
+          "sha256": "c8108a92e399cfa6804660fd0bbd134b14f2b07a68b4d5c362c84ebbf3974978",
+          "bytes": 1462110
+        },
+        "bin/reformat_halogenase.py": {
+          "sha256": "05b573f6957dff96ca7688d932bae8b7c46741252394eb7fa3a7a02a7fd168b2",
+          "bytes": 5578
+        },
+        "data/processed/halogenase_NaCl.csv": {
+          "sha256": "0c828cfea151d18ff603b6445e30f2d605bfc00c6807e39f59f38e2de2b3b4f4",
+          "bytes": 1469385
+        }
+      },
+      "n_enzymes": 42,
+      "n_substrates": 62,
+      "n_pairs": 2604,
+      "published_activity_counts": {
+        "inactive": 2541,
+        "active": 63
+      },
+      "conservative_activity_counts": {
+        "inactive": 2541,
+        "active": 63
+      },
+      "label_origin_counts": {
+        "upstream_curated_binary": 2604
+      },
+      "reaction_review_counts": {
+        "requires_product_and_reaction_center_review": 62
+      },
+      "all_original_rows_retained_in_source_order": true,
+      "missing_matrix_pairs_not_added": 0,
+      "approved_reaction_inputs": 0,
+      "exact_source_row_comparison_passed": true,
+      "limitations": [
+        "Published curated labels are not independent revalidation of all raw assays.",
+        "Family screens may contain upstream sequence/activity filtering.",
+        "Dataset membership does not establish model-training independence.",
+        "No model inference, fitted baseline or cofolding has been run."
+      ],
+      "output_hashes": {
+        "prepared_labels.tsv": "8d4aeb2d62b9ed0bb5e6e4f7e4a5efd68146cc9205967df244477929227d5b67",
+        "prepared_sequences.tsv": "3340226804650e8295b51a2e0bd90cf68f4c0a8345d3d84e6397753bb69a4569",
+        "reaction_review.tsv": "7403d53f5409cc1c3daf9cb856f61ef61815147c7f56a652a5b8c5c534a254c0",
+        "substrate_model_input.tsv": "3b2e495688e673540f950280350a4fa59f834a70af48c431ac52d2e8a1ccba10",
+        "row_comparison.tsv": "9e200da3498fca44e3253216dbddc003c631d7bf7a509ee91f010a9ebd92393e"
+      }
+    },
+    "phosphatase": {
+      "title": "HAD phosphatases, full chiral screen",
+      "study_doi": "10.1073/pnas.1423570112",
+      "label_rule": "Preserve upstream binary threshold 0.2; retain continuous activity separately. This is the full screen, not the 178-enzyme EnzymeCAGE subset.",
+      "source_revision": "627556e265e2a52d39753e684c05b550d53a9be4",
+      "original_files": {
+        "data/processed/phosphatase_chiral_binary.csv": {
+          "sha256": "0d9c0b8b6083a81637575a5a58dadeace8ec769445b09f851bfee12060db4963",
+          "bytes": 10900065
+        },
+        "bin/reformat_phosphatase.py": {
+          "sha256": "ec7a43a4b4a2de459df53423d64d9653a2b0b022ff8ff6c6774d300dfe033ae1",
+          "bytes": 10268
+        },
+        "data/processed/phosphatase_chiral.csv": {
+          "sha256": "3f3c4948e217249f8efa1bc3565432ae2dd0ab0c20f28ca1b85e7b90d5db8758",
+          "bytes": 11263203
+        }
+      },
+      "n_enzymes": 218,
+      "n_substrates": 165,
+      "n_pairs": 35970,
+      "published_activity_counts": {
+        "inactive": 30546,
+        "active": 5424
+      },
+      "conservative_activity_counts": {
+        "inactive": 30546,
+        "active": 5424
+      },
+      "label_origin_counts": {
+        "upstream_curated_binary": 35970
+      },
+      "reaction_review_counts": {
+        "requires_product_and_reaction_center_review": 165
+      },
+      "all_original_rows_retained_in_source_order": true,
+      "missing_matrix_pairs_not_added": 0,
+      "approved_reaction_inputs": 0,
+      "exact_source_row_comparison_passed": true,
+      "limitations": [
+        "Published curated labels are not independent revalidation of all raw assays.",
+        "Family screens may contain upstream sequence/activity filtering.",
+        "Dataset membership does not establish model-training independence.",
+        "No model inference, fitted baseline or cofolding has been run."
+      ],
+      "output_hashes": {
+        "prepared_labels.tsv": "67dea68e5943527d58810bda47cca97fae2577a55b4c2c7183dc3375b57ff9b5",
+        "prepared_sequences.tsv": "cd93009455967787584e0b94c7ca4c64991501db3fdc751ec3842ba1bc7f3505",
+        "reaction_review.tsv": "9908c47e863a62f277898a8603826212d57853fe00f315c4e519a47d30187a41",
+        "substrate_model_input.tsv": "67798437358ad7c633cb46747486d7724875c5319d19e8aba50391451e29b6b0",
+        "row_comparison.tsv": "e3bc926f5b390d499e6afb0cf6e4201aa71e270228ca33f563671034b682e03f"
+      }
+    },
+    "glycosyltransferase": {
+      "title": "Plant glycosyltransferase acceptors, chiral variant",
+      "study_doi": "10.1038/s41589-018-0154-9",
+      "label_rule": "Preserve upstream binary labels (medium counts active); retain categorical readout. Category zero denotes untested and remains unmeasured.",
+      "source_revision": "627556e265e2a52d39753e684c05b550d53a9be4",
+      "original_files": {
+        "data/processed/gt_acceptors_chiral_binary.csv": {
+          "sha256": "25b0ae0d32e5b97ec822e051651da282493ea511429fd61bb82c47588306b33d",
+          "bytes": 2339384
+        },
+        "bin/reformat_gts.py": {
+          "sha256": "be01e76de6681384f173173f1c6a87cf76fcbe199d53115540fd8cb9b2c946e0",
+          "bytes": 3902
+        },
+        "data/processed/gt_acceptors_chiral_categorical.csv": {
+          "sha256": "e3b0087ef0191425597913304797a8dc8b9a52e694894d461f50fda9d81961f6",
+          "bytes": 2339384
+        }
+      },
+      "n_enzymes": 54,
+      "n_substrates": 91,
+      "n_pairs": 4347,
+      "published_activity_counts": {
+        "inactive": 3509,
+        "active": 838
+      },
+      "conservative_activity_counts": {
+        "inactive": 3509,
+        "active": 838
+      },
+      "label_origin_counts": {
+        "upstream_curated_binary": 4347
+      },
+      "reaction_review_counts": {
+        "requires_product_and_reaction_center_review": 91
+      },
+      "all_original_rows_retained_in_source_order": true,
+      "missing_matrix_pairs_not_added": 567,
+      "approved_reaction_inputs": 0,
+      "exact_source_row_comparison_passed": true,
+      "limitations": [
+        "Published curated labels are not independent revalidation of all raw assays.",
+        "Family screens may contain upstream sequence/activity filtering.",
+        "Dataset membership does not establish model-training independence.",
+        "No model inference, fitted baseline or cofolding has been run."
+      ],
+      "output_hashes": {
+        "prepared_labels.tsv": "aae1650cabcc01a146b7dcef3b683dabda945ef4fd2742cc55ce918b0b03eb27",
+        "prepared_sequences.tsv": "7b4f7319d748822ddef27b20161dd187d4ef3c7a6fa6352fbff7b58c3297c5ce",
+        "reaction_review.tsv": "dad79b851537e4002414f1fcec4b232321bc57faaa261b99deecbce51201476a",
+        "substrate_model_input.tsv": "77e9f151a6e60d136dcf6f53356ed774c3bf677a62f37339e4f91b9e05f1de40",
+        "row_comparison.tsv": "50e68fe334bc61d2592419756a60d769457b29a41684639e1963daac446cc6d2"
+      }
+    }
+  }
+}

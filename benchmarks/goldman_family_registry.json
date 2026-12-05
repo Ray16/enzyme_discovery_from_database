@@ -1,0 +1,186 @@
+{
+  "source_repository": "https://github.com/samgoldman97/enzyme-datasets",
+  "source_revision": "627556e265e2a52d39753e684c05b550d53a9be4",
+  "source_files": {
+    "README.md": {
+      "sha256": "e5fe08d5010bde301815781d4484024289d19d4614a121d53e82207a40ebe500",
+      "bytes": 10552
+    },
+    "bin/reformat_duf.py": {
+      "sha256": "0eaa77fb35c58ce62bbfcb613fae85b46d94932859700f041edafd5da294c4ac",
+      "bytes": 3084
+    },
+    "bin/reformat_esterase.py": {
+      "sha256": "509b9e27f669d4600bae1c72f121ce37b6f5ad9070a73a4a76a61452a6f233b8",
+      "bytes": 2183
+    },
+    "bin/reformat_gts.py": {
+      "sha256": "be01e76de6681384f173173f1c6a87cf76fcbe199d53115540fd8cb9b2c946e0",
+      "bytes": 3902
+    },
+    "bin/reformat_halogenase.py": {
+      "sha256": "05b573f6957dff96ca7688d932bae8b7c46741252394eb7fa3a7a02a7fd168b2",
+      "bytes": 5578
+    },
+    "bin/reformat_olea.py": {
+      "sha256": "fe0eb4ce4259f3dcde0486f03dac9d97f3f4d2467fe88bcfd5c5f7f62e53a5ee",
+      "bytes": 7054
+    },
+    "bin/reformat_phosphatase.py": {
+      "sha256": "ec7a43a4b4a2de459df53423d64d9653a2b0b022ff8ff6c6774d300dfe033ae1",
+      "bytes": 10268
+    },
+    "data/processed/duf_binary.csv": {
+      "sha256": "dfa28510dd1aadaeee8655df19594d726405fcdfef55156871826b3c0b8e1efe",
+      "bytes": 844345
+    },
+    "data/processed/esterase_binary.csv": {
+      "sha256": "6e07804d300409dc76f8462653c2870e255b1c9bb2b2660dc08feaad20cae06a",
+      "bytes": 5197231
+    },
+    "data/processed/gt_acceptors_chiral_binary.csv": {
+      "sha256": "25b0ae0d32e5b97ec822e051651da282493ea511429fd61bb82c47588306b33d",
+      "bytes": 2339384
+    },
+    "data/processed/gt_acceptors_chiral_categorical.csv": {
+      "sha256": "e3b0087ef0191425597913304797a8dc8b9a52e694894d461f50fda9d81961f6",
+      "bytes": 2339384
+    },
+    "data/processed/halogenase_NaCl.csv": {
+      "sha256": "0c828cfea151d18ff603b6445e30f2d605bfc00c6807e39f59f38e2de2b3b4f4",
+      "bytes": 1469385
+    },
+    "data/processed/halogenase_NaCl_binary.csv": {
+      "sha256": "c8108a92e399cfa6804660fd0bbd134b14f2b07a68b4d5c362c84ebbf3974978",
+      "bytes": 1462110
+    },
+    "data/processed/olea.csv": {
+      "sha256": "143a7e26a5f414c6b97d9e592ca9bd5aeda971d533e61c76a1fddcd206baef7e",
+      "bytes": 224366
+    },
+    "data/processed/olea_binary.csv": {
+      "sha256": "48d7cdda92ea02efd813852190624f18c45a25a82951c5ea714e2e08564ff834",
+      "bytes": 431390
+    },
+    "data/processed/phosphatase_chiral.csv": {
+      "sha256": "3f3c4948e217249f8efa1bc3565432ae2dd0ab0c20f28ca1b85e7b90d5db8758",
+      "bytes": 11263203
+    },
+    "data/processed/phosphatase_chiral_binary.csv": {
+      "sha256": "0d9c0b8b6083a81637575a5a58dadeace8ec769445b09f851bfee12060db4963",
+      "bytes": 10900065
+    },
+    "data/raw/OleA/enzyme_substrate_activity_data.csv": {
+      "sha256": "09d75e6358f86ea6557bb629112d4c58e53eed4d87b4640fa37bbae4990f1fd4",
+      "bytes": 115469
+    },
+    "data/raw/OleA/final_15_cmpnds_tested.csv": {
+      "sha256": "b18767900b8a8a5d667c4d8651bb10c4b76425628adbb72c7659c74bee1c117d",
+      "bytes": 1422
+    },
+    "data/raw/duf/BinaryActivities.DB": {
+      "sha256": "4a8e2a469c9b9494f292dadd6a39f0386b739cd4d4c662f61b23903317f93ca1",
+      "bytes": 186536
+    },
+    "data/raw/duf/duf_msa.txt": {
+      "sha256": "8ac7cf1dd3b64458042b485fd330e819d80125206ff68bade9cf406dd5d049c6",
+      "bytes": 284819
+    },
+    "data/raw/duf/duf_smiles.xlsx": {
+      "sha256": "7bbd18a40ebea7a64f54c691a39fb91e0238943e906b6fbbdf2caf49cec7eba4",
+      "bytes": 9661
+    },
+    "data/raw/OleA/73_OleA_JGI_unaligned.fasta.txt": {
+      "sha256": "0ceaef51a1750e3a9c6075be785d93eee130b7c239136fad6833c1f7068f585b",
+      "bytes": 28305
+    }
+  },
+  "datasets": {
+    "olea": {
+      "title": "OleA thiolase-superfamily ester-hydrolysis screen",
+      "binary": "olea_binary.csv",
+      "support": "olea.csv",
+      "activity": "Activity",
+      "continuous": "log_slope",
+      "enzymes": 73,
+      "substrates": 15,
+      "pairs": 1095,
+      "study": "Robinson2020_OleA",
+      "doi": "10.1093/synbio/ysaa004",
+      "parser": "reformat_olea.py",
+      "assay": "p_nitrophenyl_ester_hydrolysis",
+      "label_rule": "Upstream threshold >1e-8; absent matrix entries are zero-filled. Conservative policy preserves unsupported zeros as unmeasured."
+    },
+    "bkace": {
+      "title": "DUF849 beta-keto acid cleavage enzymes",
+      "binary": "duf_binary.csv",
+      "activity": "Activity",
+      "enzymes": 161,
+      "substrates": 17,
+      "pairs": 2737,
+      "study": "Bastard2014_BKACE",
+      "doi": "10.1038/nchembio.1387",
+      "parser": "reformat_duf.py",
+      "assay": "published_DUF849_binary_activity",
+      "label_rule": "Upstream binary labels use maximum across replicates; do not interpret as replicate consensus."
+    },
+    "esterase": {
+      "title": "Metagenomic esterases",
+      "binary": "esterase_binary.csv",
+      "activity": "activity",
+      "enzymes": 146,
+      "substrates": 96,
+      "pairs": 14016,
+      "study": "MartinezMartinez2018_Esterase",
+      "doi": "10.1021/acschembio.7b00996",
+      "parser": "reformat_esterase.py",
+      "assay": "published_ester_hydrolysis_screen",
+      "label_rule": "Preserve upstream curated binary labels; original raw assay records have not been independently reclassified."
+    },
+    "halogenase": {
+      "title": "Flavin-dependent halogenases, NaCl condition",
+      "binary": "halogenase_NaCl_binary.csv",
+      "support": "halogenase_NaCl.csv",
+      "activity": "Conversion_NaCl",
+      "continuous": "Conversion_NaCl",
+      "enzymes": 42,
+      "substrates": 62,
+      "pairs": 2604,
+      "study": "Fisher2019_Halogenase_NaCl",
+      "doi": "10.1021/acscentsci.9b00835",
+      "parser": "reformat_halogenase.py",
+      "assay": "chlorination_NaCl",
+      "label_rule": "Preserve upstream binary threshold 0.08, filtered to activity/sequence criteria; retain continuous conversion separately."
+    },
+    "phosphatase": {
+      "title": "HAD phosphatases, full chiral screen",
+      "binary": "phosphatase_chiral_binary.csv",
+      "support": "phosphatase_chiral.csv",
+      "activity": "Conversion",
+      "continuous": "Conversion",
+      "enzymes": 218,
+      "substrates": 165,
+      "pairs": 35970,
+      "study": "Huang2015_Phosphatase",
+      "doi": "10.1073/pnas.1423570112",
+      "parser": "reformat_phosphatase.py",
+      "assay": "published_phosphatase_substrate_profile",
+      "label_rule": "Preserve upstream binary threshold 0.2; retain continuous activity separately. This is the full screen, not the 178-enzyme EnzymeCAGE subset."
+    },
+    "glycosyltransferase": {
+      "title": "Plant glycosyltransferase acceptors, chiral variant",
+      "binary": "gt_acceptors_chiral_binary.csv",
+      "support": "gt_acceptors_chiral_categorical.csv",
+      "activity": "Activity",
+      "continuous": "Activity",
+      "enzymes": 54,
+      "substrates": 91,
+      "pairs": 4347,
+      "study": "Yang2018_Glycosyltransferase",
+      "doi": "10.1038/s41589-018-0154-9",
+      "parser": "reformat_gts.py",
+      "assay": "UDP_glucose_acceptor_screen",
+      "label_rule": "Preserve upstream binary labels (medium counts active); retain categorical readout. Category zero denotes untested and remains unmeasured."
+    }
+  }
+}
