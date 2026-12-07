@@ -154,7 +154,7 @@ pairs, their order, original substrate strings and untrimmed sequences are retai
 Original raw audit files are copied under `original_audit_material/`.
 
 OleA measures p-nitrophenyl ester hydrolysis, not native acyl-CoA condensation.
-Its upstream parser zero-fills absent matrix entries. The default conservative
+Its upstream parser zero-fills absent matrix entries. The optional conservative
 protocol marks zeros without a continuous supporting record as unmeasured,
 while retaining the upstream binary value in a separate column. BKACE retains
 the upstream maximum-over-replicates binary rule. Other curated binary labels
@@ -177,9 +177,12 @@ python benchmarks/prepare_goldman_families.py evaluate \
   --output /path/to/bkace_results.tsv
 ```
 
-Every method must score exactly the same source pairs. The default label
-protocol is `conservative`; `--protocol published_binary` provides an explicitly
-identified reproduction of the published labels, including upstream assumptions.
+Every method must score exactly the same source pairs. The default protocol
+is `published_binary`, which uses the source labels and inherits upstream
+assumptions such as OleA zero-filling. Use `--protocol conservative` for a
+sensitivity analysis that preserves unsupported entries as unmeasured. The
+custom thresholds and ambiguous labels from the earlier structural pilots are
+retained to reproduce those results.
 Results retain queries without positives, report unknown-label coverage, and
 record input hashes and protocol. Training overlap is not assumed absent.
 Preparation performs no model inference, fitting, cofolding or fleet submission.

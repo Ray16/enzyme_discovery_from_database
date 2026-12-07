@@ -138,9 +138,20 @@ def test_substrate_evaluation_retains_unknowns_and_requires_complete_closed_pane
     assert result.evaluation_mode.eq("closed_panel_reranking_stages_1_2_bypassed").all()
     assert result.n_unmeasured_selected.max() == 1
     assert result.conditional_measured_precision.min() == 0.5
-    published = panels.evaluate_rankings(
-        panel_dir, ranking_file, root / "published.tsv", protocol="published_binary"
+    output = root / "published.tsv"
+    panels.main(
+        [
+            "evaluate",
+            "--panel-dir",
+            str(panel_dir),
+            "--rankings",
+            str(ranking_file),
+            "--output",
+            str(output),
+        ]
     )
+    published = pd.read_csv(output, sep="\t")
+    assert published.label_protocol.eq("published_binary").all()
     assert published.n_unmeasured_selected.max() == 0
     rankings.iloc[:-1].to_csv(ranking_file, sep="\t", index=False)
     with pytest.raises(ValueError, match="exactly all source pairs"):
