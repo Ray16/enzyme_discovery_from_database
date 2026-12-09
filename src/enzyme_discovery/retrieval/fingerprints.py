@@ -328,21 +328,22 @@ def _organic_species_fp_and_size(smi: str):
     return _MORGAN_2D.GetFingerprint(mol), n_heavy, noniso, ph7_q
 
 
-def _extract_organic_sides(stripped_rxn_smiles: str) -> tuple[list, list]:
+@functools.lru_cache(maxsize=65536)
+def _extract_organic_sides(stripped_rxn_smiles: str) -> tuple[tuple, tuple]:
     if not stripped_rxn_smiles or ">>" not in stripped_rxn_smiles:
-        return [], []
+        return (), ()
     lhs, rhs = stripped_rxn_smiles.split(">>", 1)
-    l_list = [
+    left = tuple(
         item
         for s in lhs.split(".")
         if s and (item := _organic_species_fp_and_size(s)) is not None
-    ]
-    r_list = [
+    )
+    right = tuple(
         item
         for s in rhs.split(".")
         if s and (item := _organic_species_fp_and_size(s)) is not None
-    ]
-    return l_list, r_list
+    )
+    return left, right
 
 
 def canonical_scaffold_key(stripped_rxn_smiles: str) -> str:
@@ -368,7 +369,7 @@ def is_self_condensation(stripped_rxn_smiles: str) -> bool:
 
 
 def _bipartite_match_side(
-    q_side: list[tuple], c_side: list[tuple]
+    q_side: tuple[tuple, ...], c_side: tuple[tuple, ...]
 ) -> tuple[float, float, float, float, int]:
     """Return `(mean_tanimoto, min_tanimoto, min_size_ratio, max_size_expansion, max_charge_diff)`
     for optimal 1-to-1 organic matching."""

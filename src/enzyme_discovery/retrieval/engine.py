@@ -106,6 +106,25 @@ class TransformationSearchEngine:
             )
         return row
 
+    def _overlapping_types(
+        self, query: frozenset[tuple[str, int]], excluded: list[str]
+    ) -> list[tuple[float, str]]:
+        """Score only types sharing a signed token in either orientation."""
+        reverse = frozenset((token, -sign) for token, sign in query)
+        candidate_ids: set[str] = set()
+        for token in query | reverse:
+            candidate_ids.update(self._signed_token_to_types.get(token, ()))
+        candidate_ids.difference_update(excluded)
+        scores = []
+        for candidate_id in candidate_ids:
+            tokens = self.tid_to_signed_tokens[candidate_id]
+            similarity = max(
+                len(query & tokens) / len(query | tokens),
+                len(reverse & tokens) / len(reverse | tokens),
+            )
+            scores.append((similarity, candidate_id))
+        return sorted(scores, key=lambda item: (-item[0], item[1]))[:20]
+
     def _collect_candidate_pool(
         self,
         seed: _SearchSeed,
@@ -198,20 +217,7 @@ class TransformationSearchEngine:
             # Expand to transformation types sharing signed FG tokens
             # (direction-folded signed Jaccard: max of forward and reversed sign match)
             if seed.seed_signed_tokens:
-                neg_seed = frozenset((t, -s) for t, s in seed.seed_signed_tokens)
-                scored_tids = []
-                for cand_tid, cand_signed in self.tid_to_signed_tokens.items():
-                    if cand_tid in primary_tids or not cand_signed:
-                        continue
-                    j_fwd = len(seed.seed_signed_tokens & cand_signed) / len(
-                        seed.seed_signed_tokens | cand_signed
-                    )
-                    j_rev = len(neg_seed & cand_signed) / len(neg_seed | cand_signed)
-                    jacc = max(j_fwd, j_rev)
-                    if jacc > 0.0:
-                        scored_tids.append((jacc, cand_tid))
-                scored_tids.sort(key=lambda x: (-x[0], x[1]))
-                top_neighbors = scored_tids[:20]
+                top_neighbors = self._overlapping_types(seed.seed_signed_tokens, primary_tids)
 
                 # Prefer cofactor-matched neighbors when same_cofactor=True
                 if same_cofactor and seed.seed_cofactors:
@@ -471,6 +477,11 @@ class TransformationSearchEngine:
         self.tid_to_signed_tokens = {
             tid: frozenset(t) for tid, t in signed_toks.items()
         }
+        postings: dict[tuple[str, int], set[str]] = collections.defaultdict(set)
+        for transformation_id, tokens in self.tid_to_signed_tokens.items():
+            for token in tokens:
+                postings[token].add(transformation_id)
+        self._signed_token_to_types = postings
 
     # ------------------------------------------------------------------
     # Metadata & stats

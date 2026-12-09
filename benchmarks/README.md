@@ -193,3 +193,35 @@ maps sequences, optionally scores them with the workspace EnzRanker adapter,
 and selects a budgeted cohort subject to reviewed-first tiers and reaction quotas.
 The workspace's 3D cofolding scripts remain separate pilots; closed-panel results
 do not establish end-to-end retrieval coverage.
+
+## Candidate survival and fixed-pool reranking
+
+Use `audit_candidate_survival.py` with assay labels and frozen rankings. Pass the
+published binary labels for a Goldman comparison. Each ranking method can
+represent a retrieval channel or an observed pipeline snapshot. Report only
+stages for which candidate IDs actually exist. Complete frozen scores are
+required for a paired reranking effect. Partial score coverage is reported
+separately from screening yield.
+
+```bash
+python benchmarks/audit_candidate_survival.py \
+  --labels benchmarks/outputs/huang2015_phosphatase_activity_labels.tsv \
+  --rankings benchmarks/outputs/huang2015_phosphatase_rankings.tsv \
+  --union production_gated chiral_ecfp4_diff raw_drfp \
+  --pool-budget 50 --screening-budget 5 \
+  --out-dir benchmarks/outputs/huang2015_candidate_survival
+```
+
+Supply `--reranker POOL METHOD SCORES.tsv` to compare a frozen model against the
+existing ordering of the same pool. With `--closed-panel-scores SCORES.tsv`, add
+an enzyme activity prior estimated from the other substrates in the same study.
+This control tests how much broad enzyme activity can explain rankings. Related
+substrates can occur in its training data, so its results are diagnostic.
+
+For a structural arm, use `--validated-structure POOL METHOD ENSEMBLES.jsonl`
+with one `score_validated_ensemble` output per line, augmented with `query_id`
+and `accession`. Set the window and weight in advance. The experimental fusion
+combines the baseline and structure ranks of validated candidates within the
+window. Candidates without validated evidence keep their baseline positions.
+The paired report includes how many eligible structural scores informed each
+ranking. A frozen Horizyn ranking can serve as the baseline pool.
