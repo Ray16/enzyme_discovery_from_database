@@ -225,3 +225,14 @@ combines the baseline and structure ranks of validated candidates within the
 window. Candidates without validated evidence keep their baseline positions.
 The paired report includes how many eligible structural scores informed each
 ranking. A frozen Horizyn ranking can serve as the baseline pool.
+
+### Huang Hit@5 by candidate depth
+
+Run `python benchmarks/bench_huang_hit5_depth.py` in an environment with
+Horizyn's dependencies. The benchmark uses the local development checkpoint
+and existing ProtT5 cache on CPU. It evaluates candidate depths of 20, 50, 100,
+and 200 with five final screening slots. The summary reports actual candidate
+counts, whether each pool had any known active, and Hit@5 before and after
+cache-only reranking. Candidates without cached scores keep their retrieval
+positions. The fully scored closed panel is reported separately. Outputs and
+input hashes are saved under `benchmarks/outputs/huang2015_horizyn_hit5_depth/`.
